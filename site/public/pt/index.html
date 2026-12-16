@@ -363,32 +363,26 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
       <stop offset="1" stop-color="#2271b3"/>
     </linearGradient>
     <linearGradient id="lg-glass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".3"/>
       <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="lg-coral" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#f6a59e"/>
-      <stop offset=".6" stop-color="#e8756d"/>
-      <stop offset="1" stop-color="#d85a52"/>
+    <linearGradient id="lg-pearl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#d9eefb"/>
     </linearGradient>
-    <linearGradient id="lg-shine" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
-      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <filter id="lg-shadow" x="-50%" y="-50%" width="200%" height="200%">
+    <filter id="lg-shadow" x="-30%" y="-30%" width="160%" height="160%">
       <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b3a63" flood-opacity=".35"/>
     </filter>
-  
  <symbol id="logo" viewBox="0 0 120 120">
   <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#lg-sky)"/>
   <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#lg-glass)"/>
-  <!-- The click: two rings around the tip. -->
-  <circle cx="34" cy="34" r="13" fill="none" stroke="#ffffff" stroke-width="2.2" opacity=".55"/>
-  <circle cx="34" cy="34" r="23" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".25"/>
-  <!-- The pointer: an arrowhead, tip at (34, 34), notch where a tail would be. -->
-  <g transform="translate(34 34) scale(2.6)" filter="url(#lg-shadow)">
-    <path d="M0 0 L23 9.5 L12.6 12.6 L9.5 23 Z" fill="url(#lg-coral)" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>
-    <path d="M0 0 L23 9.5 L12.6 12.6 L9.5 23 Z" fill="url(#lg-shine)"/>
+  <!-- Two bubbles, rising from the dive. -->
+  <circle cx="85" cy="30" r="6" fill="none" stroke="#ffffff" stroke-width="2.4" opacity=".75"/>
+  <circle cx="98" cy="45" r="3.6" fill="none" stroke="#ffffff" stroke-width="2" opacity=".55"/>
+  <!-- The drop: sharp tip up and left, the spot it dives to. -->
+  <g transform="translate(22 22) scale(2.75)" filter="url(#lg-shadow)">
+    <path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#lg-pearl)"/>
+    <ellipse cx="18.6" cy="15.4" rx="3.6" ry="1.7" transform="rotate(-45 18.6 15.4)" fill="#4aa3dc" opacity=".28"/>
   </g>
  </symbol>
  <linearGradient id="dv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6dbf7"/><stop offset=".5" stop-color="#4aa3dc"/><stop offset="1" stop-color="#2271b3"/></linearGradient>
