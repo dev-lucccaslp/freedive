@@ -14,7 +14,7 @@ working on the app itself.
 | `app/winapi.py` | ctypes for Windows: Credential Manager, the global shortcut, the microphone (winmm), open windows, the job object, last input. |
 | `app/ui.html` | The window and Settings (one HTML file, no build step). |
 | `install.ps1`, `uninstall.ps1` | Install to `%USERPROFILE%\FreeDive` and remove it. |
-| `site/` | The presentation page and the logo. |
+| `../docs/` | The site, freedive.run (GitHub Pages). |
 
 ## The client's output the app reads
 
