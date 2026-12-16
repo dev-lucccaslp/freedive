@@ -758,8 +758,12 @@ class FreeDive:
         self._face = None
         self.bubble.state("thinking")
         if self.bar_is_open:
-            self.bubble.user(run.text)
             self.bubble.bar_give_back()  # the agent's keys go to the app, not the bar
+        else:
+            # Asked in the window: the window steps aside and the bar shows the
+            # request, its steps and the reply (as Skydive's panel does).
+            self.open_bar(winapi.find_app_window(TITLE) or winapi.foreground(), focus=False)
+        self.bubble.user(run.text)
         if mode == "drive":
             self.bubble.agent("Tire a mão do mouse e do teclado: vou usar a tela. Esc duas vezes para parar.")
         self.bump()
@@ -905,10 +909,7 @@ class FreeDive:
             self.bubble.state("idle", "")
         self.bubble.agent(reply or run.title + (f" · {run.detail}" if run.detail else ""))
         self.sync_companion()
-        if self.bar_is_open:
-            return  # the bar has the reply; the window stays out of the way
-        if hwnd := winapi.find_app_window(TITLE):
-            winapi.restore_quietly(hwnd)
+        # The reply stays in the bar; the window does not pop back up.
 
     def ask(self, confirm_id: str, summary: str, seconds: float, writer) -> None:
         """A risk question from a running client: shown in the window, which
@@ -1020,11 +1021,22 @@ class FreeDive:
         else:
             self.open_bar(prev)
 
-    def open_bar(self, prev: int) -> None:
+    def open_bar(self, prev: int, focus: bool = True) -> None:
+        """The bar at the top. `prev` is the app the user was in: the agent's
+        keys go back there. Free Dive's own window is never that app: it steps
+        aside (minimized) and the app under it is the one. `focus=False`: a
+        request that runs shows the bar, without the keyboard or the mic."""
+        main = winapi.find_app_window(TITLE)
+        if main and prev == main:
+            winapi.minimize(main)
+            time.sleep(0.15)  # Windows hands the foreground to the app under it
+            prev = winapi.foreground()
+            if prev == main:
+                prev = 0
         self.bar_is_open, self.bar_error = True, ""
-        self.bubble.bar_open(prev)
+        self.bubble.bar_open(prev, focus)
         self.sync_bar()
-        if self.settings.bar_voice and not self.live.running():
+        if focus and self.settings.bar_voice and not self.live.running():
             try:
                 self._bar_listen()
             except core.RequestError as e:

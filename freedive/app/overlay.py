@@ -126,8 +126,8 @@ class Overlay:
         self.spot_fn = None
 
     # ---- the bar, from any thread
-    def bar_open(self, prev: int) -> None:
-        self.q.put(("bar_open", prev))
+    def bar_open(self, prev: int, focus: bool = True) -> None:
+        self.q.put(("bar_open", (prev, focus)))
 
     def bar_close(self) -> None:
         self.q.put(("bar_close", None))
@@ -262,7 +262,7 @@ class Overlay:
                 if self.companion is not None:
                     self.companion.clear_bubble()
             elif self.bar is not None and kind == "bar_open":
-                self.bar.show(value)
+                self.bar.show(*value)
                 if self.companion is not None:
                     self.companion.set_quiet(True)
             elif self.bar is not None and kind == "bar_close":
@@ -418,7 +418,9 @@ class Bar:
                 "blue": "#3d8bd9"}
 
     # ---- open, close, place
-    def show(self, prev: int) -> None:
+    def show(self, prev: int, focus: bool = True) -> None:
+        """Up at the top of the screen. `focus`: take the keyboard (the
+        shortcut); a request that runs shows it without taking anything."""
         self.prev = prev
         p = wintypes.POINT()
         user32.GetCursorPos(ctypes.byref(p))
@@ -429,6 +431,9 @@ class Bar:
         self.open, self.dirty = True, True
         self.win.deiconify()
         self.draw()
+        if not focus:
+            self._placeholder()
+            return
         user32.SetForegroundWindow(self.hwnd)
         self.entry.focus_force()
         self._placeholder()
