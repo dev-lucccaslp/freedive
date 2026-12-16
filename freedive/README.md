@@ -14,7 +14,7 @@ working on the app itself.
 | `app/winapi.py` | ctypes for Windows: Credential Manager, the global shortcut, the microphone (winmm), open windows, the job object, last input. |
 | `app/ui.html` | The window and Settings (one HTML file, no build step). |
 | `install.ps1`, `uninstall.ps1` | Install to `%USERPROFILE%\FreeDive` and remove it. |
-| `../docs/` | The site, freedive.run (GitHub Pages). |
+| `../site/` | The site, freedive.run: static files in `public/`, served by nginx on Fly.io (`fly deploy` from `site/`). |
 
 ## The client's output the app reads
 
