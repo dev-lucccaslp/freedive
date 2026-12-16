@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Free Dive
+Comment=Open-source computer-use agent: full screen by default, Private mode for one app
+Exec=freedive
+Icon=freedive
+Terminal=true
+Categories=Utility;

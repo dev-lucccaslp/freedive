@@ -1,0 +1,481 @@
+"""Free Dive's Windows calls, through ctypes: no extra dependency.
+
+- Windows Credential Manager for API keys (never a file on disk).
+- A global hotkey (RegisterHotKey) on its own thread.
+- The executables that have a visible top-level window (the app picker).
+- A job object, so the brain dies with the window even after a crash.
+"""
+
+from __future__ import annotations
+
+import ctypes
+import os
+import threading
+import time
+import winreg
+from ctypes import wintypes
+
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+
+# ---------------------------------------------------------------- credentials
+
+CRED_TYPE_GENERIC = 1
+CRED_PERSIST_LOCAL_MACHINE = 2
+ERROR_NOT_FOUND = 1168
+
+
+class CREDENTIAL(ctypes.Structure):
+    _fields_ = [
+        ("Flags", wintypes.DWORD),
+        ("Type", wintypes.DWORD),
+        ("TargetName", wintypes.LPWSTR),
+        ("Comment", wintypes.LPWSTR),
+        ("LastWritten", wintypes.FILETIME),
+        ("CredentialBlobSize", wintypes.DWORD),
+        ("CredentialBlob", ctypes.POINTER(ctypes.c_ubyte)),
+        ("Persist", wintypes.DWORD),
+        ("AttributeCount", wintypes.DWORD),
+        ("Attributes", ctypes.c_void_p),
+        ("TargetAlias", wintypes.LPWSTR),
+        ("UserName", wintypes.LPWSTR),
+    ]
+
+
+PCREDENTIAL = ctypes.POINTER(CREDENTIAL)
+advapi32.CredWriteW.argtypes = [PCREDENTIAL, wintypes.DWORD]
+advapi32.CredWriteW.restype = wintypes.BOOL
+advapi32.CredReadW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.POINTER(PCREDENTIAL)]
+advapi32.CredReadW.restype = wintypes.BOOL
+advapi32.CredDeleteW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD]
+advapi32.CredDeleteW.restype = wintypes.BOOL
+advapi32.CredFree.argtypes = [ctypes.c_void_p]
+
+
+def cred_write(target: str, secret: str) -> None:
+    blob = secret.encode("utf-16-le")
+    buf = (ctypes.c_ubyte * len(blob)).from_buffer_copy(blob)
+    c = CREDENTIAL()
+    c.Type = CRED_TYPE_GENERIC
+    c.TargetName = target
+    c.CredentialBlobSize = len(blob)
+    c.CredentialBlob = ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte))
+    c.Persist = CRED_PERSIST_LOCAL_MACHINE
+    c.UserName = "Free Dive"
+    if not advapi32.CredWriteW(ctypes.byref(c), 0):
+        raise OSError(ctypes.get_last_error(), "Não foi possível salvar a chave no Gerenciador de Credenciais")
+
+
+def cred_read(target: str) -> str | None:
+    p = PCREDENTIAL()
+    if not advapi32.CredReadW(target, CRED_TYPE_GENERIC, 0, ctypes.byref(p)):
+        if ctypes.get_last_error() == ERROR_NOT_FOUND:
+            return None
+        raise OSError(ctypes.get_last_error(), "Não foi possível ler a chave do Gerenciador de Credenciais")
+    try:
+        c = p.contents
+        return ctypes.string_at(c.CredentialBlob, c.CredentialBlobSize).decode("utf-16-le")
+    finally:
+        advapi32.CredFree(p)
+
+
+def cred_delete(target: str) -> None:
+    if not advapi32.CredDeleteW(target, CRED_TYPE_GENERIC, 0) and ctypes.get_last_error() != ERROR_NOT_FOUND:
+        raise OSError(ctypes.get_last_error(), "Não foi possível apagar a chave")
+
+
+# ---------------------------------------------------------------- hotkey
+
+MOD_ALT, MOD_CONTROL, MOD_SHIFT, MOD_WIN, MOD_NOREPEAT = 0x1, 0x2, 0x4, 0x8, 0x4000
+WM_HOTKEY, WM_QUIT = 0x0312, 0x0012
+VK = {"space": 0x20, "enter": 0x0D, "f1": 0x70, "f2": 0x71, "f8": 0x77, "f9": 0x78}
+VK.update({chr(c).lower(): c for c in range(ord("A"), ord("Z") + 1)})
+
+user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+user32.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+user32.PostThreadMessageW.argtypes = [wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+
+
+def parse_hotkey(text: str) -> tuple[int, int]:
+    mods, vk = MOD_NOREPEAT, None
+    for part in text.lower().replace(" ", "").split("+"):
+        if part in ("ctrl", "control"):
+            mods |= MOD_CONTROL
+        elif part == "alt":
+            mods |= MOD_ALT
+        elif part == "shift":
+            mods |= MOD_SHIFT
+        elif part == "win":
+            mods |= MOD_WIN
+        elif part in VK:
+            vk = VK[part]
+        else:
+            raise ValueError(f"tecla desconhecida: {part}")
+    if vk is None or mods == MOD_NOREPEAT:
+        raise ValueError("o atalho precisa de um modificador e uma tecla, como ctrl+space")
+    return mods, vk
+
+
+user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+user32.GetAsyncKeyState.restype = ctypes.c_short
+
+
+class Hotkey:
+    """Calls `on_press()` (from its own thread) each time the hotkey goes down,
+    and `on_release(seconds_held)` when its key comes back up: hold to talk."""
+
+    def __init__(self, text: str, on_press, on_release=None):
+        self.text, self.on_press, self.on_release = text, on_press, on_release
+        self._tid = 0
+        self._ready = threading.Event()
+        self.error: str | None = None
+        self._thread = threading.Thread(target=self._run, name="hotkey", daemon=True)
+        self._thread.start()
+        self._ready.wait(2)
+
+    def _run(self) -> None:
+        self._tid = kernel32.GetCurrentThreadId()
+        try:
+            mods, vk = parse_hotkey(self.text)
+        except ValueError as e:
+            self.error = str(e)
+            self._ready.set()
+            return
+        if not user32.RegisterHotKey(None, 1, mods, vk):
+            self.error = "outro programa já usa esse atalho"
+            self._ready.set()
+            return
+        self._ready.set()
+        msg = wintypes.MSG()
+        while user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            if msg.message == WM_HOTKEY:
+                self.on_press()
+                if self.on_release:
+                    # RegisterHotKey reports the press only: watch the key itself
+                    # until it is up (or 2 minutes, a stuck key) for the release.
+                    start = time.monotonic()
+                    while user32.GetAsyncKeyState(vk) < 0 and time.monotonic() - start < 120:
+                        time.sleep(0.02)
+                    self.on_release(time.monotonic() - start)
+        user32.UnregisterHotKey(None, 1)
+
+    def stop(self) -> None:
+        if self._tid:
+            user32.PostThreadMessageW(self._tid, WM_QUIT, 0, 0)
+
+
+# ---------------------------------------------------------------- windows of apps
+
+WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+user32.EnumWindows.argtypes = [WNDENUMPROC, wintypes.LPARAM]
+user32.IsWindowVisible.argtypes = [wintypes.HWND]
+user32.IsIconic.argtypes = [wintypes.HWND]
+user32.GetWindowTextLengthW.argtypes = [wintypes.HWND]
+user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+kernel32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+kernel32.OpenProcess.restype = wintypes.HANDLE
+kernel32.QueryFullProcessImageNameW.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+GWL_EXSTYLE, WS_EX_TOOLWINDOW = -20, 0x80
+user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+
+
+def _exe_of(pid: int) -> str | None:
+    h = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
+    if not h:
+        return None
+    try:
+        size = wintypes.DWORD(1024)
+        buf = ctypes.create_unicode_buffer(size.value)
+        if kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size)):
+            return os.path.basename(buf.value)
+        return None
+    finally:
+        kernel32.CloseHandle(h)
+
+
+def visible_app_executables() -> list[str]:
+    """Executable names of processes with a visible, titled, non-tool window."""
+    names: list[str] = []
+    own = os.getpid()
+
+    @WNDENUMPROC
+    def each(hwnd, _):
+        if (
+            user32.IsWindowVisible(hwnd)
+            and not user32.IsIconic(hwnd)
+            and user32.GetWindowTextLengthW(hwnd) > 0
+            and not user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOOLWINDOW
+        ):
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if pid.value != own and (exe := _exe_of(pid.value)):
+                names.append(exe)
+        return True
+
+    user32.EnumWindows(each, 0)
+    return names
+
+
+# ---------------------------------------------------------------- job object
+
+JobObjectExtendedLimitInformation = 9
+JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000
+
+
+class IO_COUNTERS(ctypes.Structure):
+    _fields_ = [(n, ctypes.c_ulonglong) for n in (
+        "ReadOperationCount", "WriteOperationCount", "OtherOperationCount",
+        "ReadTransferCount", "WriteTransferCount", "OtherTransferCount")]
+
+
+class JOBOBJECT_BASIC_LIMIT_INFORMATION(ctypes.Structure):
+    _fields_ = [
+        ("PerProcessUserTimeLimit", ctypes.c_longlong),
+        ("PerJobUserTimeLimit", ctypes.c_longlong),
+        ("LimitFlags", wintypes.DWORD),
+        ("MinimumWorkingSetSize", ctypes.c_size_t),
+        ("MaximumWorkingSetSize", ctypes.c_size_t),
+        ("ActiveProcessLimit", wintypes.DWORD),
+        ("Affinity", ctypes.c_size_t),
+        ("PriorityClass", wintypes.DWORD),
+        ("SchedulingClass", wintypes.DWORD),
+    ]
+
+
+class JOBOBJECT_EXTENDED_LIMIT_INFORMATION(ctypes.Structure):
+    _fields_ = [
+        ("BasicLimitInformation", JOBOBJECT_BASIC_LIMIT_INFORMATION),
+        ("IoInfo", IO_COUNTERS),
+        ("ProcessMemoryLimit", ctypes.c_size_t),
+        ("JobMemoryLimit", ctypes.c_size_t),
+        ("PeakProcessMemoryUsed", ctypes.c_size_t),
+        ("PeakJobMemoryUsed", ctypes.c_size_t),
+    ]
+
+
+kernel32.CreateJobObjectW.restype = wintypes.HANDLE
+kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
+kernel32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+kernel32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+
+_job = None
+
+
+def kill_with_me(proc_handle: int) -> None:
+    """Tie a child process to this one: Windows ends it when Free Dive exits."""
+    global _job
+    if _job is None:
+        job = kernel32.CreateJobObjectW(None, None)
+        info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION()
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        kernel32.SetInformationJobObject(job, JobObjectExtendedLimitInformation, ctypes.byref(info), ctypes.sizeof(info))
+        _job = job  # never closed: closing it is what kills the children
+    kernel32.AssignProcessToJobObject(_job, proc_handle)
+
+
+# ---------------------------------------------------------------- misc
+
+kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
+kernel32.CreateMutexW.restype = wintypes.HANDLE
+user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+user32.FindWindowW.restype = wintypes.HWND
+ERROR_ALREADY_EXISTS = 183
+SW_RESTORE = 9
+_mutex = None
+
+
+def single_instance(name: str) -> bool:
+    """True for the first Free Dive of this user session; held until exit."""
+    global _mutex
+    _mutex = kernel32.CreateMutexW(None, False, f"Local\\{name}")
+    return ctypes.get_last_error() != ERROR_ALREADY_EXISTS
+
+
+user32.GetParent.argtypes = [wintypes.HWND]
+user32.GetParent.restype = wintypes.HWND
+user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+user32.FlashWindow.argtypes = [wintypes.HWND, wintypes.BOOL]
+SW_SHOWNOACTIVATE = 4
+
+
+
+
+
+
+def windows_is_dark() -> bool:
+    """Windows' own app theme (Settings > Personalization > Colors)."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize") as k:
+            return winreg.QueryValueEx(k, "AppsUseLightTheme")[0] == 0
+    except OSError:
+        return False
+
+
+def set_app_id(app_id: str) -> None:
+    """Own taskbar button and icon instead of Python's."""
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
+    except (AttributeError, OSError):
+        pass
+
+
+
+
+# ---------------------------------------------------------------- the Edge app window
+
+
+user32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+user32.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+SW_MINIMIZE = 6
+
+
+def edge_path() -> str | None:
+    """msedge.exe, from App Paths, then the usual install folders."""
+    for root in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(root, r"Software\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe") as k:
+                p = winreg.QueryValue(k, None)
+                if p and os.path.exists(p):
+                    return p
+        except OSError:
+            pass
+    for base in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LOCALAPPDATA")):
+        if base and os.path.exists(p := os.path.join(base, "Microsoft", "Edge", "Application", "msedge.exe")):
+            return p
+    return None
+
+
+def find_app_window(title: str) -> int | None:
+    """The visible Chromium-class top-level window with exactly this title."""
+    found: list[int] = []
+
+    @WNDENUMPROC
+    def each(hwnd, _):
+        cls = ctypes.create_unicode_buffer(64)
+        user32.GetClassNameW(hwnd, cls, 64)
+        if cls.value == "Chrome_WidgetWin_1" and user32.IsWindowVisible(hwnd):
+            text = ctypes.create_unicode_buffer(256)
+            user32.GetWindowTextW(hwnd, text, 256)
+            if text.value == title:
+                found.append(hwnd)
+                return False
+        return True
+
+    user32.EnumWindows(each, 0)
+    return found[0] if found else None
+
+
+def minimize(hwnd: int) -> None:
+    user32.ShowWindow(hwnd, SW_MINIMIZE)
+
+
+def restore_quietly(hwnd: int) -> None:
+    """Back on screen without taking the keyboard, taskbar button flashing."""
+    user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+    user32.FlashWindow(hwnd, True)
+
+
+def focus(hwnd: int) -> None:
+    """Bring forward and activate (for the hotkey: the user asked for it).
+    Windows lets a process that just received a hotkey set the foreground."""
+    user32.ShowWindow(hwnd, SW_RESTORE)
+    user32.SetForegroundWindow(hwnd)
+
+
+class _LASTINPUTINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
+
+
+def last_input_tick() -> int:
+    """The tick of the last mouse or keyboard input on this desktop (the
+    user's, while the agent is waiting on a review)."""
+    info = _LASTINPUTINFO(cbSize=ctypes.sizeof(_LASTINPUTINFO))
+    ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info))
+    return int(info.dwTime)
+
+
+# ---------------------------------------------------------------- microphone
+
+class _WAVEFORMATEX(ctypes.Structure):
+    _pack_ = 1
+    _fields_ = [("wFormatTag", wintypes.WORD), ("nChannels", wintypes.WORD), ("nSamplesPerSec", wintypes.DWORD),
+                ("nAvgBytesPerSec", wintypes.DWORD), ("nBlockAlign", wintypes.WORD), ("wBitsPerSample", wintypes.WORD),
+                ("cbSize", wintypes.WORD)]
+
+
+class _WAVEHDR(ctypes.Structure):
+    _fields_ = [("lpData", ctypes.c_void_p), ("dwBufferLength", wintypes.DWORD), ("dwBytesRecorded", wintypes.DWORD),
+                ("dwUser", ctypes.c_size_t), ("dwFlags", wintypes.DWORD), ("dwLoops", wintypes.DWORD),
+                ("lpNext", ctypes.c_void_p), ("reserved", ctypes.c_size_t)]
+
+
+class Mic:
+    """The default microphone, mono 16-bit PCM at `rate`, through winmm: each
+    100 ms chunk goes to `on_pcm(bytes)` from the mic's own thread. Windows'
+    privacy switch for desktop apps decides whether it may open."""
+
+    WHDR_DONE, BUFFERS = 0x1, 8
+
+    def __init__(self, on_pcm, rate: int = 24_000):
+        self.on_pcm, self.rate = on_pcm, rate
+        self._h = wintypes.HANDLE()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        winmm = ctypes.WinDLL("winmm")
+        self._winmm = winmm
+        fmt = _WAVEFORMATEX(1, 1, self.rate, self.rate * 2, 2, 16, 0)
+        err = winmm.waveInOpen(ctypes.byref(self._h), wintypes.UINT(0xFFFFFFFF), ctypes.byref(fmt), None, None, 0)
+        if err:
+            raise OSError(f"o microfone não abriu (erro {err}): veja se há um microfone e se o Windows deixa apps usá-lo")
+        size = self.rate * 2 // 10
+        self._bufs = [ctypes.create_string_buffer(size) for _ in range(self.BUFFERS)]
+        self._hdrs = [_WAVEHDR(ctypes.cast(b, ctypes.c_void_p), size, 0, 0, 0, 0, None, 0) for b in self._bufs]
+        for h in self._hdrs:
+            winmm.waveInPrepareHeader(self._h, ctypes.byref(h), ctypes.sizeof(h))
+            winmm.waveInAddBuffer(self._h, ctypes.byref(h), ctypes.sizeof(h))
+        winmm.waveInStart(self._h)
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="mic", daemon=True)
+        self._thread.start()
+
+    def _run(self) -> None:
+        i = 0
+        while not self._stop.is_set():
+            h = self._hdrs[i]
+            if not h.dwFlags & self.WHDR_DONE:
+                time.sleep(0.01)
+                continue
+            data = ctypes.string_at(self._bufs[i], h.dwBytesRecorded)
+            h.dwFlags &= ~self.WHDR_DONE
+            h.dwBytesRecorded = 0
+            self._winmm.waveInAddBuffer(self._h, ctypes.byref(h), ctypes.sizeof(h))
+            i = (i + 1) % self.BUFFERS
+            if data:
+                try:
+                    self.on_pcm(data)
+                except Exception:  # noqa: BLE001 - the listener stopped: so does the mic
+                    self._stop.set()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread and self._thread is not threading.current_thread():
+            self._thread.join(1)
+        if self._h:
+            self._winmm.waveInReset(self._h)
+            for h in self._hdrs:
+                self._winmm.waveInUnprepareHeader(self._h, ctypes.byref(h), ctypes.sizeof(h))
+            self._winmm.waveInClose(self._h)
+            self._h = wintypes.HANDLE()
+
+
+user32.GetForegroundWindow.restype = wintypes.HWND
+
+
+def foreground() -> int:
+    return int(user32.GetForegroundWindow() or 0)

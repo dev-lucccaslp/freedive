@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Dive</title>
+<link rel="icon" href="/logo.svg">
+<meta name="color-scheme" content="light dark">
+<style>
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f9fc,#0b0f14);--card:light-dark(#ffffff,#151b22);--ink:light-dark(#1d2733,#eef3f8);--muted:light-dark(#6b7785,#93a1ae);
+--line:light-dark(#e3eaf0,#242c35);--blue:light-dark(#2f8fd0,#6fbdf0);--sky:light-dark(#e6f3fc,#10283c);
+--rose:light-dark(#e4807a,#f0a39c);--rose-ink:light-dark(#b8554f,#f4b2ac);--rose-soft:light-dark(#fcecea,#35201f);
+--seg:light-dark(rgba(118,138,156,.14),rgba(150,170,190,.14));--segon:light-dark(#ffffff,#26303a);
+--thumb:light-dark(rgba(29,39,51,.16),rgba(230,240,250,.18));--thumb2:light-dark(rgba(29,39,51,.3),rgba(230,240,250,.32));
+--shadow:0 0 0 1px light-dark(rgba(29,39,51,.06),rgba(255,255,255,.05)),0 8px 24px -12px rgba(16,60,100,.25)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid color-mix(in srgb,var(--blue) 70%,transparent);outline-offset:2px}
+h1,h2{font-family:"Segoe UI Variable Display","Segoe UI",sans-serif;margin:0;letter-spacing:-.02em}
+
+header{display:flex;align-items:center;gap:10px;padding:16px 18px 10px}
+header img{width:30px;height:30px;filter:drop-shadow(0 3px 5px rgba(31,106,166,.25))}
+header h1{font-size:18px;font-weight:600}
+.live-btn{margin-left:auto;display:flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:12.5px;font-weight:600;color:var(--ink)}
+.live-btn i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.live-btn[aria-pressed=true]{background:var(--rose);color:#fff}
+.live-btn[aria-pressed=true] i{background:#fff;animation:pulse 1.2s infinite}
+.live{display:grid;gap:10px;padding:4px 2px}
+.live[hidden],.field[hidden],.row[hidden],.hint[hidden]{display:none}
+.live .now{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+.wave{display:flex;align-items:center;gap:3px;height:22px}
+.wave i{width:4px;border-radius:2px;background:var(--rose);height:calc(4px + var(--h,0) * 18px);transition:height .08s}
+.live .you{font-size:13px;color:var(--muted);font-style:italic;min-height:18px}
+.live .agent{font-size:15px;font-weight:500;min-height:20px}
+.live .stop{justify-self:start;border:0;border-radius:999px;padding:6px 14px;background:var(--seg);font-size:12.5px;font-weight:600}
+.run.live-run .st.user{color:var(--muted);font-style:italic}.run.live-run .st.user:before{background:var(--line)}
+.run.live-run .st.agent:before{background:var(--rose)}
+.badge{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--card);box-shadow:var(--shadow);font-size:12px;font-weight:500;color:var(--muted)}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.badge.ready i{background:#3fae7a}.badge.busy i{background:var(--rose);animation:pulse 1.4s infinite}.badge.bad{color:var(--rose-ink)}.badge.bad i{background:var(--rose)}
+.badge.wait i{background:var(--blue);animation:pulse 1.4s infinite}
+.icon-btn{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;color:var(--muted)}
+.icon-btn:hover{background:var(--seg);color:var(--ink)}
+.icon-btn svg{width:18px;height:18px}
+.badge+.icon-btn{margin-left:2px}
+#theme .moon{display:none}
+:root[data-mode=dark] #theme .sun{display:none}:root[data-mode=dark] #theme .moon{display:block}
+
+.compose{margin:6px 14px 0;padding:12px;border-radius:18px;background:var(--card);box-shadow:var(--shadow);display:grid;gap:10px}
+.field{display:flex;align-items:flex-end;gap:10px}
+.mic{position:relative;flex:none;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;background:linear-gradient(#f3a39d,#e4807a);box-shadow:0 4px 10px -4px rgba(228,128,122,.8);transition:transform .15s}
+.mic:after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--rose);opacity:0;transform:scale(var(--lvl,1));transition:transform .08s,opacity .2s}
+.mic.rec{background:linear-gradient(#ef6f67,#d94d45);transform:scale(1.06)}
+.mic.rec:after{opacity:.65}
+.mic.busy svg{animation:pulse 1s infinite}
+.bar{height:6px;border-radius:3px;background:var(--seg);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .3s}
+.bar[hidden]{display:none}
+.linkbtn.blue{color:var(--blue)}
+.fld .line .grow{flex:1}
+.banner .act{flex:none;border:0;border-radius:999px;padding:4px 12px;background:var(--blue);color:#fff;font-weight:600;font-size:12.5px;margin-top:-2px}
+.mic svg{width:17px;height:17px}
+textarea{flex:1;border:0;outline:0!important;resize:none;background:transparent;font-size:15px;line-height:1.45;padding:7px 2px;max-height:132px;user-select:text}
+textarea::placeholder{color:var(--muted)}
+.send{flex:none;width:36px;height:36px;border-radius:50%;border:0;display:grid;place-items:center;background:var(--blue);color:#fff;transition:transform .15s,opacity .15s}
+.send:disabled{opacity:.35;cursor:default}
+.send:not(:disabled):hover{transform:scale(1.06)}
+.send svg{width:17px;height:17px}
+.send.stop{background:var(--rose)}
+.row{display:grid;gap:8px}
+.seg{flex:1;display:grid;grid-template-columns:repeat(4,1fr);padding:3px;border-radius:10px;background:var(--seg)}
+.seg button{border:0;background:transparent;border-radius:8px;padding:6px 0;font-size:12.5px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--blue);color:#fff;font-weight:600;box-shadow:0 2px 8px -2px color-mix(in srgb,var(--blue) 70%,transparent)}
+.seg button[data-m=drive][aria-pressed=true]{background:var(--rose);box-shadow:0 2px 8px -2px color-mix(in srgb,var(--rose) 70%,transparent)}
+.seg button:not([aria-pressed=true]):hover{color:var(--ink)}
+.sel[hidden]{display:none}
+.sel{position:relative}
+.sel select{appearance:none;width:100%;border:0;border-radius:10px;padding:8px 30px 8px 12px;background:var(--seg);font-size:13px;font-weight:500;outline-offset:0}
+.sel label{position:absolute;right:30px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);pointer-events:none}
+.sel:after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;margin-top:-5px;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);pointer-events:none}
+.hint{font-size:12px;color:var(--muted);padding:0 2px}
+.hint b{color:var(--ink);font-weight:500}
+kbd{font:500 11px inherit;font-family:inherit;padding:1px 6px;border-radius:5px;background:var(--seg);color:var(--muted)}
+
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{border-radius:10px;border:3px solid transparent;background-clip:padding-box;background-color:transparent}
+:hover::-webkit-scrollbar-thumb{background-color:var(--thumb)}
+::-webkit-scrollbar-thumb:hover{background-color:var(--thumb2)}
+.empty{margin:auto 0;text-align:center;display:grid;justify-items:center;gap:8px;padding:10px 8px 24px}
+.empty img{width:84px;height:84px;filter:drop-shadow(0 12px 18px rgba(31,106,166,.25));margin-bottom:6px}
+.empty h2{font-size:22px;font-weight:700}
+.empty p{color:var(--muted);max-width:300px}
+.ideas{display:grid;gap:8px;width:100%;margin-top:10px}
+.ideas button{border:0;text-align:left;padding:11px 14px;border-radius:14px;background:var(--card);box-shadow:var(--shadow);font-size:13.5px}
+.ideas button:hover{box-shadow:0 0 0 1.5px var(--blue)}
+.ideas button span{display:block;font-size:12px;color:var(--muted)}
+
+.run{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:8px;user-select:text}
+.run .q{font-weight:600;font-size:14.5px;letter-spacing:-.01em}
+.meta{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue)}
+.chip.sim{background:var(--seg);color:var(--muted)}
+.steps{display:grid}
+.st{display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.st:before{content:"";flex:none;width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--blue)}
+.st.say{color:var(--ink)}.st.say:before{background:#9fd6f6}
+.st.look{color:var(--muted)}.st.look:before{background:var(--line)}
+.st.done:before{background:#3fae7a}
+.st.error{color:var(--rose-ink)}.st.error:before{background:var(--rose)}
+.st.now{color:var(--rose-ink);font-weight:500}.st.now:before{background:var(--rose);box-shadow:0 0 0 3px var(--rose-soft)}
+.end{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.end.ok b{color:#2f9a6b}.end.bad b{color:var(--rose-ink)}
+.end b{font-weight:600}
+.dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--rose);animation:blink 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}
+
+footer{display:flex;align-items:center;gap:8px;padding:9px 18px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);background:color-mix(in srgb,var(--bg) 90%,transparent)}
+footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* settings sheet */
+.scrim{position:fixed;inset:0;background:rgba(10,20,30,.28);opacity:0;pointer-events:none;transition:opacity .2s}
+.sheet{overscroll-behavior:contain;scroll-behavior:smooth;position:fixed;left:0;right:0;bottom:0;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:8px 18px 18px;transform:translateY(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px rgba(0,0,0,.18);user-select:text}
+.open .scrim{opacity:1;pointer-events:auto}.open .sheet{transform:none}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet h2{font-size:20px;font-weight:700;margin-bottom:14px}
+.group{background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+.label{font-size:12px;font-weight:600;color:var(--muted);margin:0 4px 6px}
+.sw{position:relative;flex:none;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw i{position:relative;width:38px;height:23px;border-radius:999px;background:var(--seg);transition:background .2s}
+.sw i:after{content:"";position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw input:checked+i{background:#3fae7a}
+.sw input:checked+i:after{transform:translateX(15px)}
+.sw input:focus-visible+i{outline:2px solid color-mix(in srgb,var(--blue) 70%,transparent);outline-offset:2px}
+.prov .txt{flex:1}
+.prov .state{display:inline-block;margin-top:3px;font-style:normal;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--sky);color:var(--blue)}
+.prov .state.need{background:var(--rose-soft);color:var(--rose-ink)}
+.fam{border-top:1px solid var(--line)}
+.fam:first-child{border-top:0}
+.prov{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer}
+.fam #key-fld{border-top:0;margin:-4px 14px 12px 40px;padding:10px 12px;border-radius:12px;background:var(--seg)}
+.prov input{accent-color:var(--blue);width:16px;height:16px;margin:0;flex:none}
+.prov b{font-weight:500}.prov span{display:block;font-size:12px;color:var(--muted)}
+.prov em{margin-left:auto;flex:none;white-space:nowrap;max-width:46%;overflow:hidden;text-overflow:ellipsis;font-style:normal;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue)}
+.prov em.need{background:var(--rose-soft);color:var(--rose-ink)}
+.fld{display:grid;gap:4px;padding:10px 14px;border-top:1px solid var(--line)}
+.fld:first-child{border-top:0}
+.fld label{font-size:12px;color:var(--muted)}
+.fld input,.fld select{border:0;outline:0;background:transparent;font-size:15px;padding:2px 0;appearance:none}
+.fld small{font-size:11.5px;color:var(--muted)}
+.fld .line{display:flex;gap:8px;align-items:center}
+.fld .line input{flex:1}
+.linkbtn{border:0;background:none;color:var(--rose-ink);font-size:12.5px;font-weight:500;padding:4px}
+.actions{display:flex;gap:10px;justify-content:flex-end;position:sticky;bottom:0;padding-top:8px;background:var(--bg)}
+.btn{min-height:38px;padding:0 18px;border-radius:999px;border:0;font-weight:600;font-size:13.5px}
+.btn.pri{background:var(--blue);color:#fff}.btn.sec{background:var(--seg)}
+.note{font-size:12px;color:var(--muted);margin:-6px 4px 16px}
+
+.banner{display:flex;align-items:flex-start;gap:10px;margin:10px 14px 0;padding:11px 12px 11px 14px;border-radius:14px;background:var(--sky);color:var(--ink);font-size:13px;box-shadow:var(--shadow);user-select:text}
+.banner[hidden]{display:none}
+.banner svg{flex:none;width:18px;height:18px;margin-top:1px;color:var(--blue)}
+.banner span{flex:1}
+.banner code{font:12px "Cascadia Mono",Consolas,monospace;padding:1px 5px;border-radius:5px;background:var(--card)}
+.banner button{flex:none;width:26px;height:26px;margin:-3px -2px 0 0;border:0;border-radius:8px;background:transparent;color:var(--muted);font-size:18px;line-height:1}
+.banner button:hover{background:var(--seg);color:var(--ink)}
+.effort{display:grid;grid-template-columns:repeat(3,1fr);padding:3px;border-radius:10px;background:var(--seg);margin-top:4px}
+.effort button{border:0;background:transparent;border-radius:8px;padding:6px 0;font-size:12.5px;font-weight:500;color:var(--muted)}
+.effort button[aria-pressed=true]{background:var(--segon);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.modal{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:rgba(10,20,30,.38);z-index:10}
+.modal[hidden]{display:none}
+.dialog{width:100%;max-width:380px;background:var(--bg);border-radius:20px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);display:grid;gap:12px}
+.dialog h2{font-size:19px;font-weight:700}
+.dialog ul{margin:0;padding:0;list-style:none;display:grid;gap:9px;font-size:13.5px}
+.dialog li{display:flex;gap:9px}.dialog li:before{content:"";flex:none;width:7px;height:7px;margin-top:6px;border-radius:50%;background:var(--blue)}
+.dialog li.r:before{background:var(--rose)}
+.dialog .actions{position:static;padding:4px 0 0;background:none}
+.toast{position:fixed;left:14px;right:14px;bottom:56px;padding:11px 14px;border-radius:14px;background:var(--ink);color:var(--bg);font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+
+@keyframes pulse{50%{opacity:.35}}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <img src="/logo.svg" alt="">
+ <h1>Free Dive</h1>
+ <button class="live-btn" id="live-btn" aria-pressed="false" title="Ao vivo: ouve o tempo todo e age enquanto você fala"><i></i>Ao vivo</button>
+ <span class="badge wait" id="badge"><i></i><span id="badge-t">Iniciando</span></span>
+ <button class="icon-btn" id="theme" title="Tema claro ou escuro" aria-label="Alternar tema claro ou escuro">
+  <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>
+  <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+ </button>
+ <button class="icon-btn" id="open-settings" title="Configurações" aria-label="Configurações">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+ </button>
+</header>
+
+<div class="compose">
+ <div class="live" id="live-panel" hidden aria-live="polite">
+  <div class="now"><div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></div><span id="live-now">Ligando…</span></div>
+  <div class="you" id="live-you"></div>
+  <div class="agent" id="live-agent"></div>
+  <button class="stop" id="live-stop" type="button">Desligar o ao vivo</button>
+ </div>
+ <div class="field">
+  <button class="mic" id="mic" title="Falar" aria-label="Falar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3.5a3 3 0 0 0-3 3v5.5a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3ZM6 11.5a6 6 0 0 0 12 0M12 17.5V21"/></svg></button>
+  <textarea id="ask" rows="1" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="sentences" writingsuggestions="false" data-gramm="false" placeholder="O que você quer que eu faça?" aria-label="Pedido"></textarea>
+  <button class="send" id="send" disabled title="Mergulhar (Enter)" aria-label="Mergulhar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
+ </div>
+ <div class="row">
+  <div class="seg" id="modes" role="group" aria-label="Modo">
+   <button data-m="dry-run" aria-pressed="true">Simulação</button>
+   <button data-m="background" aria-pressed="false">No app</button>
+   <button data-m="drive" aria-pressed="false">Tela toda</button>
+   <button data-m="guide" aria-pressed="false">Guia</button>
+  </div>
+  <div class="sel" id="app-box" hidden><select id="app" aria-label="App em que ele pode agir"><option value="">Escolha o app…</option></select><label for="app">só neste app</label></div>
+ </div>
+ <p class="hint" id="hint"></p>
+</div>
+
+<div class="banner" id="banner" role="status" hidden>
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
+ <span id="banner-t"></span>
+ <button type="button" id="banner-x" aria-label="Fechar aviso">×</button>
+</div>
+
+<main id="feed">
+ <div class="empty" id="empty">
+  <img src="/logo.svg" alt="">
+  <h2>Pronto para mergulhar.</h2>
+  <p>Diga o que fazer na tela. Ele começa em simulação e mostra cada passo.</p>
+  <div class="ideas" id="ideas"></div>
+ </div>
+</main>
+
+<footer><span><kbd>Esc</kbd> <kbd>Esc</kbd> para tudo</span><span class="model" id="model"></span></footer>
+
+<div id="settings">
+ <div class="scrim" id="scrim"></div>
+ <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title">
+  <div class="grab"></div>
+  <h2 id="s-title">Configurações</h2>
+  <p class="label">Modelo</p>
+  <div class="group" id="provs"></div>
+  <div class="group">
+   <div class="fld"><label for="s-model">Modelo</label><input id="s-model" list="s-models" autocomplete="off" spellcheck="false"><datalist id="s-models"></datalist><small id="s-model-hint"></small></div>
+   <div class="fld" id="effort-fld"><label>Esforço</label><div class="effort" id="s-effort" role="group" aria-label="Esforço"><button type="button" data-e="low">Rápido</button><button type="button" data-e="medium">Equilibrado</button><button type="button" data-e="high">Caprichado</button></div><small>Mais esforço pensa melhor, mas demora mais a cada passo.</small></div>
+   <div id="key-home" hidden></div>
+   <div class="fld" id="key-fld"><label for="s-key" id="s-key-label">Chave de API</label><div class="line"><input id="s-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="Cole a chave aqui"><button class="linkbtn" id="s-clear" type="button">Apagar</button></div><small id="s-key-state"></small></div>
+  </div>
+  <p class="note">A chave fica no Gerenciador de Credenciais do Windows e só vai para o provedor escolhido.</p>
+  <p class="label">Voz</p>
+  <div class="group">
+   <div class="fld"><label for="s-live">Modelo do ao vivo</label><select id="s-live"></select><small id="s-live-state"></small></div>
+   <div class="fld"><label for="s-vengine">Reconhecimento da fala</label><select id="s-vengine"></select></div>
+   <div class="fld" id="vmodel-fld"><label for="s-vmodel">Modelo de voz no PC</label><div class="line"><select id="s-vmodel" class="grow"></select><button class="linkbtn blue" id="s-vget" type="button">Baixar</button></div><div class="bar" id="s-vbar" hidden><i></i></div><small id="s-vstate"></small></div>
+   <div class="fld"><div class="line"><span class="grow">Enviar ao parar o microfone</span><label class="sw"><input type="checkbox" role="switch" id="s-vsend" aria-label="Enviar ao parar o microfone"><i></i></label></div><small>Na janela: clique no microfone, fale e clique de novo. Desligado: o texto fica na caixa para você conferir.</small></div>
+   <div class="fld"><div class="line"><span class="grow">Falar as respostas</span><label class="sw"><input type="checkbox" role="switch" id="s-vspeak" aria-label="Falar as respostas"><i></i></label></div></div>
+   <div class="fld" id="vvoice-fld"><label for="s-vvoice">Voz das respostas</label><div class="line"><select id="s-vvoice" class="grow"></select><button class="linkbtn blue" id="s-vtry" type="button">Ouvir</button></div></div>
+  </div>
+  <p class="label">Memória</p>
+  <div class="group">
+   <div class="fld"><div class="line"><span class="grow">Lembrar entre pedidos</span><label class="sw"><input type="checkbox" role="switch" id="m-on" aria-label="Lembrar entre pedidos"><i></i></label></div><small>O modelo recebe o que você pediu para lembrar e os últimos pedidos. Diga "lembra que..." para anotar algo.</small></div>
+   <div class="fld"><ul id="m-notes" style="list-style:none;margin:0;padding:0;display:grid;gap:6px"></ul>
+    <div class="line" style="margin-top:8px;gap:8px"><input id="m-add" class="grow" maxlength="200" placeholder="Ex.: eu uso o Chrome para tudo" aria-label="Algo para lembrar"><button class="btn sec" id="m-add-btn" type="button">Anotar</button></div>
+    <small id="m-recent"></small>
+    <div style="margin-top:8px"><button class="btn sec" id="m-clear" type="button">Esquecer tudo</button></div>
+   </div>
+  </div>
+
+  <p class="label">Preferências</p>
+  <div class="group">
+   <div class="fld"><label for="s-lang">Idioma dos pedidos</label><select id="s-lang"><option value="pt-BR">Português (Brasil)</option><option value="auto">Detectar</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></div>
+   <div class="fld"><div class="line"><span class="grow">Companheiro na tela</span><label class="sw"><input type="checkbox" role="switch" id="s-bubble" aria-label="Companheiro na tela"><i></i></label></div><small>A gota do Free Dive fica ao lado do ponteiro e mostra o que ele está fazendo: ouvindo, pensando, trabalhando, pronto. No Tela toda ela voa até onde ele clica. O modelo não a vê.</small></div>
+   <div class="fld"><label for="s-theme">Tema</label><select id="s-theme"><option value="system">Igual ao Windows</option><option value="light">Claro</option><option value="dark">Escuro</option></select></div>
+   <div class="fld"><label for="s-hotkey">Atalho (abre e minimiza a barra)</label><select id="s-hotkey"><option value="ctrl+space">Ctrl + Espaço</option><option value="ctrl+alt+space">Ctrl + Alt + Espaço</option><option value="ctrl+shift+space">Ctrl + Shift + Espaço</option><option value="alt+space">Alt + Espaço</option></select></div>
+   <div class="fld"><label for="s-speed">Velocidade das ações (Tela toda)</label><select id="s-speed"><option value="deliberate">Cuidadosa</option><option value="balanced">Equilibrada</option><option value="fast">Rápida</option></select><small>A gota voa até onde ele vai clicar e só então ele clica; o seu ponteiro volta para onde estava.</small></div>
+   <div class="fld"><label for="s-secs">Tempo máximo por pedido</label><select id="s-secs"><option value="60">1 minuto</option><option value="180">3 minutos</option><option value="300">5 minutos</option><option value="600">10 minutos</option></select></div>
+  </div>
+  <div class="actions"><button class="btn sec" id="s-cancel" type="button">Cancelar</button><button class="btn pri" id="s-save" type="button">Salvar</button></div>
+ </div>
+</div>
+
+<div class="modal" id="consent" hidden>
+ <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="c-title">
+  <h2 id="c-title">Termos do modo Tela toda</h2>
+  <ul>
+   <li>O Free Dive vai usar o seu teclado e o seu mouse de verdade, na tela inteira, e enviar imagens da tela ao modelo que você escolheu.</li>
+   <li>Ele digita e aperta Enter onde estiver o cursor. Confira o que está aberto antes de pedir.</li>
+   <li class="r">Esc duas vezes para tudo na hora. Mexer no mouse ou no teclado pausa.</li>
+   <li>Para enviar, apagar, pagar ou mexer com senhas, ele pergunta antes e só faz se você disser sim.</li>
+   <li>Você é responsável pelo que pedir. Ao aceitar, este aviso não aparece mais.</li>
+  </ul>
+  <div class="actions"><button class="btn sec" id="c-no" type="button">Recusar</button><button class="btn pri" id="c-yes" type="button">Aceitar</button></div>
+ </div>
+</div>
+
+<div class="modal" id="ask-box" hidden>
+ <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="a-title">
+  <h2 id="a-title">Posso fazer isto?</h2>
+  <p id="a-what" style="margin:0;font-size:15px;font-weight:600"></p>
+  <p style="margin:0;font-size:12.5px;color:var(--muted)">A segurança do Free Dive pede a sua confirmação para enviar, apagar, pagar ou mexer com senhas. Sem resposta em <b id="a-left">60</b> s, ele não faz.</p>
+  <div class="actions"><button class="btn sec" id="a-no" type="button">Não</button><button class="btn pri" id="a-yes" type="button">Sim, pode fazer</button></div>
+ </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+ const T = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('fd-t') || '';
+ try { sessionStorage.setItem('fd-t', T); history.replaceState(null, '', '/'); } catch {}
+ const $ = id => document.getElementById(id);
+ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const api = async (path, body) => {
+  const r = await fetch('/api/' + path, {method: body ? 'POST' : 'GET', headers: {'X-FD': T, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(j.error || 'Algo deu errado.'); e.consent = j.consent; throw e; }
+  return j;
+ };
+ let S = null, v = -1, mode = 'dry-run', clearKey = false;
+ const HINTS = {
+  'dry-run': '<b>Simulação</b>: mostra o plano, sem clicar em nada.',
+  'background': '<b>No app</b>: age só no app escolhido, sem mexer no seu mouse.',
+  'drive': '<b>Tela toda</b>: usa seu teclado e mouse de verdade. Mexer no mouse pausa, Esc duas vezes para.',
+  'guide': '<b>Guia</b>: explica e aponta, nunca age.'
+ };
+ const IDEAS = [
+  ['Abre o Bloco de Notas e escreve uma lista de compras', 'Simulação, tela inteira'],
+  ['Me mostra onde fica o modo escuro nas configurações', 'Guia'],
+  ['Organiza minha área de trabalho por tipo de arquivo', 'Simulação, tela inteira']
+ ];
+ $('ideas').innerHTML = IDEAS.map(([q, m]) => `<button type="button" data-q="${esc(q)}">${esc(q)}<span>${esc(m)}</span></button>`).join('');
+
+ const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3800); };
+ const grow = () => { const a = $('ask'); a.style.height = 'auto'; a.style.height = a.scrollHeight + 'px'; syncSend(); };
+ const syncSend = () => {
+  const busy = S && S.running;
+  $('send').disabled = !busy && (!$('ask').value.trim() || !S || S.brain.state !== 'ready');
+  $('send').classList.toggle('stop', !!busy);
+  $('send').title = busy ? 'Parar' : 'Mergulhar (Enter)';
+  $('send').innerHTML = busy
+   ? '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>'
+   : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+ };
+ const setMode = m => {
+  mode = m;
+  [...$('modes').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.m === m)));
+  // The app picker belongs to No app only: the other modes see the whole screen.
+  $('app-box').hidden = m !== 'background';
+  if (m !== 'background') $('app').value = '';
+  else loadApps();
+  $('hint').innerHTML = HINTS[m] + (m === 'background' && !$('app').value ? ' Escolha o app abaixo.' : '');
+ };
+
+ const BADGE = {starting: ['wait', 'Iniciando'], ready: ['ready', 'Pronto'], error: ['bad', 'Erro'], nokey: ['bad', 'Configurar'], busy: ['busy', 'Trabalhando']};
+ const MODE_NAME = {'dry-run': 'Simulação', background: 'No app', drive: 'Tela toda', guide: 'Guia'};
+ const runHTML = r => {
+  const steps = r.steps.map((s, i) => {
+   const last = r.status === 'running' && i === r.steps.length - 1 && s[0] === 'act';
+   return `<div class="st ${s[0]}${last ? ' now' : ''}">${esc(s[1])}</div>`;
+  }).join('');
+  const end = r.status === 'running'
+   ? `<div class="end"><span class="dots"><i></i><i></i><i></i></span>${r.steps.length ? 'Trabalhando' : 'Olhando a tela'}</div>`
+   : `<div class="end ${r.status === 'done' ? 'ok' : 'bad'}"><b>${esc(r.title)}</b>${r.detail ? ' · ' + esc(r.detail) : ''}</div>`;
+  return `<article class="run"><div class="q">${esc(r.text)}</div><div class="meta"><span class="chip ${r.mode === 'dry-run' ? 'sim' : ''}">${esc(MODE_NAME[r.mode] || r.mode)}</span>${r.app ? `<span class="chip">só em ${esc(r.app)}</span>` : ''}</div>${steps ? `<div class="steps">${steps}</div>` : ''}${end}</article>`;
+ };
+
+ const dark = matchMedia('(prefers-color-scheme: dark)');
+ let theme = 'system';
+ const applyTheme = () => {
+  const root = document.documentElement;
+  if (theme === 'system') root.removeAttribute('data-theme'); else root.dataset.theme = theme;
+  root.dataset.mode = theme === 'system' ? (dark.matches ? 'dark' : 'light') : theme;
+ };
+ dark.addEventListener('change', applyTheme);
+ $('theme').addEventListener('click', () => {
+  theme = document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark';
+  applyTheme(); api('theme', {theme}).catch(() => {});
+ });
+ $('s-theme').addEventListener('change', () => { theme = $('s-theme').value; applyTheme(); });
+ applyTheme();
+
+ // ---------------------------------------------------------------- risk questions
+ let askShown = null, askTimer = null;
+ const renderAsk = () => {
+  const a = (S.asks || [])[0];
+  if (!a) { $('ask-box').hidden = true; askShown = null; clearInterval(askTimer); return; }
+  if (askShown === a.id) return;
+  askShown = a.id;
+  $('a-what').textContent = a.summary;
+  $('ask-box').hidden = false; $('a-no').focus();
+  clearInterval(askTimer);
+  const tick = () => { const left = Math.max(0, Math.round(a.deadline - Date.now() / 1000)); $('a-left').textContent = left; if (!left) { $('ask-box').hidden = true; clearInterval(askTimer); } };
+  tick(); askTimer = setInterval(tick, 500);
+  if (S.voice && S.voice.speak) say('Posso fazer isto? ' + a.summary);
+ };
+ const answerAsk = approved => {
+  const id = askShown; if (!id) return;
+  $('ask-box').hidden = true; clearInterval(askTimer);
+  api('confirm', {id, approved}).catch(e => toast(e.message));
+ };
+ $('a-yes').addEventListener('click', () => answerAsk(true));
+ $('a-no').addEventListener('click', () => answerAsk(false));
+
+ // ---------------------------------------------------------------- memory
+ function drawMemory() {
+  const m = S.memory || {on: true, notes: [], recent: 0};
+  $('m-on').checked = m.on;
+  $('m-notes').innerHTML = m.notes.length
+   ? m.notes.map((n, i) => `<li class="line" style="gap:8px"><span class="grow">${esc(n)}</span><button class="btn sec" type="button" data-forget="${i}" aria-label="Esquecer">×</button></li>`).join('')
+   : '<li><small>Nada anotado ainda.</small></li>';
+  $('m-recent').textContent = m.recent ? `E os ${m.recent} pedidos mais recentes.` : '';
+ }
+ const memory = body => api('memory', body).then(() => { v = -1; }).catch(e => toast(e.message));
+ $('m-on').addEventListener('change', () => memory({action: 'on', on: $('m-on').checked}));
+ $('m-add-btn').addEventListener('click', () => { const t = $('m-add').value.trim(); if (t) { $('m-add').value = ''; memory({action: 'add', text: t}); } });
+ $('m-add').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('m-add-btn').click(); } });
+ $('m-notes').addEventListener('click', e => { const b = e.target.closest('[data-forget]'); if (b) memory({action: 'delete', index: Number(b.dataset.forget)}); });
+ $('m-clear').addEventListener('click', () => memory({action: 'clear'}));
+
+ let wasInstalling = false;
+ const render = () => {
+  if ((S.settings.theme || 'system') !== theme && !$('settings').classList.contains('open')) { theme = S.settings.theme || 'system'; applyTheme(); }
+  const b = S.running ? BADGE.busy : (BADGE[S.brain.state] || BADGE.error);
+  $('badge').className = 'badge ' + b[0]; $('badge-t').textContent = b[1];
+  $('badge').title = S.brain.message || '';
+  $('model').textContent = S.model_label;
+  $('model').title = S.model_label;
+  const feed = $('feed'), atEnd = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
+  const runs = S.runs.map(runHTML).join('');
+  const notice = (S.brain.state === 'nokey' || S.brain.state === 'error') && S.brain.message ? `<article class="run"><div class="end bad"><b>${esc(S.brain.state === 'nokey' ? 'Falta configurar o modelo' : 'Atenção')}</b></div><div style="font-size:13px;color:var(--muted)">${esc(S.brain.message)}</div></article>` : '';
+  $('empty').style.display = S.runs.length || notice || S.live.log.length ? 'none' : '';
+  [...feed.querySelectorAll('.run')].forEach(n => n.remove());
+  feed.insertAdjacentHTML('beforeend', runs + liveCard() + notice);
+  renderLive();
+  renderAsk();
+  drawMemory();
+  if (atEnd || S.running) feed.scrollTop = feed.scrollHeight;
+  const vs = S.voice;
+  if (vs && vs.installing) showBanner(`Baixando a voz local: <b>${Math.round(vs.progress * 100)}%</b>. Pode continuar usando o Free Dive.`);
+  else if (vs && wasInstalling) showBanner(vs.error ? 'O download da voz falhou: ' + esc(vs.error) : 'Voz local pronta. Aperte <b>Ctrl+Espaço</b> para abrir a barra e fale, ou clique no microfone.');
+  wasInstalling = !!(vs && vs.installing);
+  if ($('settings').classList.contains('open')) fillVoiceStatus();
+  syncSend();
+ };
+
+ // Long poll: the server answers as soon as something changed (a step, the
+ // talk shortcut), or after 20 s with nothing new.
+ const poll = async () => {
+  try {
+   const s = await api('state?v=' + v + '&wait=1');
+   if (s.v !== undefined && s.v !== v) {
+    const first = !S; S = s; v = s.v;
+    if (first) { setMode(S.settings.mode); markSpoken(); }
+    render(); onTalk(); speakNew();
+   }
+  } catch (e) { await new Promise(r => setTimeout(r, 1000)); /* the app is restarting or closing */ }
+  setTimeout(poll, 20);
+ };
+
+ const loadApps = async () => {
+  try {
+   const {apps} = await api('apps');
+   const cur = $('app').value;
+   $('app').innerHTML = '<option value="">Escolha o app…</option>' + apps.map(a => `<option value="${esc(a)}">${esc(a)}</option>`).join('');
+   if (apps.includes(cur)) $('app').value = cur;
+  } catch {}
+ };
+
+ const submit = async () => {
+  if (S && S.running) { api('stop', {}).catch(() => {}); return; }
+  const text = $('ask').value.trim();
+  if (!text) return;
+  if (mode === 'drive' && !(S && S.drive_consent)) { askConsent(); return; }
+  speechSynthesis.cancel();
+  try {
+   await api('run', {text, mode, app: $('app').value || null});
+   $('ask').value = ''; grow(); v = -1;
+  } catch (e) { if (e.consent) askConsent(); else toast(e.message); }
+ };
+
+ $('ask').addEventListener('input', grow);
+ $('ask').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); }
+  if (e.key === 'ArrowUp' && !$('ask').value && S && S.history.length) { e.preventDefault(); $('ask').value = S.history[0]; grow(); }
+ });
+ $('send').addEventListener('click', submit);
+ // ---------------------------------------------------------------- voice
+ const mic = $('mic');
+ let rec = null, talkSeq = -1, talkHold = false;
+ const resample = (x, from, to) => {
+  if (from === to) return x;
+  const n = Math.floor(x.length * to / from), y = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const p = i * from / to, k = Math.floor(p), f = p - k; y[i] = (x[k] || 0) * (1 - f) + (x[k + 1] || 0) * f; }
+  return y;
+ };
+ const voiceProblem = () => {
+  const vs = S && S.voice;
+  if (!vs) return;
+  const get = vs.engine === 'local' && vs.runtime && !vs.installed;
+  const mb = (vs.models.find(m => m.id === vs.model) || {}).mb;
+  showBanner(esc(vs.problem) + (get ? ` <button class="act" id="banner-get" type="button">Baixar agora (${mb} MB)</button>` : ''));
+  if (get) $('banner-get').addEventListener('click', () => api('voice/install', {model: vs.model}).catch(e => toast(e.message)));
+ };
+ const startRec = async fromHotkey => {
+  if (rec) return;
+  if (!(S && S.voice && S.voice.ready)) { if (!fromHotkey) voiceProblem(); return; }
+  speechSynthesis.cancel();
+  try {
+   const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+   const ctx = new AudioContext({sampleRate: 16000});
+   const src = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1);
+   const r = {stream, ctx, src, node, chunks: [], rate: ctx.sampleRate};
+   node.onaudioprocess = e => {
+    const f = e.inputBuffer.getChannelData(0);
+    r.chunks.push(new Float32Array(f));
+    let peak = 0; for (let i = 0; i < f.length; i += 16) peak = Math.max(peak, Math.abs(f[i]));
+    mic.style.setProperty('--lvl', (1 + Math.min(peak * 3, 1) * .6).toFixed(2));
+   };
+   src.connect(node); node.connect(ctx.destination);
+   rec = r;
+   mic.classList.add('rec');
+   $('hint').innerHTML = fromHotkey ? '<b>Ouvindo…</b> solte o atalho para terminar.' : '<b>Ouvindo…</b> clique no microfone para terminar.';
+   if (fromHotkey && !talkHold) stopRec(null);  // the shortcut came up while the microphone opened
+  } catch (e) {
+   toast(e && e.name === 'NotAllowedError'
+    ? 'O microfone está bloqueado. Libere em Configurações do Windows > Privacidade > Microfone.'
+    : 'Não consegui abrir o microfone.');
+  }
+ };
+ // send: true sends the request, false leaves the text in the box, null drops the recording.
+ const stopRec = async send => {
+  const r = rec;
+  if (!r) return;
+  rec = null;
+  mic.classList.remove('rec'); mic.style.removeProperty('--lvl');
+  r.node.disconnect(); r.src.disconnect(); r.stream.getTracks().forEach(t => t.stop()); r.ctx.close();
+  setMode(mode);
+  if (send === null) return;
+  const all = new Float32Array(r.chunks.reduce((a, c) => a + c.length, 0));
+  let o = 0; for (const c of r.chunks) { all.set(c, o); o += c.length; }
+  const pcm = resample(all, r.rate, 16000), i16 = new Int16Array(pcm.length);
+  for (let i = 0; i < pcm.length; i++) { const x = Math.max(-1, Math.min(1, pcm[i])); i16[i] = x < 0 ? x * 32768 : x * 32767; }
+  mic.classList.add('busy'); $('hint').innerHTML = '<b>Transcrevendo…</b>';
+  try {
+   const res = await fetch('/api/voice', {method: 'POST', headers: {'X-FD': T, 'Content-Type': 'application/octet-stream'}, body: i16.buffer});
+   const j = await res.json().catch(() => ({}));
+   if (!res.ok) throw new Error(j.error || 'Não consegui transcrever.');
+   const text = (j.text || '').trim();
+   if (!text) { toast('Não entendi nada. Tente de novo, mais perto do microfone.'); return; }
+   const a = $('ask');
+   a.value = a.value.trim() ? a.value.trim() + ' ' + text : text; grow();
+   if (send) submit(); else a.focus();
+  } catch (e) { toast(e.message); }
+  finally { mic.classList.remove('busy'); setMode(mode); }
+ };
+ mic.addEventListener('click', () => rec ? stopRec(!!(S && S.voice && S.voice.send_on_release)) : startRec(false));
+ // The hold-to-talk shortcut: down starts listening, up stops; a short tap only brings the window.
+ const onTalk = () => {
+  const t = S.talk;
+  if (!t) return;
+  if (t.active && t.seq !== talkSeq) { talkSeq = t.seq; talkHold = true; startRec(true); }
+  else if (!t.active && talkHold && t.seq === talkSeq) {
+   talkHold = false;
+   if (t.held < .35) stopRec(null);
+   else if (!(S.voice && S.voice.ready)) voiceProblem();
+   else stopRec(!!S.voice.send_on_release);
+  }
+ };
+ // While the shortcut is held, its repeated Space must not type into the box.
+ document.addEventListener('keydown', e => { if (talkHold && (e.code === 'Space' || e.key === ' ')) e.preventDefault(); }, true);
+
+ // ---------------------------------------------------------------- live mode
+ let live = null;  // the streaming microphone while Live is on
+ let livePost = Promise.resolve();
+ const liveBars = [...$('wave').children];
+ const startLive = async () => {
+  if (mode === 'drive' && !(S && S.drive_consent)) { askConsent(startLive); return; }
+  if (mode === 'background' && !$('app').value) { toast('No modo No app, escolha o app antes de ligar o ao vivo.'); return; }
+  try {
+   await api('live/start', {mode, app: $('app').value || null});
+  } catch (e) { if (e.consent) askConsent(startLive); else showBanner(esc(e.message)); return; }
+  v = -1;
+  try {
+   const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+   const ctx = new AudioContext({sampleRate: 24000});
+   const src = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1);
+   const rate = ctx.sampleRate;
+   node.onaudioprocess = e => {
+    const f = resample(e.inputBuffer.getChannelData(0), rate, 24000), i16 = new Int16Array(f.length);
+    let peak = 0;
+    // While Free Dive speaks, the microphone sends silence: it must not hear itself.
+    if (speechSynthesis.speaking) f.fill(0);
+    for (let i = 0; i < f.length; i++) { const x = Math.max(-1, Math.min(1, f[i])); i16[i] = x < 0 ? x * 32768 : x * 32767; peak = Math.max(peak, Math.abs(x)); }
+    liveBars.forEach((b, k) => b.style.setProperty('--h', Math.min(1, peak * (2.5 + k % 3)).toFixed(2)));
+    // In order, one at a time: the client gets the microphone as it was spoken.
+    livePost = livePost.then(() => fetch('/api/live/audio', {method: 'POST', headers: {'X-FD': T, 'Content-Type': 'application/octet-stream'}, body: i16.buffer})
+     .then(r => { if (!r.ok) throw new Error('live'); })).catch(() => stopLiveMic());
+   };
+   src.connect(node); node.connect(ctx.destination);
+   live = {stream, ctx, src, node};
+  } catch (e) {
+   api('live/stop', {}).catch(() => {});
+   toast(e && e.name === 'NotAllowedError'
+    ? 'O microfone está bloqueado. Libere em Configurações do Windows > Privacidade > Microfone.'
+    : 'Não consegui abrir o microfone.');
+  }
+ };
+ const stopLiveMic = () => {
+  const l = live; live = null;
+  if (!l) return;
+  l.node.onaudioprocess = null; l.node.disconnect(); l.src.disconnect(); l.stream.getTracks().forEach(t => t.stop()); l.ctx.close();
+  liveBars.forEach(b => b.style.removeProperty('--h'));
+ };
+ const stopLive = () => { stopLiveMic(); api('live/stop', {}).catch(() => {}); };
+ $('live-btn').addEventListener('click', () => (S && (S.live.on || S.live.starting)) || live ? stopLive() : startLive());
+ $('live-stop').addEventListener('click', stopLive);
+ let liveSpoken = 0, liveWasOn = false;
+ const renderLive = () => {
+  const L = S.live, on = L.on || L.starting;
+  $('live-btn').setAttribute('aria-pressed', String(!!on));
+  $('live-panel').hidden = !on;
+  document.querySelector('.compose .field').hidden = !!on;
+  document.querySelector('.compose .row').hidden = !!on;  // the session keeps the mode it started in
+  $('hint').hidden = !!on;
+  if (on) {
+   const where = (MODE_NAME[L.mode] || '') + (L.app ? ' em ' + L.app : '');
+   $('live-now').textContent = (L.starting ? 'Ligando o ao vivo…' : L.agent_active ? 'Free Dive está agindo…' : L.user_active ? 'Você está falando…' : 'Ouvindo. É só falar.') + (where ? ' · ' + where : '');
+   $('live-you').textContent = L.user_text ? '“' + L.user_text + '”' : '';
+   $('live-agent').textContent = L.agent_text || '';
+  }
+  if (!on && live) stopLiveMic();
+  if (liveWasOn && !on && L.error) showBanner('O ao vivo parou: ' + esc(L.error));
+  liveWasOn = !!on;
+  if (S.voice && S.voice.speak) for (const [k, t] of L.log.slice(liveSpoken)) if (k === 'agent') say(t);
+  liveSpoken = L.log.length;
+ };
+ const liveCard = () => {
+  const L = S.live;
+  if (!L.log.length) return '';
+  const rows = L.log.map(([k, t]) => `<div class="st ${k === 'user' ? 'user' : k === 'agent' ? 'agent' : k === 'error' ? 'error' : 'act'}">${esc(k === 'user' ? '“' + t + '”' : t)}</div>`).join('');
+  return `<article class="run live-run"><div class="q">Ao vivo</div><div class="meta"><span class="chip">${esc(L.provider || '')}</span><span class="chip ${L.mode === 'dry-run' ? 'sim' : ''}">${esc(MODE_NAME[L.mode] || L.mode || '')}</span>${L.app ? `<span class="chip">só em ${esc(L.app)}</span>` : ''}</div><div class="steps">${rows}</div></article>`;
+ };
+
+ // ---------------------------------------------------------------- spoken replies
+ let voices = [];
+ const spoken = {};
+ const loadVoices = () => { voices = speechSynthesis.getVoices(); };
+ speechSynthesis.addEventListener('voiceschanged', loadVoices); loadVoices();
+ const pickVoice = name => voices.find(x => x.name === name)
+  || voices.find(x => x.lang.toLowerCase().startsWith('pt') && x.localService)
+  || voices.find(x => x.lang.toLowerCase().startsWith('pt'));
+ const say = (text, name) => {
+  if (!text) return;
+  const u = new SpeechSynthesisUtterance(text), vv = pickVoice(name ?? (S && S.voice ? S.voice.voice_name : ''));
+  if (vv) { u.voice = vv; u.lang = vv.lang; } else u.lang = 'pt-BR';
+  speechSynthesis.speak(u);
+ };
+ // At start, the history is already said: only new steps are spoken.
+ const markSpoken = () => { for (const r of S.runs) spoken[r.id] = {n: r.steps.length, end: r.status !== 'running'}; };
+ const speakNew = () => {
+  for (const r of S.runs) {
+   const sp = spoken[r.id] || (spoken[r.id] = {n: 0, end: false});
+   const fresh = r.steps.slice(sp.n); sp.n = r.steps.length;
+   const ended = r.status !== 'running' && !sp.end; if (ended) sp.end = true;
+   if (!(S.voice && S.voice.speak)) continue;
+   for (const [k, txt] of fresh) if (k === 'say' || k === 'done') say(txt);
+   if (ended && r.status !== 'done') say(r.title);
+  }
+ };
+ document.addEventListener('keydown', e => { if (e.key === 'Escape') speechSynthesis.cancel(); });
+ // The Tela toda terms come with a request, until they are accepted once.
+ let afterConsent = null;
+ const askConsent = then => { afterConsent = then || null; $('consent').hidden = false; $('c-no').focus(); };
+ $('c-yes').addEventListener('click', async () => {
+  $('consent').hidden = true;
+  try { await api('consent', {drive: true}); if (S) S.drive_consent = true; } catch (e) { toast(e.message); return; }
+  (afterConsent || submit)();  // the request, or the Live start, that brought the terms
+ });
+ $('c-no').addEventListener('click', () => {
+  $('consent').hidden = true;
+  toast('Tudo bem. Nada foi feito; os termos voltam no próximo pedido em Tela toda.');
+ });
+ $('modes').addEventListener('click', e => {
+  const m = e.target.closest('button')?.dataset.m;
+  if (m) { setMode(m); api('mode', {mode: m}).catch(() => {}); }
+ });
+ $('app').addEventListener('focus', loadApps);
+ $('app').addEventListener('mousedown', loadApps);
+ $('app').addEventListener('change', () => setMode(mode));
+ $('ideas').addEventListener('click', e => { const q = e.target.closest('button')?.dataset.q; if (q) { $('ask').value = q; grow(); $('ask').focus(); } });
+ window.addEventListener('focus', () => $('ask').focus());
+
+ // settings
+ let famMode = {};
+ const prov = id => S.providers.find(x => x.id === id) || {};
+ const famProvider = f => famMode[f.id] === 'cli' ? f.cli : f.api;
+ const famPick = () => S.families.find(f => f.id === document.querySelector('input[name=prov]:checked')?.value);
+ const provPick = () => { const f = famPick(); return f ? famProvider(f) : null; };
+ const stateOf = p => p.account
+  ? [p.account, p.account !== 'conectado']
+  : p.key_env ? (p.key_saved ? ['chave salva', false] : ['precisa de chave', true]) : ['sem chave', false];
+ // The key field sits inside the chosen row when that row needs a key.
+ const placeKey = () => {
+  const f = famPick(), p = f ? prov(famProvider(f)) : {};
+  const row = f && document.querySelector(`.fam[data-f="${f.id}"]`);
+  if (row && p.key_env) row.appendChild($('key-fld')); else $('key-home').appendChild($('key-fld'));
+ };
+ const drawFamilies = () => {
+  $('key-home').appendChild($('key-fld'));  // keep it (and what was typed) out of the redraw
+  const chosen = famPick()?.id || S.families.find(f => f.cli === S.settings.provider || f.api === S.settings.provider)?.id;
+  $('provs').innerHTML = S.families.map(f => {
+   const p = prov(famProvider(f)), [st, need] = stateOf(p);
+   const sw = f.cli && f.api ? `<label class="sw" title="Ligado: usa o CLI logado. Desligado: usa chave de API."><span>CLI</span><input type="checkbox" role="switch" data-fam="${esc(f.id)}" ${famMode[f.id] === 'cli' ? 'checked' : ''} aria-label="Usar o CLI logado em ${esc(f.label)}"><i></i></label>` : '';
+   return `<div class="fam" data-f="${esc(f.id)}"><label class="prov"><input type="radio" name="prov" value="${esc(f.id)}" ${f.id === chosen ? 'checked' : ''}><div class="txt"><b>${esc(f.label)}</b><span>${esc(p.hint || '')}</span><em class="state ${need ? 'need' : ''}">${esc(st)}</em></div>${sw}</label></div>`;
+  }).join('');
+  placeKey();
+ };
+ const fillProv = () => {
+  const p = prov(provPick());
+  if (!p.id) return;
+  $('s-model-hint').textContent = 'Escolha da lista ou digite outro. Vazio usa ' + (p.default_model || 'o padrão do CLI') + '.';
+  $('s-model').placeholder = p.default_model || 'padrão do CLI';
+  $('s-models').innerHTML = (p.models || []).map(m => `<option value="${esc(m)}">`).join('');
+  $('effort-fld').style.display = p.effort ? '' : 'none';
+  $('key-fld').style.display = p.key_env ? '' : 'none';
+  placeKey();
+  $('s-key-label').textContent = 'Chave de API (' + (p.key_env || '') + ')';
+  $('s-key-state').textContent = p.key_saved
+   ? (clearKey ? 'Será apagada ao salvar.' : '')
+   : 'Fica criptografada no Gerenciador de Credenciais do Windows.';
+  $('s-key').placeholder = p.key_saved ? '•••••••• salva · cole outra para trocar' : 'Cole a chave aqui';
+  $('s-clear').style.display = p.key_saved ? '' : 'none';
+ };
+ const openSettings = () => {
+  if (!S) return;
+  clearKey = false;
+  famMode = {};
+  for (const f of S.families) {
+   const cur = f.cli === S.settings.provider ? 'cli' : f.api === S.settings.provider ? 'api' : null;
+   famMode[f.id] = cur || (f.cli && prov(f.cli).account === 'conectado' ? 'cli' : f.api ? 'api' : 'cli');
+  }
+  $('key-home').appendChild($('key-fld'));  // out of the list before it is cleared
+  $('provs').innerHTML = '';  // the choice comes from the settings, not the last time the sheet was open
+  drawFamilies();
+  $('s-model').value = S.settings.model; $('s-key').value = '';
+  effort = S.settings.effort || 'low'; drawEffort();
+  fillVoice();
+  drawMemory();
+  $('s-live').innerHTML = S.live_providers.map(p => `<option value="${esc(p.id)}">${esc(p.label)}${p.key_saved ? '' : ' (falta a chave)'}</option>`).join('');
+  $('s-live').value = S.settings.live_provider;
+  const liveNote = () => {
+   const p = S.live_providers.find(x => x.id === $('s-live').value);
+   $('s-live-state').textContent = !p || !p.key_env
+    ? 'Escuta o tempo todo: a voz do PC corta cada frase e ela vai para o seu modelo, pela sua assinatura. Uns segundos por pedido.'
+    : 'Tempo real: ouve e vê a tela o tempo todo, responde em menos de 1 s. ' + (p.key_saved ? 'Chave salva.' : `Precisa da chave ${p.key_env}.`);
+  };
+  liveNote(); $('s-live').onchange = liveNote;
+  $('s-lang').value = S.settings.language; $('s-theme').value = S.settings.theme || 'system';
+  $('s-bubble').checked = S.settings.bubble !== false; $('s-hotkey').value = S.settings.hotkey;
+  $('s-secs').value = String(S.settings.seconds);
+  $('s-speed').value = S.settings.action_speed || 'balanced';
+  if (!$('s-secs').value) $('s-secs').value = '180';
+  fillProv();
+  $('settings').classList.add('open');
+ };
+ let effort = 'low';
+ const drawEffort = () => [...$('s-effort').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.e === effort)));
+ $('s-effort').addEventListener('click', e => { const v = e.target.closest('button')?.dataset.e; if (v) { effort = v; drawEffort(); } });
+ const showBanner = html => { $('banner-t').innerHTML = html; $('banner').hidden = false; };
+ $('banner-x').addEventListener('click', () => { $('banner').hidden = true; });
+ const fillVoiceStatus = () => {
+  const vs = S.voice, m = vs.models.find(x => x.id === $('s-vmodel').value) || {};
+  const local = $('s-vengine').value === 'local';
+  $('vmodel-fld').style.display = local ? '' : 'none';
+  $('s-vbar').hidden = !vs.installing;
+  $('s-vbar').firstElementChild.style.width = Math.round(vs.progress * 100) + '%';
+  $('s-vget').hidden = !local || m.installed || !!vs.installing || !vs.runtime;
+  $('s-vget').textContent = `Baixar (${m.mb} MB)`;
+  $('s-vstate').textContent = !vs.runtime ? 'A voz local não está instalada: rode o instalador de novo.'
+   : vs.installing ? `Baixando… ${Math.round(vs.progress * 100)}%`
+   : vs.error ? 'Falhou: ' + vs.error
+   : m.installed ? 'Pronto. Nada sai do seu computador.' : 'Baixa uma vez e fica no PC.';
+ };
+ const fillVoice = () => {
+  const vs = S.voice;
+  $('s-vengine').innerHTML = vs.engines.map(e => `<option value="${esc(e.id)}">${esc(e.label)}</option>`).join('');
+  $('s-vengine').value = vs.engine;
+  $('s-vmodel').innerHTML = vs.models.map(m => `<option value="${esc(m.id)}">${esc(m.label)}${m.installed ? ' ✓' : ''}</option>`).join('');
+  $('s-vmodel').value = vs.model;
+  $('s-vspeak').checked = vs.speak; $('s-vsend').checked = vs.send_on_release;
+  loadVoices();
+  const list = voices.slice().sort((a, b) => (b.lang.startsWith('pt') - a.lang.startsWith('pt')) || (b.localService - a.localService));
+  $('s-vvoice').innerHTML = '<option value="">Automática (português, no PC)</option>' + list.map(x =>
+   `<option value="${esc(x.name)}">${esc(x.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''))} · ${esc(x.lang)}${x.localService ? '' : ' · online'}</option>`).join('');
+  $('s-vvoice').value = voices.some(x => x.name === vs.voice_name) ? vs.voice_name : '';
+  $('vvoice-fld').style.display = vs.speak ? '' : 'none';
+  fillVoiceStatus();
+ };
+ $('s-vengine').addEventListener('change', fillVoiceStatus);
+ $('s-vmodel').addEventListener('change', fillVoiceStatus);
+ $('s-vspeak').addEventListener('change', () => { $('vvoice-fld').style.display = $('s-vspeak').checked ? '' : 'none'; });
+ $('s-vget').addEventListener('click', () => api('voice/install', {model: $('s-vmodel').value}).catch(e => toast(e.message)));
+ $('s-vtry').addEventListener('click', () => { speechSynthesis.cancel(); say('Oi, eu sou o Free Dive. É assim que eu falo.', $('s-vvoice').value); });
+ const closeSettings = () => { $('settings').classList.remove('open'); if (S) { theme = S.settings.theme || 'system'; applyTheme(); } };
+ $('provs').addEventListener('change', e => {
+  const sw = e.target.closest('input[role=switch]');
+  if (sw) {
+   famMode[sw.dataset.fam] = sw.checked ? 'cli' : 'api';
+   const radio = document.querySelector(`input[name=prov][value="${sw.dataset.fam}"]`);
+   if (radio) radio.checked = true;  // flipping a switch picks that AI
+   drawFamilies();
+  }
+  clearKey = false; $('s-model').value = ''; fillProv();
+  const p = prov(provPick());
+  if (p.key_env && !p.key_saved) { $('s-key').focus(); $('key-fld').scrollIntoView({block: 'nearest'}); }
+ });
+ $('s-clear').addEventListener('click', () => { clearKey = true; $('s-key').value = ''; fillProv(); });
+ $('open-settings').addEventListener('click', openSettings);
+ $('scrim').addEventListener('click', closeSettings);
+ $('s-cancel').addEventListener('click', closeSettings);
+ document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('ask-box').hidden) $('a-no').click();
+  else if (!$('consent').hidden) $('c-no').click();
+  else if ($('settings').classList.contains('open')) closeSettings();
+ });
+ $('s-save').addEventListener('click', async () => {
+  try {
+   const keyTyped = !!$('s-key').value.trim(), who = prov(provPick()).label || '';
+   const res = await api('settings', {provider: provPick(), effort, model: $('s-model').value.trim(), key: $('s-key').value.trim() || null, clear_key: clearKey,
+    language: $('s-lang').value, theme: $('s-theme').value, live_provider: $('s-live').value, bubble: $('s-bubble').checked,
+    voice_engine: $('s-vengine').value, voice_model: $('s-vmodel').value, speak_replies: $('s-vspeak').checked,
+    voice_name: $('s-vvoice').value, send_on_release: $('s-vsend').checked, hotkey: $('s-hotkey').value, seconds: Number($('s-secs').value), action_speed: $('s-speed').value});
+   closeSettings(); v = -1;
+   if (keyTyped && res.key_fp) showBanner(`Chave de <b>${esc(who)}</b> salva e criptografada pelo Windows. Impressão <code>sha256 ${esc(res.key_fp)}</code>.`);
+   else toast('Configurações salvas.');
+  } catch (e) { toast(e.message); }
+ });
+
+ setMode('dry-run'); grow(); poll(); loadApps();
+ $('ask').focus();
+}
+</script>
+</body>
+</html>

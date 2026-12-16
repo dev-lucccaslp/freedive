@@ -1,0 +1,1503 @@
+"""Free Dive: talk (or type), it clicks. A Windows app over the Free Dive engine.
+
+The window is ui.html in a Microsoft Edge app window (--app: no address bar,
+its own profile). This process serves it on 127.0.0.1 only, behind a random
+per-run token, and does the work: the brain, the native client, the hotkey,
+Windows Credential Manager.
+
+Layout of an installed Free Dive (install.ps1):
+    <home>\\app\\      this file, freedive_core.py, winapi.py, ui.html, logo.svg, freedive-<hash>.ico
+    <home>\\runtime\\  the Python that runs the brain (freedive package)
+    <home>\\bin\\      freedive-windows.exe, the native client
+    <home>\\data\\     settings.json, logs\\, runs\\, edge\\ (the window's profile)
+FREEDIVE_HOME overrides <home> (development).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import ctypes
+import dataclasses
+import hashlib
+import hmac
+import json
+import os
+import queue
+import secrets
+import socket
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
+
+import freedive_core as core
+import winapi
+from overlay import Overlay
+
+HOME = Path(os.environ.get("FREEDIVE_HOME") or Path(__file__).resolve().parent.parent)
+APP_DIR = Path(__file__).resolve().parent
+DATA = HOME / "data"
+SETTINGS = DATA / "settings.json"
+LOGS = DATA / "logs"
+RUNS = DATA / "runs"
+MEMORY_FILE = DATA / "memory.txt"  # what the next request's model gets as memory
+CLIENT = HOME / "bin" / "freedive-windows.exe"
+NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
+TITLE = core.APP_NAME  # the page's <title>, and so the Edge window's
+LANGUAGES = ("pt-BR", "auto", "en", "es")
+
+
+def brain_python() -> str:
+    for p in (HOME / "runtime" / "Scripts" / "python.exe", Path(sys.executable).with_name("python.exe")):
+        if p.exists():
+            return str(p)
+    return sys.executable
+
+
+def read_keys() -> dict[str, str]:
+    keys: dict[str, str] = {}
+    for p in core.PROVIDERS.values():
+        if p.key_env:
+            try:
+                if v := winapi.cred_read(core.CREDENTIAL_PREFIX + p.key_env):
+                    keys[p.key_env] = v
+            except OSError:
+                pass
+    return keys
+
+
+def detect_accounts() -> dict[str, str]:
+    """Agent CLIs signed in on this PC, by their own status commands (freedive.accounts).
+    Only a category per CLI comes back; no output, no credential is read."""
+    try:
+        from freedive import accounts
+
+        return accounts.detect()
+    except Exception:  # noqa: BLE001 - an old brain, or no CLI support: nothing detected
+        return {}
+
+
+class Voice:
+    """Speech to text for the talk button and the hold-to-talk shortcut.
+
+    Local (the default) runs the brain's on-device models
+    (freedive.audio.local_speech): nothing leaves the PC. OpenAI sends the
+    recording to its transcription API with the saved key."""
+
+    def __init__(self, on_change):
+        self.on_change = on_change
+        self.installing: str | None = None
+        self.progress = 0.0
+        self.error = ""
+
+    @staticmethod
+    def _local():
+        try:
+            from freedive.audio import local_speech
+
+            return local_speech
+        except Exception:  # noqa: BLE001 - an install without the local-stt extra
+            return None
+
+    def status(self, settings: core.Settings, keys: dict[str, str]) -> dict:
+        ls = self._local()
+        runtime = bool(ls and ls.runtime_available())
+        installed = bool(runtime and ls.installed(settings.voice_model))
+        if settings.voice_engine == "openai":
+            ready, why = bool(keys.get("OPENAI_API_KEY")), "Falta a chave da OpenAI (Configurações, ChatGPT com o CLI desligado)."
+        elif not runtime:
+            ready, why = False, "A voz local não está instalada. Rode o instalador do Free Dive de novo."
+        elif not installed:
+            ready, why = False, "Baixe o modelo de voz em Configurações > Voz."
+        else:
+            ready, why = True, ""
+        return {
+            "engine": settings.voice_engine, "model": settings.voice_model, "runtime": runtime, "installed": installed,
+            "ready": ready, "problem": "" if ready else why, "installing": self.installing, "progress": self.progress,
+            "error": self.error, "speak": settings.speak_replies, "voice_name": settings.voice_name,
+            "send_on_release": settings.send_on_release,
+            "models": [{"id": k, "label": v[0], "mb": v[1], "installed": bool(runtime and ls.installed(k))}
+                       for k, v in core.VOICE_MODELS.items()],
+            "engines": [{"id": k, "label": v} for k, v in core.VOICE_ENGINES.items()],
+        }
+
+    def install(self, spec: str) -> None:
+        ls = self._local()
+        if not ls or not ls.runtime_available():
+            raise core.RequestError("A voz local não está instalada. Rode o instalador do Free Dive de novo.")
+        if spec not in core.VOICE_MODELS:
+            raise core.RequestError("Modelo de voz desconhecido.")
+        if self.installing:
+            return
+        self.installing, self.progress, self.error = spec, 0.0, ""
+        self.on_change()
+        last = [0.0]
+
+        def progress(p: float) -> None:
+            self.progress = p
+            if p - last[0] >= 0.01:  # a notice per 1 %, not per chunk
+                last[0] = p
+                self.on_change()
+
+        def go():
+            try:
+                ls.install(spec, progress)
+            except Exception as e:  # noqa: BLE001 - shown in the window
+                self.error = str(e)
+            self.installing = None
+            self.on_change()
+
+        threading.Thread(target=go, daemon=True, name="voice-install").start()
+
+    def warm(self, settings: core.Settings) -> None:
+        """Load the local model now (a few seconds), so the first words do not wait."""
+        ls = self._local()
+        if settings.voice_engine == "local" and ls and ls.runtime_available() and ls.installed(settings.voice_model):
+            ls.preload(settings.voice_model)
+
+    def transcribe(self, pcm: bytes, settings: core.Settings, keys: dict[str, str]) -> str:
+        if why := core.check_pcm(pcm):
+            raise core.RequestError(why)
+        language = core.stt_language(settings.language)
+        if settings.voice_engine == "openai":
+            key = keys.get("OPENAI_API_KEY")
+            if not key:
+                raise core.RequestError("Falta a chave da OpenAI para a voz.")
+            from freedive.audio.stt import OpenAITranscription
+
+            stt = OpenAITranscription(core.OPENAI_STT_MODEL, key, "https://api.openai.com/v1", "openai", language)
+            return asyncio.run(stt.transcribe(pcm, core.PCM_RATE))
+        ls = self._local()
+        if not ls:
+            raise core.RequestError("A voz local não está instalada. Rode o instalador do Free Dive de novo.")
+        try:
+            return asyncio.run(ls.LocalTranscription(settings.voice_model, language).transcribe(pcm, core.PCM_RATE))
+        except ls.LocalSpeechError as e:
+            raise core.RequestError(str(e)) from None
+
+
+class Live:
+    """Live mode: the client in an always-on realtime session. The window
+    streams the microphone here (24 kHz PCM16), it goes to the client's stdin,
+    and the client's stdout lines (transcripts, activity, results) come back
+    as state for the window."""
+
+    def __init__(self, on_change, bubble: Overlay | None = None, on_ask=None):
+        self.on_change = on_change
+        self.bubble = bubble
+        self.on_ask = on_ask  # a risk question for the user: (confirm id, summary, seconds, writer)
+        self.proc: subprocess.Popen | None = None
+        self.write_lock = threading.Lock()
+        self.reset()
+
+    def reset(self, error: str = "") -> None:
+        self.on, self.starting, self.provider, self.mode, self.app = False, False, "", "", None
+        self.error = error
+        self.user_active = self.agent_active = False
+        self.user_text = self.agent_text = ""
+        self.log: list[list[str]] = []  # [kind, text], newest last
+
+    def info(self) -> dict:
+        return {"on": self.on, "starting": self.starting, "provider": self.provider, "mode": self.mode,
+                "app": self.app, "error": self.error, "user_active": self.user_active,
+                "agent_active": self.agent_active, "user_text": self.user_text, "agent_text": self.agent_text,
+                "log": self.log[-40:]}
+
+    def running(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def start(self, cmd: list[str], provider: str, mode: str, app: str | None) -> None:
+        self.stop()
+        self.reset()
+        self.starting, self.provider, self.mode, self.app = True, provider, mode, app
+        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                     creationflags=NO_WINDOW)
+        winapi.kill_with_me(int(self.proc._handle))
+        threading.Thread(target=self._read, args=(self.proc,), daemon=True, name="live-out").start()
+        self.on_change()
+
+    def _note(self, kind: str, text: str) -> None:
+        if text:
+            self.log.append([kind, text])
+            del self.log[:-80]
+
+    def _read(self, proc: subprocess.Popen) -> None:
+        for raw in proc.stdout:
+            parsed = core.parse_live_line(raw.decode("utf-8", "replace"))
+            if parsed is None:
+                continue
+            kind, d = parsed
+            if kind == "state":
+                self.starting = False
+                self.on = bool(d.get("on"))
+                if d.get("error"):
+                    self.error = core.friendly(str(d["error"]))
+            elif kind == "transcript":
+                text = str(d.get("text") or "")
+                if d.get("role") == "user":
+                    self.user_text = text
+                    if self.bubble:
+                        self.bubble.user(text)
+                    if d.get("final"):
+                        self._note("user", text)
+                else:
+                    self.agent_text = text
+                    if self.bubble:
+                        self.bubble.agent(text)
+                    if d.get("final"):
+                        self._note("agent", text)
+            elif kind == "activity":
+                if d.get("who") == "user":
+                    self.user_active = bool(d.get("active"))
+                else:
+                    self.agent_active = bool(d.get("active"))
+            elif kind == "result":
+                self._note("act" if d["ok"] else "error", "Passo feito" if d["ok"] else f"Recusado: {d['error']}")
+            elif kind == "say":
+                self._note("agent", d["text"])
+                if self.bubble:
+                    self.bubble.agent(d["text"])
+            elif kind == "confirm" and not d["approved"]:
+                self._note("error", f"Recusado pela segurança: {d['what']}")
+            elif kind == "stopped":
+                self._note("error", "Parado: Esc duas vezes")
+            elif kind == "ink" and self.bubble:
+                self.bubble.ink(d)
+            elif kind == "ask" and self.on_ask:
+                self.on_ask(str(d.get("id")), str(d.get("summary")), float(d.get("countdown_s") or 60), self.write)
+            self.on_change()
+        err = proc.stderr.read().decode("utf-8", "replace").strip() if proc.stderr else ""
+        code = proc.wait()
+        if proc is self.proc:
+            if code and not self.error:
+                self.error = core.friendly(err.splitlines()[-1] if err else "o ao vivo parou")
+            self.on = self.starting = False
+            self.user_active = self.agent_active = False
+            self.proc = None
+            if self.bubble:
+                self.bubble.hide()
+            self.on_change()
+
+    def write(self, data: bytes) -> None:
+        proc = self.proc
+        if proc is None or proc.poll() is not None or not proc.stdin:
+            raise core.RequestError("O ao vivo não está ligado.")
+        with self.write_lock:
+            try:
+                proc.stdin.write(data)
+                proc.stdin.flush()
+            except OSError:
+                raise core.RequestError("O ao vivo parou.") from None
+
+    def feed(self, pcm: bytes) -> None:
+        self.write(core.frame_audio(pcm))
+
+    def stop(self) -> None:
+        proc = self.proc
+        if proc is None:
+            return
+        with self.write_lock:
+            try:
+                if proc.stdin:
+                    proc.stdin.close()  # the client says live.stop and exits
+            except OSError:
+                pass
+        try:
+            proc.wait(5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+
+
+class LocalLive:
+    """Live mode on the user's own plan, no key: the window streams the
+    microphone here (24 kHz PCM16), the PC's voice model cuts and transcribes
+    each sentence, and each one becomes a request to the chosen model. Said
+    while a request runs, "para" stops it; anything else waits for the end.
+    Same face to the window as `Live`."""
+
+    def __init__(self, on_change, bubble: Overlay, transcribe, submit, busy, stop_run, redirect):
+        self.on_change, self.bubble = on_change, bubble
+        self.transcribe, self.submit, self.busy, self.stop_run = transcribe, submit, busy, stop_run
+        self.redirect = redirect  # a new instruction while one runs: that one stops, this one starts
+        self.q: "queue.Queue[bytes | None]" = queue.Queue()
+        self.cutter = core.Utterances()
+        self.worker: threading.Thread | None = None
+        self.mic: winapi.Mic | None = None  # the bar listens here; the window streams its own instead
+        self.reset()
+
+    def reset(self, error: str = "") -> None:
+        self.on, self.starting, self.provider, self.mode, self.app = False, False, "", "", None
+        self.error = error
+        self.user_active = self.agent_active = False
+        self.user_text = self.agent_text = ""
+        self.log: list[list[str]] = []
+
+    def info(self) -> dict:
+        return {"on": self.on, "starting": self.starting, "provider": self.provider, "mode": self.mode,
+                "app": self.app, "error": self.error, "user_active": self.user_active,
+                "agent_active": self.agent_active, "user_text": self.user_text, "agent_text": self.agent_text,
+                "log": self.log[-40:]}
+
+    def running(self) -> bool:
+        return self.on
+
+    def _note(self, kind: str, text: str) -> None:
+        if text:
+            self.log.append([kind, text])
+            del self.log[:-80]
+
+    def start(self, label: str, mode: str, app: str | None, mic: bool = False) -> None:
+        self.stop()
+        self.reset()
+        self.on, self.provider, self.mode, self.app = True, label, mode, app
+        self.cutter = core.Utterances()
+        self.q = queue.Queue()
+        self.worker = threading.Thread(target=self._work, args=(self.q,), daemon=True, name="local-live")
+        self.worker.start()
+        if mic:
+            self.mic = winapi.Mic(self.feed, core.LIVE_RATE)
+            try:
+                self.mic.start()
+            except OSError as e:
+                self.mic = None
+                self.stop()
+                raise core.RequestError(str(e)[:1].upper() + str(e)[1:] + ".") from None
+        self._note("act", "Pode falar. Cada frase vira um pedido; diga \"para\" para cancelar.")
+        self.on_change()
+
+    def feed(self, pcm: bytes) -> None:
+        if not self.on:
+            raise core.RequestError("O ao vivo não está ligado.")
+        self.bubble.mic(core.voice_level(pcm))
+        was = self.cutter.active
+        for sentence in self.cutter.feed(pcm):
+            self.q.put(sentence)
+        if self.cutter.active != was:
+            self.user_active = self.cutter.active
+            self.on_change()
+
+    def _work(self, q: "queue.Queue[bytes | None]") -> None:
+        while (pcm := q.get()) is not None:
+            if not self.on:
+                continue
+            self.agent_active = True
+            self.on_change()
+            try:
+                text = " ".join(self.transcribe(core.to_16k(pcm)).split())
+            except core.RequestError as e:
+                text = ""
+                self._note("error", str(e))
+            self.agent_active = False
+            if len(text) < 2 or not self.on:
+                self.on_change()
+                continue
+            self.user_text = text
+            self._note("user", text)
+            self.bubble.user(text)
+            if core.is_stop_word(text):
+                if self.busy():
+                    self.stop_run()
+                    self._note("act", "Parei o pedido.")
+            elif self.busy():
+                self._note("act", "Nova instrução: troquei o pedido em andamento.")
+                try:
+                    self.redirect(text, self.mode, self.app)
+                except core.RequestError as e:
+                    self._note("error", str(e))
+            else:
+                try:
+                    self.submit(text, self.mode, self.app)
+                except core.RequestError as e:
+                    self._note("error", str(e))
+            self.on_change()
+
+    def stop(self) -> None:
+        mic, self.mic = self.mic, None
+        if mic is not None:
+            mic.stop()
+        if self.on:
+            self.on = False
+            self.user_active = self.agent_active = False
+            self.q.put(None)
+            self.bubble.hide()
+            self.on_change()
+
+    def listening_in_bar(self) -> bool:
+        return self.on and self.mic is not None
+
+
+class BarActions:
+    """The bar's buttons and field (called on the Tk thread: anything slow goes
+    to a thread of its own)."""
+
+    def __init__(self, fd: "FreeDive"):
+        self.fd = fd
+
+    def submit(self, text: str) -> None:
+        threading.Thread(target=self.fd.bar_submit, args=(text,), daemon=True, name="bar-submit").start()
+
+    def mic(self) -> None:
+        threading.Thread(target=self.fd.bar_mic, daemon=True, name="bar-mic").start()
+
+    def stop(self) -> None:
+        self.fd.stop_run()
+
+    def mode(self) -> None:
+        self.fd.bar_next_mode()
+
+    def close(self) -> None:
+        threading.Thread(target=self.fd.close_bar, daemon=True, name="bar-close").start()
+
+    def moved(self, spot: str) -> None:
+        self.fd.bar_moved(spot)
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def message_box(text: str) -> None:
+    ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x10)
+
+
+class Brain:
+    """The Free Dive brain on loopback, started and stopped with the app."""
+
+    def __init__(self):
+        self.proc: subprocess.Popen | None = None
+        self.port = 0
+        self.log_path = LOGS / "brain.log"
+
+    def start(self, settings: core.Settings, keys: dict[str, str]) -> None:
+        self.stop()
+        LOGS.mkdir(parents=True, exist_ok=True)
+        RUNS.mkdir(parents=True, exist_ok=True)
+        self.port = free_port()
+        cmd = core.brain_command(brain_python(), settings, keys, self.port, str(RUNS))
+        with open(self.log_path, "w", encoding="utf-8", errors="replace") as log:
+            self.proc = subprocess.Popen(
+                cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+                env=core.brain_env(dict(os.environ), keys, settings), creationflags=NO_WINDOW, cwd=str(DATA),
+            )
+        winapi.kill_with_me(int(self.proc._handle))
+        deadline = time.monotonic() + 45
+        while time.monotonic() < deadline:
+            if self.proc.poll() is not None:
+                raise RuntimeError(self.tail() or "o cérebro fechou ao iniciar")
+            try:
+                with socket.create_connection(("127.0.0.1", self.port), timeout=0.5):
+                    return
+            except OSError:
+                time.sleep(0.25)
+        raise RuntimeError("o cérebro demorou demais para iniciar")
+
+    def tail(self, n: int = 6) -> str:
+        try:
+            lines = self.log_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            return ""
+        return "\n".join(lines[-n:])
+
+    def alive(self) -> bool:
+        return self.proc is not None and self.proc.poll() is None
+
+    def stop(self) -> None:
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(5)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+        self.proc = None
+
+
+@dataclasses.dataclass
+class Run:
+    id: int
+    text: str
+    mode: str
+    app: str | None
+    status: str = "running"  # running, done, error, stopped
+    steps: list = dataclasses.field(default_factory=list)
+    title: str = ""
+    detail: str = ""
+
+
+class FreeDive:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.changed = threading.Condition(self.lock)  # long-polling windows wait on it
+        self.v = 0
+        self.talk = {"seq": 0, "active": False, "held": 0.0}  # the hold-to-talk shortcut
+        self.first_run = not SETTINGS.exists()
+        self.settings = core.load_settings(SETTINGS)
+        self.keys = read_keys()
+        self.accounts: dict[str, str] = {}
+        self.brain = Brain()
+        self.brain_state = ("starting", "")
+        self.runs: list[Run] = []
+        self.run_proc: subprocess.Popen | None = None
+        self.stop_asked = False
+        self.drive_consent = self.settings.drive_terms  # accepted once, kept
+        self.hotkey: winapi.Hotkey | None = None
+        self.token = secrets.token_urlsafe(24)
+        self.voice = Voice(self.bump)
+        self.bubble = Overlay(dark=winapi.windows_is_dark() if self.settings.theme == "system"
+                              else self.settings.theme == "dark")
+        self.bubble.enabled = self.settings.bubble
+        self.api_live = Live(self.bump, self.bubble, self.ask)
+        self.local_live = LocalLive(self.bump, self.bubble,
+                                    transcribe=lambda pcm: self.voice.transcribe(pcm, self.settings, self.keys),
+                                    submit=lambda text, mode, app: self.start_run(text, mode, app, from_live=True,
+                                                                                  spoken=True),
+                                    busy=self.running, stop_run=self.stop_run,
+                                    redirect=lambda text, mode, app: self.redirect(text, mode, app, spoken=True))
+        self.convo: list[dict] = []  # the conversation going on: each request, what was done, the reply
+        self.bar_is_open = False
+        self.bar_mode = self.settings.mode if self.settings.mode in core.BAR_MODES else "dry-run"
+        self.bar_error = ""
+        self.bubble.bar_actions = BarActions(self)
+        self.bubble.on_stop = self.stop_run  # the companion's stop button
+        self._face: tuple | None = None  # what the companion last showed for listening
+        self._engaged: bool | None = None
+        self.bubble.spot_fn = core.bar_spot
+        self.live = self.api_live  # the one the window sees: switched when Live starts
+        env = core.LIVE_PROVIDERS[self.settings.live_provider][1]
+        if env and env not in self.keys:  # a realtime model chosen before, without its key: the plan instead
+            self.settings.live_provider = core.LOCAL_LIVE
+        self.asks: dict[str, dict] = {}  # risk questions waiting for the user
+        self.ask_writers: dict[str, object] = {}
+        self.port = 0
+
+    # ------------------------------------------------------------ state
+
+    def bump(self) -> None:
+        with self.changed:
+            self.v += 1
+            self.changed.notify_all()
+        self.sync_bar()
+        self.sync_companion()
+
+    def sync_companion(self) -> None:
+        """The Drop is on screen while Free Dive is in use (the bar, listening,
+        a request); while it listens and nothing runs, it shows the voice."""
+        if not hasattr(self, "_face"):
+            return
+        live = self.live.running()
+        engaged = bool(self.bar_is_open or live or self.running())
+        if engaged != self._engaged:
+            self._engaged = engaged
+            self.bubble.engaged(engaged)
+        face = None
+        if live and not self.running():
+            ll = self.local_live
+            face = (("listening", None) if ll.user_active else ("thinking", "Entendendo")
+                    if ll.agent_active else ("idle", ""))
+        if face != self._face:
+            self._face = face
+            if face is not None:
+                self.bubble.state(*face)
+
+    def sync_bar(self) -> None:
+        """The bar shows what is going on: working or not, the step, the microphone."""
+        if not getattr(self, "bar_is_open", False):
+            return
+        run = self.runs[-1] if self.runs else None
+        working = bool(run and run.status == "running")
+        status = ""
+        if working and run.steps:
+            kind, text = run.steps[-1]
+            status = text if kind in ("act", "look") else ""
+        ll = self.local_live
+        mic = ("off" if not ll.listening_in_bar() else "transcribing" if ll.agent_active
+               else "hearing" if ll.user_active else "on")
+        self.bubble.bar_state(working=working, status=status, mic=mic, mode=core.BAR_MODES[self.bar_mode],
+                              pos=self.settings.bar_pos, error=self.bar_error)
+
+    def wait_change(self, since: int, timeout: float = 20.0) -> None:
+        """Hold a window's poll until something changed (or `timeout`)."""
+        with self.changed:
+            self.changed.wait_for(lambda: self.v != since, timeout)
+
+    def running(self) -> bool:
+        return any(r.status == "running" for r in self.runs)
+
+    def state(self) -> dict:
+        with self.lock:
+            p = core.PROVIDERS[self.settings.provider]
+            return {
+                "v": self.v,
+                "brain": {"state": self.brain_state[0], "message": self.brain_state[1]},
+                "running": self.running(),
+                "drive_consent": self.drive_consent,
+                "asks": [a for a in self.asks.values() if a["deadline"] > time.time()],
+                "talk": dict(self.talk),
+                "voice": self.voice.status(self.settings, self.keys),
+                "live": self.live.info(),
+                "live_providers": [{"id": k, "label": v[0], "key_env": v[1], "key_saved": not v[1] or v[1] in self.keys}
+                                   for k, v in core.LIVE_PROVIDERS.items()],
+                "model_label": core.model_label(self.settings),
+                "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "seconds", "theme", "effort",
+                                                        "bubble", "action_speed")},
+                "history": self.settings.history,
+                "memory": {"on": self.settings.memory_on, "notes": list(self.settings.memory_notes),
+                           "recent": len(self.settings.history)},
+                "hotkey_error": self.hotkey.error if self.hotkey else None,
+                "providers": [
+                    {"id": k, "label": q.label, "hint": q.hint, "default_model": q.default_model.split(":", 1)[1],
+                     "models": list(q.models), "effort": bool(q.effort_env),
+                     "key_env": q.key_env, "key_saved": bool(q.key_env and q.key_env in self.keys),
+                     "account": self._account_badge(k)}
+                    for k, q in core.PROVIDERS.items()
+                ],
+                "families": [{"id": f.id, "label": f.label, "cli": f.cli, "api": f.api} for f in core.FAMILIES],
+                "runs": [dataclasses.asdict(r) for r in self.runs[-20:]],
+                # Development only: the companion's last drawing error, to test it.
+                **({"companion_error": getattr(self.bubble.companion, "last_error", "")[-800:]}
+                   if os.environ.get("FREEDIVE_DEV") == "1" and self.bubble.companion is not None else {}),
+            }
+
+    def _account_badge(self, provider: str) -> str | None:
+        """What the settings sheet says about a sign-in: None for key and local providers."""
+        cli = core.account_of(provider)
+        if cli is None:
+            return None
+        return {"signed-in": "conectado", "signed-out": "não logado", "missing": "não instalado"}.get(
+            self.accounts.get(cli, ""), "verificando" if not self.accounts else "não confirmado")
+
+    # ------------------------------------------------------------ brain
+
+    def boot(self) -> None:
+        """Find the signed-in CLIs, pick a first-run provider, then start the brain."""
+        self.brain_state = ("starting", "Procurando as IAs deste PC")
+        self.bump()
+
+        def go():
+            self.accounts = detect_accounts()
+            if self.first_run:
+                with self.lock:
+                    self.settings.provider = core.default_provider(self.accounts, self.keys)
+                    core.save_settings(SETTINGS, self.settings)
+            self.restart_brain()
+
+        threading.Thread(target=go, daemon=True).start()
+
+    def restart_brain(self) -> None:
+        if problem := core.account_problem(self.settings.provider, self.accounts):
+            self.brain.stop()
+            self.brain_state = ("nokey", problem)
+            self.bump()
+            return
+        if env := core.missing_key(self.settings, self.keys):
+            self.brain.stop()
+            label = core.PROVIDERS[self.settings.provider].label
+            self.brain_state = ("nokey", f"Cole a chave {env} de {label} nas Configurações (engrenagem), ou escolha Demonstração.")
+            self.bump()
+            return
+        self.brain_state = ("starting", "")
+        self.bump()
+
+        def go():
+            try:
+                self.brain.start(self.settings, self.keys)
+                self.brain_state = ("ready", "")
+            except Exception as e:  # noqa: BLE001 - shown to the user
+                self.brain_state = ("error", f"O cérebro não iniciou: {e}")
+            self.bump()
+
+        threading.Thread(target=go, daemon=True).start()
+
+    # ------------------------------------------------------------ runs
+
+    def start_run(self, text: str, mode: str, app: str | None, from_live: bool = False,
+                  spoken: bool = False) -> None:
+        with self.lock:
+            if self.running():
+                raise core.RequestError("Espere o pedido atual terminar, ou pare com Esc duas vezes.")
+            if self.live.running() and not from_live:
+                raise core.RequestError("O ao vivo está ligado: é só falar. Desligue-o para pedir por texto.")
+            if self.brain_state[0] != "ready" or not self.brain.alive():
+                raise core.RequestError("O Free Dive ainda não está pronto. Veja as Configurações.")
+            if (note := core.remember_request(text)) is not None:
+                # "lembra que ..." is a note for the memory, not a task: kept now, no model.
+                note = self.settings.add_note(note)
+                self.settings.memory_on = True
+                core.save_settings(SETTINGS, self.settings)
+                run = Run(id=len(self.runs) + 1, text=" ".join(text.split()), mode=mode, app=app, status="done",
+                          title="Anotado", steps=[["say", f"Vou lembrar: {note}"]])
+                self.runs.append(run)
+                self.bubble.agent(f"Vou lembrar: {note}")
+                self.bump()
+                return
+            if app and app not in core.apps_for_picker(winapi.visible_app_executables()):
+                raise core.RequestError(f"Não achei uma janela aberta de {app}.")
+            memory = core.memory_text(self.settings, skip=" ".join(text.split()),
+                                      conversation=core.conversation_text(self.convo, time.time()), spoken=spoken)
+            memory_file = None
+            if memory:
+                MEMORY_FILE.parent.mkdir(parents=True, exist_ok=True)
+                MEMORY_FILE.write_text(memory, encoding="utf-8")
+                memory_file = str(MEMORY_FILE)
+            cmd = core.client_command(str(CLIENT), self.brain.port, text, mode, app, self.settings.seconds,
+                                      drive_consent=self.drive_consent, memory_file=memory_file)
+            if not CLIENT.exists():
+                raise core.RequestError("Não achei o cliente do Free Dive. Rode o instalador de novo.")
+            run = Run(id=len(self.runs) + 1, text=" ".join(text.split()), mode=mode, app=app)
+            self.runs.append(run)
+            self.settings.mode = mode
+            self.settings.remember(run.text)
+            core.save_settings(SETTINGS, self.settings)
+            self.stop_asked = False
+        self.bubble.clear_ink()  # a new request starts with a clean screen
+        self.bubble.clear_reply()
+        self._face = None
+        self.bubble.state("thinking")
+        if self.bar_is_open:
+            self.bubble.user(run.text)
+            self.bubble.bar_give_back()  # the agent's keys go to the app, not the bar
+        if mode == "drive":
+            self.bubble.agent("Tire a mão do mouse e do teclado: vou usar a tela. Esc duas vezes para parar.")
+        self.bump()
+        threading.Thread(target=self._work, args=(run, cmd), daemon=True).start()
+
+    def _work(self, run: Run, cmd: list[str]) -> None:
+        started = time.time()
+        before = {p.name for p in RUNS.glob("*.jsonl")}
+        out: list[str] = []
+        err: list[str] = []
+        asking = "--ask-confirm" in cmd
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                    stdin=subprocess.PIPE if asking else subprocess.DEVNULL,
+                                    env=core.client_env(dict(os.environ), run.mode, self.settings.action_speed),
+                                    creationflags=NO_WINDOW)
+        except OSError as e:
+            self._finish(run, core.Outcome(False, [], 0, [], False, str(e)))
+            return
+        winapi.kill_with_me(int(proc._handle))
+        self.run_proc = proc
+        stdin_lock = threading.Lock()
+
+        def answer_to_run(data: bytes) -> None:
+            with stdin_lock:
+                try:
+                    proc.stdin.write(data)
+                    proc.stdin.flush()
+                except (OSError, AttributeError, ValueError):
+                    raise core.RequestError("O pedido já terminou.") from None
+
+        def read_out():
+            for raw in proc.stdout:
+                line = raw.decode("utf-8", "replace")
+                out.append(line)
+                parsed = core.parse_live_line(line)
+                if parsed and parsed[0] == "ink":
+                    self.bubble.ink(parsed[1])
+                elif parsed and parsed[0] == "cursor" and (c := core.check_cursor(parsed[1])):
+                    self.bubble.cursor(c["at"][0], c["at"][1], c["press"], c["ms"])
+                elif parsed and parsed[0] == "ask":
+                    d = parsed[1]
+                    self.ask(str(d.get("id")), str(d.get("summary")), float(d.get("countdown_s") or 60), answer_to_run)
+
+        readers = [threading.Thread(target=read_out, daemon=True),
+                   threading.Thread(target=lambda: err.extend(r.decode("utf-8", "replace") for r in proc.stderr),
+                                    daemon=True)]
+        for t in readers:
+            t.start()
+        # Out of the way while it looks at the screen and acts.
+        time.sleep(0.3)
+        if hwnd := winapi.find_app_window(TITLE):
+            winapi.minimize(hwnd)
+        log, offset = None, 0
+        while True:
+            finished = proc.poll() is not None
+            if log is None:
+                fresh = [p for p in RUNS.glob("*.jsonl") if p.name not in before and p.stat().st_mtime >= started - 2]
+                log = max(fresh, key=lambda p: p.stat().st_mtime) if fresh else None
+            if log is not None:
+                events, offset = core.read_new_events(log, offset)
+                if steps := core.steps_from_events(events):
+                    with self.lock:
+                        run.steps.extend(list(s) for s in steps)
+                    for kind, text in steps:
+                        if core.is_ignored(text):
+                            continue
+                        if kind == "say":
+                            self.bubble.agent(text)
+                        elif kind == "act":
+                            self.bubble.state("working", text)
+                        elif kind == "error":
+                            self.bubble.state("error", text)
+                    self.bump()
+            if finished:
+                break
+            time.sleep(0.2)
+        for t in readers:
+            t.join(2)
+        if proc.stdin:
+            try:
+                proc.stdin.close()
+            except OSError:
+                pass
+        with self.lock:  # questions of this run can no longer be answered
+            for k in [k for k, w in self.ask_writers.items() if w is answer_to_run]:
+                self.asks.pop(k, None)
+                self.ask_writers.pop(k, None)
+        self.run_proc = None
+        try:  # the last request's full client output, to find out what went wrong
+            LOGS.mkdir(parents=True, exist_ok=True)
+            (LOGS / "last-run.txt").write_text(
+                f"{run.mode} {run.app or ''}: {run.text}\nexit {proc.returncode}\n--- stdout\n{''.join(out)}"
+                f"--- stderr\n{''.join(err)}", encoding="utf-8")
+        except OSError:
+            pass
+        self._finish(run, core.parse_client("".join(out), "".join(err), proc.returncode))
+
+    def _finish(self, run: Run, o: core.Outcome) -> None:
+        with self.lock:
+            if not any(s[0] == "say" for s in run.steps):
+                run.steps.extend(["say", s] for s in o.said)
+            if o.stopped or self.stop_asked:
+                run.status, run.title = "stopped", "Parado"
+            elif o.ok:
+                run.status = "done"
+                run.title = "Plano pronto, nada foi clicado" if run.mode == "dry-run" else "Pronto"
+            else:
+                run.status, run.title = "error", "Não terminou"
+            parts = []
+            if o.done:
+                parts.append(f"{o.done} passo{'s' if o.done != 1 else ''}")
+            if o.failed:
+                parts.append(f"{len(o.failed)} recusado{'s' if len(o.failed) != 1 else ''}: {', '.join(o.failed[:3])}")
+            if o.error and run.status != "stopped":
+                parts.append(o.error)
+            run.detail = " · ".join(parts)
+            if any("interrupted by the user" in f for f in o.failed):
+                # The takeover guard: the user's own mouse or keys stop Tela toda at once.
+                run.status, run.title = "stopped", "Parei porque você mexeu no mouse ou no teclado"
+                run.detail = "No modo Tela toda, não toque em nada enquanto ele trabalha (Esc duas vezes para parar)."
+            turn = core.turn_of(run.text, run.steps, run.status)
+            if turn is None:  # not meant for Free Dive (talk in the room): as if never heard
+                self.runs.remove(run)
+                if run.text in self.settings.history:
+                    self.settings.history.remove(run.text)
+                    core.save_settings(SETTINGS, self.settings)
+            else:
+                self.convo = (self.convo + [dict(turn, at=time.time())])[-12:]
+        self.bump()
+        self._face = None
+        if turn is None:
+            self.bubble.hide()
+            self.bubble.state("idle", "")
+            self.sync_companion()
+            return
+        reply = turn["reply"] if run.status == "done" else ""
+        if run.status == "done":
+            self.bubble.state("done")
+        elif run.status == "error":
+            self.bubble.state("error", run.detail or run.title)
+        else:
+            self.bubble.state("idle", "")
+        self.bubble.agent(reply or run.title + (f" · {run.detail}" if run.detail else ""))
+        self.sync_companion()
+        if self.bar_is_open:
+            return  # the bar has the reply; the window stays out of the way
+        if hwnd := winapi.find_app_window(TITLE):
+            winapi.restore_quietly(hwnd)
+
+    def ask(self, confirm_id: str, summary: str, seconds: float, writer) -> None:
+        """A risk question from a running client: shown in the window, which
+        comes forward, and in the bubble. The answer goes back with `writer`."""
+        raw = summary
+        if (d := core.describe_command(summary)) is not None:
+            summary = d[1]
+        if not core.is_sensitive(raw):
+            # Sending, deleting: a short pause to review, as Skydive does. The
+            # user cancels by touching the mouse or keyboard; otherwise it goes on.
+            threading.Thread(target=self._review, args=(confirm_id, summary, writer), daemon=True,
+                             name="review").start()
+            return
+        with self.lock:
+            self.asks[confirm_id] = {"id": confirm_id, "summary": summary,
+                                     "deadline": time.time() + max(5.0, min(seconds, 120.0))}
+            self.ask_writers[confirm_id] = writer
+        self.bubble.state("waiting", "Esperando você")
+        self.bubble.agent(f"Posso fazer isto? {summary} (responda na janela do Free Dive)")
+        if hwnd := winapi.find_app_window(TITLE):
+            winapi.restore_quietly(hwnd)
+        self.bump()
+
+    def _note_step(self, kind: str, text: str) -> None:
+        with self.lock:
+            if self.runs and self.runs[-1].status == "running":
+                self.runs[-1].steps.append([kind, text])
+        self.bump()
+
+    def _review(self, confirm_id: str, summary: str, writer) -> None:
+        start = winapi.last_input_tick()
+        end = time.monotonic() + core.REVIEW_SECONDS
+        self._note_step("look", f"Revisando antes de fazer: {summary}")
+        approved = True
+        self.bubble.ask(summary, core.REVIEW_SECONDS)
+        while end - time.monotonic() > 0:
+            if winapi.last_input_tick() != start:
+                approved = False
+                break
+            time.sleep(0.1)
+        try:
+            writer(core.frame_answer(confirm_id, approved))
+        except core.RequestError:
+            self.bubble.end_ask()
+            return  # the request already ended
+        self.bubble.end_ask()
+        if not approved:
+            self.bubble.agent("Cancelado: você assumiu o controle.")
+        self._note_step("act" if approved else "error",
+                        "Revisado, seguiu" if approved else "Cancelado por você durante a revisão")
+
+    def answer(self, confirm_id: str, approved: bool) -> None:
+        with self.lock:
+            ask = self.asks.pop(confirm_id, None)
+            writer = self.ask_writers.pop(confirm_id, None)
+        if ask is None or writer is None:
+            raise core.RequestError("Essa pergunta já expirou.")
+        writer(core.frame_answer(confirm_id, approved))
+        self.bubble.state("working" if approved else "idle", None if approved else "")
+        self.bubble.agent("Pode fazer." if approved else "Não vou fazer.")
+        self.bump()
+        # A request steps aside again so the agent works in the app it was in.
+        if self.running() and not self.live.running() and (hwnd := winapi.find_app_window(TITLE)):
+            winapi.minimize(hwnd)
+
+    def start_live(self, mode: str, app: str | None) -> None:
+        with self.lock:
+            if self.running():
+                raise core.RequestError("Espere o pedido atual terminar antes de ligar o ao vivo.")
+            if self.brain_state[0] != "ready" or not self.brain.alive():
+                raise core.RequestError("O Free Dive ainda não está pronto. Veja as Configurações.")
+            # Development only: FREEDIVE_DEV=1 and FREEDIVE_LIVE_FAKE=1 run the scripted
+            # fake:fixture model, so Live can be tested without a key.
+            fake = os.environ.get("FREEDIVE_DEV") == "1" and os.environ.get("FREEDIVE_LIVE_FAKE") == "1"
+            provider = "fake:fixture" if fake else self.settings.live_provider
+            if provider == core.LOCAL_LIVE:
+                if not (v := self.voice.status(self.settings, self.keys))["ready"]:
+                    raise core.RequestError("O ao vivo pela assinatura usa a voz do PC. " + v["problem"])
+                if why := core.account_problem(self.settings.provider, self.accounts):
+                    raise core.RequestError(why)
+                if mode == "background" and not app:
+                    raise core.RequestError("No modo No app, escolha o app em que o Free Dive pode agir.")
+                if mode == "drive" and not self.drive_consent:
+                    raise core.ConsentNeeded("Permita o modo Tela toda primeiro.")
+                if app and app not in core.apps_for_picker(winapi.visible_app_executables()):
+                    raise core.RequestError(f"Não achei uma janela aberta de {app}.")
+                self.api_live.stop()
+                self.live = self.local_live
+                model = core.model_label(self.settings)  # start() below also stops the bar's microphone
+                self.local_live.start(f"{core.LIVE_PROVIDERS[provider][0]} · {model}", mode, app)
+                threading.Thread(target=self.voice.warm, args=(self.settings,), daemon=True).start()
+                return
+            self.local_live.stop()
+            self.live = self.api_live
+            if not fake and (why := core.live_problem(self.settings, self.keys)):
+                raise core.RequestError(why)
+            if app and app not in core.apps_for_picker(winapi.visible_app_executables()):
+                raise core.RequestError(f"Não achei uma janela aberta de {app}.")
+            cmd = core.live_command(str(CLIENT), self.brain.port, provider, mode, app,
+                                    drive_consent=self.drive_consent, allow_fake=fake)
+            label = "Teste (sem modelo)" if fake else core.LIVE_PROVIDERS[provider][0]
+            self.live.start(cmd, label, mode, app)
+
+    # ------------------------------------------------------------ the bar
+
+    def toggle_bar(self, prev: int) -> None:
+        if self.bar_is_open:
+            self.close_bar()
+        else:
+            self.open_bar(prev)
+
+    def open_bar(self, prev: int) -> None:
+        self.bar_is_open, self.bar_error = True, ""
+        self.bubble.bar_open(prev)
+        self.sync_bar()
+        if self.settings.bar_voice and not self.live.running():
+            try:
+                self._bar_listen()
+            except core.RequestError as e:
+                self.bar_error = str(e)
+        self.bump()
+
+    def close_bar(self) -> None:
+        """X or the shortcut again: the bar goes, and stops listening. A
+        request that runs goes on (Stop, or Esc twice, stops it)."""
+        self.bar_is_open = False
+        if self.local_live.listening_in_bar():
+            self.local_live.stop()
+        self.bubble.bar_close()
+        self.bump()
+
+    def _bar_listen(self) -> None:
+        with self.lock:
+            if self.brain_state[0] != "ready" or not self.brain.alive():
+                raise core.RequestError("O Free Dive ainda não está pronto.")
+            if not (v := self.voice.status(self.settings, self.keys))["ready"]:
+                raise core.RequestError("Para falar, ative a voz nas Configurações. " + v["problem"])
+            if self.bar_mode == "drive" and not self.drive_consent:
+                raise core.RequestError("Aceite os termos do Tela toda na janela do Free Dive primeiro.")
+            self.api_live.stop()
+            self.live = self.local_live
+            label = f"{core.LIVE_PROVIDERS[core.LOCAL_LIVE][0]} · {core.model_label(self.settings)}"
+            self.local_live.start(label, self.bar_mode, None, mic=True)
+        threading.Thread(target=self.voice.warm, args=(self.settings,), daemon=True).start()
+
+    def bar_mic(self) -> None:
+        """The microphone button (or Ctrl+D): listening on or off."""
+        self.bar_error = ""
+        if self.local_live.listening_in_bar():
+            self.local_live.stop()
+            self.settings.bar_voice = False
+        else:
+            try:
+                self._bar_listen()
+                self.settings.bar_voice = True
+            except core.RequestError as e:
+                self.bar_error = str(e)
+        with self.lock:
+            core.save_settings(SETTINGS, self.settings)
+        self.bump()
+
+    def bar_next_mode(self) -> None:
+        mode = core.next_bar_mode(self.bar_mode)
+        if mode == "drive" and not self.drive_consent:
+            mode = core.next_bar_mode(mode)
+            self.bar_error = "Tela toda: aceite os termos na janela do Free Dive para usar."
+        else:
+            self.bar_error = ""
+        self.bar_mode = mode
+        self.local_live.mode = mode
+        self.set_mode(mode)
+        self.bump()
+
+    def bar_moved(self, spot: str) -> None:
+        with self.lock:
+            self.settings.bar_pos = spot
+            core.save_settings(SETTINGS, self.settings)
+        self.bump()
+
+    def bar_submit(self, text: str) -> None:
+        self.bar_error = ""
+        try:
+            if self.running():
+                self.redirect(text, self.bar_mode, None)
+            else:
+                self.start_run(text, self.bar_mode, None, from_live=True)
+        except core.ConsentNeeded:
+            self.bar_error = "Aceite os termos do Tela toda na janela do Free Dive primeiro."
+        except core.RequestError as e:
+            self.bar_error = str(e)
+        self.bump()
+
+    def redirect(self, text: str, mode: str, app: str | None, spoken: bool = False) -> None:
+        """A new instruction while a request runs: that one stops, and this one
+        starts knowing what the other did (the conversation)."""
+        self.stop_run()
+        end = time.monotonic() + 10
+        while self.running() and time.monotonic() < end:
+            time.sleep(0.1)
+        self.start_run(text, mode, app, from_live=True, spoken=spoken)
+
+    def stop_run(self) -> None:
+        self.stop_asked = True
+        if self.run_proc and self.run_proc.poll() is None:
+            self.run_proc.terminate()
+
+    # ------------------------------------------------------------ settings
+
+    def apply_settings(self, body: dict) -> str | None:
+        """Save the settings; returns a saved key's SHA-256 fingerprint (8 hex), for the one-time notice."""
+        if self.running():
+            raise core.RequestError("Espere o pedido atual terminar para mudar as configurações.")
+        self.live.stop()  # the brain restarts below: the live session would end anyway
+        provider = body.get("provider")
+        if provider not in core.PROVIDERS:
+            raise core.RequestError("Escolha um modelo.")
+        hotkey = str(body.get("hotkey") or "ctrl+space").lower()
+        try:
+            winapi.parse_hotkey(hotkey)
+        except ValueError as e:
+            raise core.RequestError(f"Atalho: {e}") from None
+        model = str(body.get("model") or "").strip()
+        if len(model) > 200 or any(c.isspace() for c in model):
+            raise core.RequestError("O nome do modelo não pode ter espaços.")
+        language = body.get("language") if body.get("language") in LANGUAGES else "pt-BR"
+        try:
+            seconds = max(10, min(3600, int(body.get("seconds") or core.DEFAULT_TASK_SECONDS)))
+        except (TypeError, ValueError):
+            seconds = core.DEFAULT_TASK_SECONDS
+        env = core.PROVIDERS[provider].key_env
+        key = body.get("key")
+        saved_fp = None
+        if env and body.get("clear_key"):
+            winapi.cred_delete(core.CREDENTIAL_PREFIX + env)
+            self.keys.pop(env, None)
+        elif env and isinstance(key, str) and key.strip():
+            key = key.strip()
+            if len(key) > 500 or any(c.isspace() for c in key):
+                raise core.RequestError("Essa chave não parece válida.")
+            winapi.cred_write(core.CREDENTIAL_PREFIX + env, key)
+            self.keys[env] = key
+            saved_fp = hashlib.sha256(key.encode()).hexdigest()[:8]
+        with self.lock:
+            hotkey_changed = hotkey != self.settings.hotkey
+            theme = body.get("theme") if body.get("theme") in core.THEMES else self.settings.theme
+            effort = body.get("effort") if body.get("effort") in core.EFFORTS else self.settings.effort
+            live_provider = body.get("live_provider") if body.get("live_provider") in core.LIVE_PROVIDERS \
+                else self.settings.live_provider
+            bubble = body.get("bubble") is not False if "bubble" in body else self.settings.bubble
+            speed = body.get("action_speed") if body.get("action_speed") in core.ACTION_SPEEDS \
+                else self.settings.action_speed
+            voice = {
+                "voice_engine": body.get("voice_engine") if body.get("voice_engine") in core.VOICE_ENGINES
+                else self.settings.voice_engine,
+                "voice_model": body.get("voice_model") if body.get("voice_model") in core.VOICE_MODELS
+                else self.settings.voice_model,
+                "speak_replies": body.get("speak_replies") is True if "speak_replies" in body else self.settings.speak_replies,
+                "send_on_release": body.get("send_on_release") is not False if "send_on_release" in body
+                else self.settings.send_on_release,
+                "voice_name": str(body.get("voice_name") or "")[:200] if "voice_name" in body else self.settings.voice_name,
+            }
+            self.settings = dataclasses.replace(self.settings, provider=provider, model=model, language=language,
+                                                hotkey=hotkey, seconds=seconds, theme=theme, effort=effort,
+                                                live_provider=live_provider, bubble=bubble, action_speed=speed,
+                                                **voice)
+            core.save_settings(SETTINGS, self.settings)
+        self.bubble.set_enabled(bubble)
+        if hotkey_changed:
+            self.start_hotkey()
+        if (cli := core.account_of(provider)) and self.accounts.get(cli) != "signed-in":
+            self.accounts = detect_accounts()
+        self.restart_brain()
+        return saved_fp
+
+    def memory(self, body: dict) -> None:
+        """Turn the memory on or off, add or forget a note, or forget everything
+        (notes and recent requests)."""
+        with self.lock:
+            s = self.settings
+            action = body.get("action")
+            if action == "on":
+                s.memory_on = body.get("on") is True
+            elif action == "add":
+                if not s.add_note(str(body.get("text") or "")):
+                    raise core.RequestError("Escreva o que o Free Dive deve lembrar.")
+            elif action == "delete":
+                i = body.get("index")
+                if not (isinstance(i, int) and 0 <= i < len(s.memory_notes)):
+                    raise core.RequestError("Essa anotação não existe mais.")
+                del s.memory_notes[i]
+            elif action == "clear":
+                s.memory_notes, s.history = [], []
+                MEMORY_FILE.unlink(missing_ok=True)
+            else:
+                raise core.RequestError("Ação desconhecida.")
+            core.save_settings(SETTINGS, s)
+        self.bump()
+
+    def accept_drive_terms(self, accepted: bool) -> None:
+        """Accepted: kept in the settings for good. Declined: nothing changes,
+        and the terms come back with the next Tela toda request."""
+        if not accepted:
+            return
+        with self.lock:
+            self.drive_consent = True
+            self.settings.drive_terms = True
+            core.save_settings(SETTINGS, self.settings)
+        self.bump()
+
+    def set_theme(self, theme: str) -> None:
+        if theme in core.THEMES:
+            with self.lock:
+                self.settings.theme = theme
+                core.save_settings(SETTINGS, self.settings)
+            self.bump()
+
+    def set_mode(self, mode: str) -> None:
+        if mode in core.MODES:
+            with self.lock:
+                self.settings.mode = mode
+                core.save_settings(SETTINGS, self.settings)
+
+    # ------------------------------------------------------------ window
+
+    def start_hotkey(self) -> None:
+        if self.hotkey:
+            self.hotkey.stop()
+
+        def pressed():
+            # As Skydive: the shortcut opens the bar at the top of the screen, and
+            # minimizes it again. The process that got the hotkey may take the foreground.
+            self.toggle_bar(winapi.foreground())
+
+        self.hotkey = winapi.Hotkey(self.settings.hotkey, pressed)
+        self.bump()
+
+    def shutdown(self) -> None:
+        self.live.stop()
+        self.stop_run()
+        self.brain.stop()
+        if self.hotkey:
+            self.hotkey.stop()
+
+
+def make_handler(fd: FreeDive):
+    ui = (APP_DIR / "ui.html").read_bytes()
+    logo = (APP_DIR / "logo.svg").read_bytes()
+    csp = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; "
+           "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "FreeDive"
+        sys_version = ""
+
+        def log_message(self, *_):
+            pass
+
+        def _send(self, code: int, body: bytes, ctype: str) -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", csp)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, obj, code: int = 200) -> None:
+            self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf-8"), "application/json; charset=utf-8")
+
+        def _host_ok(self) -> bool:
+            # Only this server's own origin: no DNS rebinding, no other page.
+            origin = self.headers.get("Origin")
+            return self.headers.get("Host") == f"127.0.0.1:{fd.port}" and origin in (None, f"http://127.0.0.1:{fd.port}")
+
+        def _authed(self) -> bool:
+            return self._host_ok() and hmac.compare_digest(self.headers.get("X-FD", ""), fd.token)
+
+        def do_GET(self):
+            url = urlsplit(self.path)
+            if not self._host_ok():
+                return self._send(403, b"", "text/plain")
+            if url.path == "/":
+                token = parse_qs(url.query).get("t", [""])[0]
+                # The token comes once, in the URL Edge opens; a reload has it in sessionStorage.
+                return self._send(200, ui, "text/html; charset=utf-8") if token in ("", fd.token) else self._send(403, b"", "text/plain")
+            if url.path == "/logo.svg":
+                return self._send(200, logo, "image/svg+xml")
+            if not self._authed():
+                return self._json({"error": "sem acesso"}, 403)
+            if url.path == "/api/state":
+                query = parse_qs(url.query)
+                since = query.get("v", ["-1"])[0]
+                if query.get("wait") == ["1"] and since.lstrip("-").isdigit():
+                    fd.wait_change(int(since))
+                return self._json({"v": fd.v} if since == str(fd.v) else fd.state())
+            if url.path == "/api/apps":
+                try:
+                    return self._json({"apps": core.apps_for_picker(winapi.visible_app_executables())})
+                except OSError:
+                    return self._json({"apps": []})
+            return self._json({"error": "não encontrado"}, 404)
+
+        def _voice(self):
+            """A recording from the window: 16 kHz mono 16-bit PCM, at most a minute."""
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                size = -1
+            limit = core.PCM_RATE * 2 * core.MAX_TALK_SECONDS + 1
+            if not 0 <= size <= limit:
+                return self._json({"error": f"Fale no máximo {core.MAX_TALK_SECONDS} segundos por vez."}, 413)
+            pcm = self.rfile.read(size)
+            try:
+                text = fd.voice.transcribe(pcm, fd.settings, fd.keys)
+            except core.RequestError as e:
+                return self._json({"error": str(e)}, 409)
+            except Exception as e:  # noqa: BLE001 - a network or model error, shown in the window
+                return self._json({"error": f"Não consegui transcrever: {e}"}, 502)
+            return self._json({"text": text})
+
+        def _live_audio(self):
+            """A slice of the microphone in Live mode: 24 kHz PCM16, at most 2 s."""
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                size = -1
+            if not 0 < size <= core.LIVE_RATE * 2 * 2 or size % 2:
+                return self._json({"error": "áudio inválido"}, 400)
+            pcm = self.rfile.read(size)
+            try:
+                fd.live.feed(pcm)
+            except core.RequestError as e:
+                return self._json({"error": str(e)}, 409)
+            return self._json({"ok": True})
+
+        def do_POST(self):
+            if not self._authed():
+                return self._json({"error": "sem acesso"}, 403)
+            if urlsplit(self.path).path == "/api/voice":
+                return self._voice()
+            if urlsplit(self.path).path == "/api/live/audio":
+                return self._live_audio()
+            try:
+                size = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(min(size, 65536)) or b"{}") if size else {}
+                if not isinstance(body, dict):
+                    raise ValueError
+            except ValueError:
+                return self._json({"error": "pedido inválido"}, 400)
+            path = urlsplit(self.path).path
+            try:
+                if path == "/api/run":
+                    fd.start_run(str(body.get("text") or ""), str(body.get("mode") or "dry-run"), body.get("app") or None)
+                elif path == "/api/consent":
+                    fd.accept_drive_terms(body.get("drive") is True)
+                elif path == "/api/stop":
+                    fd.stop_run()
+                elif path == "/api/settings":
+                    return self._json({"ok": True, "key_fp": fd.apply_settings(body)})
+                elif path == "/api/theme":
+                    fd.set_theme(str(body.get("theme")))
+                elif path == "/api/mode":
+                    fd.set_mode(str(body.get("mode")))
+                elif path == "/api/live/start":
+                    fd.start_live(str(body.get("mode") or "dry-run"), body.get("app") or None)
+                elif path == "/api/memory":
+                    fd.memory(body)
+                elif path == "/api/confirm":
+                    fd.answer(str(body.get("id") or ""), body.get("approved") is True)
+                elif path == "/api/live/stop":
+                    fd.live.stop()
+                elif path == "/api/voice/install":
+                    fd.voice.install(str(body.get("model") or fd.settings.voice_model))
+                elif path == "/api/voice/warm":
+                    fd.voice.warm(fd.settings)
+                else:
+                    return self._json({"error": "não encontrado"}, 404)
+            except core.ConsentNeeded as e:
+                return self._json({"error": str(e), "consent": "drive"}, 409)
+            except core.RequestError as e:
+                return self._json({"error": str(e)}, 409)
+            except OSError as e:
+                return self._json({"error": str(e)}, 500)
+            return self._json({"ok": True})
+
+    return Handler
+
+
+PORT_FILE = DATA / "window-port.txt"
+
+
+class ExclusiveServer(ThreadingHTTPServer):
+    """No SO_REUSEADDR: on Windows it lets a second socket bind a port that is
+    already listening. Exclusive use instead, so a taken port fails to bind."""
+
+    allow_reuse_address = False
+
+    def server_bind(self) -> None:
+        if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+def window_server(handler) -> ExclusiveServer:
+    """The window's server, on the same port as last time when it is free.
+
+    Edge keeps the microphone permission per origin, port included: a new
+    port each run meant a new question each run, and Live stopped on it."""
+    try:
+        port = core.saved_port(PORT_FILE.read_text(encoding="utf-8"))
+    except OSError:
+        port = None
+    server = None
+    if port:
+        try:
+            server = ExclusiveServer(("127.0.0.1", port), handler)
+        except OSError:  # taken by something else: any free one
+            server = None
+    if server is None:
+        server = ExclusiveServer(("127.0.0.1", 0), handler)
+    try:
+        PORT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        PORT_FILE.write_text(str(server.server_address[1]), encoding="utf-8")
+    except OSError:
+        pass
+    return server
+
+
+def launch_window(fd: FreeDive) -> subprocess.Popen | None:
+    edge = winapi.edge_path()
+    if not edge:
+        return None
+    url = f"http://127.0.0.1:{fd.port}/?t={fd.token}"
+    if os.environ.get("FREEDIVE_DEV") == "1":
+        # Development only: the URL, so a second browser can open the same window.
+        (DATA / "dev-url.txt").write_text(url, encoding="utf-8")
+    profile = DATA / "edge"
+    profile.mkdir(parents=True, exist_ok=True)
+    return subprocess.Popen([
+        edge, f"--app={url}", f"--user-data-dir={profile}", "--window-size=460,780",
+        "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
+        "--disable-features=Translate,msEdgeSidebarV2,msHubApps,msUndersideButton,msEdgeTextPrediction,msEdgeComposeInline,msEditorProofing",
+        "--disable-spell-checking",
+    ], creationflags=NO_WINDOW)
+
+
+def main() -> None:
+    if not winapi.single_instance("FreeDive.SingleInstance"):
+        if hwnd := winapi.find_app_window(TITLE):
+            winapi.focus(hwnd)
+        return
+    winapi.set_app_id(core.APP_ID)
+    try:  # per-monitor DPI aware: the pointer and the bubble share physical pixels
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except OSError:
+        pass
+    fd = FreeDive()
+    server = window_server(make_handler(fd))
+    server.daemon_threads = True
+    fd.port = server.server_address[1]
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    fd.start_hotkey()
+    fd.boot()
+
+    edge = launch_window(fd)
+    if edge is None:
+        message_box("O Free Dive usa o Microsoft Edge para a janela, e ele não foi encontrado.")
+        fd.shutdown()
+        return
+    # Live while the window is: Edge's own process, or its window if Edge
+    # handed the launch to a process it already had.
+    seen = [time.monotonic() + 15]  # the first open can take a while
+
+    def window_alive() -> bool:
+        """The app lives while its window does: Edge's own process, or its
+        window if Edge handed the launch to a process it already had."""
+        if edge.poll() is None or winapi.find_app_window(TITLE):
+            seen[0] = max(seen[0], time.monotonic())
+        return time.monotonic() - seen[0] <= 4
+
+    try:
+        fd.bubble.run(window_alive)  # Tk on this thread: the bubble, and the window watch
+    except Exception:  # noqa: BLE001 - no Tk: keep watching without a bubble
+        while window_alive():
+            time.sleep(1)
+    fd.shutdown()
+    server.shutdown()
+
+
+if __name__ == "__main__":
+    main()

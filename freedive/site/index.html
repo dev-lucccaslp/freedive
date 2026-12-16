@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Dive</title>
+<meta name="claude:search" content="Página de apresentação do Free Dive, um agente de IA gratuito para Windows que você comanda falando ou escrevendo e que clica, digita e rola na tela por você. Mostra o ícone do app, uma cena de área de trabalho com o painel do Free Dive, uma grade de recursos, um seletor de modos, o que sai do computador e como instalar. Estilo de página de produto da Apple, branco com azul claro e toques de vermelho suave.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#000000);--ink:light-dark(#1d2733,#f5f7fa);--muted:light-dark(#6b7785,#9aa6b2);
+--tile:light-dark(#f4f8fb,#111418);--tile2:light-dark(#ffffff,#1a1f25);--line:light-dark(#e4ebf1,#262c33);
+--blue:light-dark(#2f8fd0,#6fbdf0);--sky:light-dark(#e6f3fc,#0f2436);--sky2:light-dark(#cfe7f7,#16344d);
+--rose:light-dark(#e4807a,#f0a39c);--rose-soft:light-dark(#fcecea,#341f22)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI Variable Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI Variable Display","Segoe UI",sans-serif;font-weight:700;letter-spacing:-.035em;line-height:1.05}
+h1{font-size:clamp(48px,8.4vw,96px);letter-spacing:-.045em}
+h2{font-size:clamp(36px,5.4vw,64px)}
+h3{font-size:clamp(22px,2.4vw,28px);letter-spacing:-.02em;line-height:1.12}
+p{margin:0}a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding-inline:max(22px,4vw)}
+.muted{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 24px;border-radius:999px;background:var(--blue);color:#fff;font:500 17px inherit;font-family:inherit;text-decoration:none;border:0;cursor:pointer;transition:filter .2s}
+.btn:hover{filter:brightness(1.08)}
+.link{color:var(--blue);text-decoration:none;font-weight:500}
+.link:hover{text-decoration:underline}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 60%,transparent);outline-offset:3px;border-radius:8px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:52px;font-size:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.02em;text-decoration:none}
+.brand svg{width:26px;height:26px}
+nav .links{display:flex;gap:28px;margin-left:auto}
+nav .links a{text-decoration:none;color:var(--muted)}nav .links a:hover{color:var(--ink)}
+nav .btn{min-height:32px;padding:0 16px;font-size:14px}
+@media(max-width:760px){nav .links{display:none}nav .btn{margin-left:auto}}
+
+/* hero */
+.hero{position:relative;padding:clamp(56px,9vw,120px) 0 0;text-align:center;overflow:hidden}
+.hero:before,.hero:after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(80px)}
+.hero:before{width:720px;height:520px;left:50%;top:-140px;transform:translateX(-62%);background:color-mix(in srgb,var(--sky2) 85%,transparent)}
+.hero:after{width:520px;height:420px;left:50%;top:-40px;transform:translateX(8%);background:color-mix(in srgb,var(--rose-soft) 90%,transparent)}
+.icon{width:clamp(104px,13vw,148px);height:auto;filter:drop-shadow(0 22px 30px rgba(31,106,166,.28)) drop-shadow(0 4px 8px rgba(31,106,166,.15))}
+.hero .os{margin-top:22px;font-size:17px;font-weight:600;color:var(--rose)}
+.hero h1{margin-top:6px}
+.hero .lede{max-width:640px;margin:22px auto 0;font-size:clamp(19px,2.2vw,24px);line-height:1.35;color:var(--muted);letter-spacing:-.01em}
+.hero .lede b{color:var(--ink);font-weight:600}
+.cta{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:34px}
+
+/* stage */
+.stage{position:relative;max-width:1180px;margin:clamp(48px,7vw,88px) auto 0;padding-inline:max(16px,2.5vw)}
+.screen{position:relative;text-align:left;aspect-ratio:16/9.6;border-radius:clamp(14px,2vw,26px);overflow:hidden;font-size:clamp(7.5px,1.12vw,13.5px);
+box-shadow:0 0 0 1px rgba(29,39,51,.06),0 50px 100px -30px rgba(31,90,140,.35),0 30px 60px -40px rgba(0,0,0,.25)}
+.wall{position:absolute;inset:0;width:100%;height:100%}
+.win{position:absolute;color:#1d2733;background:rgba(255,255,255,.93);border-radius:1em;overflow:hidden;
+box-shadow:0 0 0 .07em rgba(29,39,51,.1),0 2.4em 5em -1.6em rgba(16,60,100,.45),0 .6em 1.2em -.6em rgba(16,60,100,.2)}
+.tb{display:flex;align-items:center;gap:.7em;height:2.9em;padding:0 1.1em;font-weight:500;color:#3a4652}
+.tb .ctl{margin-left:auto;display:flex;gap:1.6em;color:#7c8894}
+.tb .ctl i{display:block;width:.8em;height:.8em;border:.1em solid currentColor;border-radius:.15em}
+.tb .ctl i:first-child{height:0;border-width:.1em 0 0;margin-top:.4em}
+.tb .ctl i:last-child{border:0;position:relative}
+.tb .ctl i:last-child:before,.tb .ctl i:last-child:after{content:"";position:absolute;left:50%;top:-.15em;width:.1em;height:1.1em;background:currentColor;transform:rotate(45deg)}
+.tb .ctl i:last-child:after{transform:rotate(-45deg)}
+.note{left:6%;top:10%;width:50%;height:70%}
+.note .tabs{display:flex;gap:1.6em;padding:.4em 1.2em .7em;color:#7c8894;border-bottom:1px solid #eef2f5}
+.note .doc{padding:1.3em 1.5em;font:1.08em/1.9 "Cascadia Mono",Consolas,ui-monospace,monospace;color:#2b3844}
+.typed{background:linear-gradient(transparent 12%,#fcecea 12%,#fcecea 88%,transparent 88%);box-shadow:.14em 0 0 #e4807a}
+.cursor{position:relative;display:inline-block;vertical-align:middle;margin-left:.8em;width:1.8em;height:1.8em}
+.cursor i{position:absolute;inset:.45em;border-radius:50%;background:#e4807a;box-shadow:0 .2em .6em rgba(228,128,122,.6)}
+.cursor b{position:absolute;inset:0;border-radius:50%;border:.14em solid rgba(228,128,122,.5)}
+.panel{right:5%;top:8%;width:34%;min-width:0;padding:1.3em;display:grid;gap:1em;background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border-radius:1.4em}
+.ph{display:flex;align-items:center;gap:.6em;font-weight:600;font-size:1.12em;letter-spacing:-.01em}
+.ph svg{width:1.7em;height:1.7em}
+.badge{margin-left:auto;display:flex;align-items:center;gap:.45em;font-size:.82em;font-weight:500;color:#6b7785;background:#fff;padding:.3em .7em;border-radius:999px;box-shadow:0 0 0 .07em #e4ebf1}
+.badge:before{content:"";width:.55em;height:.55em;border-radius:50%;background:#e4807a}
+.field{display:flex;align-items:center;gap:.75em;padding:.75em .8em;background:#fff;border-radius:.9em;box-shadow:0 0 0 .07em #e4ebf1,0 .3em .8em -.4em rgba(16,60,100,.2)}
+.mic{width:2.1em;height:2.1em;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#f3a39d,#e4807a);color:#fff}
+.mic svg{width:1.05em;height:1.05em}
+.key{margin-left:auto;flex:none;font-size:.78em;font-weight:500;padding:.25em .55em;border-radius:.45em;background:#f4f8fb;color:#6b7785;box-shadow:inset 0 -.1em 0 #e4ebf1}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);padding:.22em;background:rgba(118,138,156,.14);border-radius:.75em;font-size:.88em;font-weight:500;text-align:center;color:#56636f}
+.seg span{padding:.42em 0;border-radius:.55em}
+.seg span.on{background:#fff;color:#1d2733;box-shadow:0 .1em .3em rgba(0,0,0,.12)}
+.hint{font-size:.84em;color:#6b7785;margin-top:-.3em}
+.steps{display:grid;gap:.15em;font-size:.92em}
+.steps div{display:flex;align-items:center;gap:.7em;padding:.5em .2em;border-top:1px solid rgba(29,39,51,.06)}
+.steps div:before{content:"";width:.5em;height:.5em;border-radius:50%;background:#2f8fd0;flex:none}
+.steps div.now{color:#b8554f;font-weight:500}.steps div.now:before{background:#e4807a;box-shadow:0 0 0 .25em #fcecea}
+.steps em{margin-left:auto;font-style:normal;color:#9aa6b2;font-size:.9em}
+.dock{position:absolute;left:50%;bottom:2.5%;transform:translateX(-50%);display:flex;gap:.7em;padding:.55em .8em;border-radius:1.3em;background:rgba(255,255,255,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 0 0 .07em rgba(255,255,255,.6)}
+.dock i{width:2.6em;height:2.6em;border-radius:.7em;background:linear-gradient(#ffffff,#e6eef4);box-shadow:0 .1em .3em rgba(16,60,100,.15)}
+.dock i.np{background:linear-gradient(#bfe4f8,#7cc0ea)}
+.dock svg{width:2.6em;height:2.6em}
+.dock .run{position:relative}.dock .run:after{content:"";position:absolute;left:50%;bottom:-.4em;width:.35em;height:.35em;margin-left:-.17em;border-radius:50%;background:#1d2733;opacity:.5}
+@media(max-width:640px){.note{width:60%;height:60%;top:8%}.panel{width:50%;right:3%;top:6%;gap:.6em;padding:.9em}.steps div:nth-child(n+3),.hint{display:none}}
+.caption{margin-top:18px;font-size:14px;color:var(--muted);text-align:center}
+
+/* models */
+.models{padding:72px 0 8px;text-align:center}
+.models p{font-size:15px;color:var(--muted)}
+.names{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 36px;margin-top:18px;font-size:clamp(18px,2vw,22px);font-weight:600;letter-spacing:-.02em;color:color-mix(in srgb,var(--ink) 78%,transparent)}
+.names span.loc{color:var(--rose)}
+
+/* bento */
+section{padding-block:clamp(72px,10vw,140px)}
+.head{text-align:center;max-width:760px;margin:0 auto clamp(40px,5vw,64px)}
+.head p{margin-top:16px;font-size:clamp(19px,2vw,22px);color:var(--muted);letter-spacing:-.01em}
+.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.tile{background:var(--tile);border-radius:28px;padding:clamp(26px,3vw,38px);display:flex;flex-direction:column;gap:10px;overflow:hidden;position:relative;min-height:330px}
+.tile p{color:var(--muted);font-size:17px;max-width:440px}
+.tile .eye{font-size:15px;font-weight:600;color:var(--blue)}
+.tile .eye.r{color:var(--rose)}
+.w3{grid-column:span 3}.w2{grid-column:span 2}.w4{grid-column:span 4}
+@media(max-width:900px){.bento{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.w3,.w2,.w4{grid-column:span 2}.tile{min-height:0}}
+.vis{margin-top:auto;padding-top:22px}
+.mini{font-size:14px;max-width:420px}
+.mini .win{position:static}
+.mask{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}
+.mask div{height:58px;border-radius:9px;background:#1d2733}
+.mask div.app{grid-column:span 2;background:#fff;box-shadow:0 0 0 1px #e4ebf1;display:grid;place-items:center;color:#6b7785;font-size:13px}
+.keys{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.keys kbd{display:grid;place-items:center;min-width:76px;height:64px;border-radius:14px;background:var(--tile2);box-shadow:0 1px 0 var(--line),0 4px 0 var(--line),0 10px 24px -12px rgba(16,60,100,.35);font:600 18px inherit;font-family:inherit;color:var(--ink)}
+.keys span{margin-left:6px;padding:8px 14px;border-radius:999px;background:var(--rose-soft);color:var(--rose);font-weight:600;font-size:15px}
+.big{font-size:clamp(54px,7vw,84px);font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--blue)}
+.big.r{color:var(--rose)}
+.list{display:grid;gap:8px;font-size:15px}
+.list div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:12px;background:var(--tile2)}
+.list em{font-style:normal;color:var(--blue);font-weight:600}
+.list em.sk{color:var(--muted);font-weight:500}
+.lock{width:64px;height:64px;color:var(--blue)}
+
+/* modes */
+.modes{background:var(--tile)}
+.switch{display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:0 auto;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--muted) 16%,transparent)}
+.switch button{min-height:44px;padding:0 6px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:600 16px inherit;font-family:inherit;cursor:pointer}
+.switch button[aria-selected=true]{background:var(--tile2);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.mode{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;max-width:960px;margin:48px auto 0}
+@media(max-width:760px){.mode{grid-template-columns:minmax(0,1fr)}}
+.mode h3{font-size:clamp(28px,3.4vw,40px)}
+.mode p{margin-top:14px;color:var(--muted);font-size:19px}
+.mode ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+.mode li{display:flex;gap:10px}.mode li:before{content:"";flex:none;width:7px;height:7px;margin-top:10px;border-radius:50%;background:var(--blue)}
+.mode li.r:before{background:var(--rose)}
+.mode .art{aspect-ratio:4/3;border-radius:26px;background:linear-gradient(160deg,var(--sky) 0%,var(--sky2) 70%,var(--rose-soft) 100%);display:grid;place-items:center;padding:8%;font-size:clamp(10px,1.3vw,14px)}
+.mode .art .win{position:static;width:100%}
+
+/* privacy */
+.priv{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,96px);align-items:start}
+@media(max-width:860px){.priv{grid-template-columns:minmax(0,1fr)}}
+.priv h2{margin-top:20px}
+.priv>div>p{margin-top:18px;color:var(--muted);font-size:20px}
+.rows{border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:22px 0;border-bottom:1px solid var(--line)}
+.row b{font-weight:600;font-size:19px;letter-spacing:-.01em}
+.row span{grid-column:1;color:var(--muted)}
+.row em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--sky);color:var(--blue)}
+.row em.no{background:var(--rose-soft);color:var(--rose)}
+
+/* install */
+.install{background:linear-gradient(180deg,var(--bg),var(--sky) 100%)}
+.term{max-width:860px;margin:0 auto;border-radius:20px;overflow:hidden;background:#14202b;color:#e7eef5;box-shadow:0 40px 80px -30px rgba(16,60,100,.55)}
+.term .tb2{display:flex;align-items:center;gap:8px;height:42px;padding:0 16px;background:#1b2935;font-size:13px;color:#8fa0b0}
+.term .tb2 b{margin:0 auto;font-weight:500}
+.term pre{margin:0;padding:22px 24px 8px;font:14.5px/1.75 "SF Mono","Cascadia Mono",Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.term .c{color:#71879a}.term .p{color:#f0a39c}
+.term .bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 24px 22px}
+.term .bar span{font-size:14px;color:#8fa0b0}
+.term button{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:#e7eef5;color:#14202b;font:600 14px inherit;font-family:inherit;cursor:pointer}
+.req{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:860px;margin:28px auto 0}
+@media(max-width:700px){.req{grid-template-columns:minmax(0,1fr)}}
+.req div{padding:20px 22px;border-radius:18px;background:var(--tile2);box-shadow:0 0 0 1px var(--line)}
+.req b{display:block;font-weight:600}.req span{font-size:15px;color:var(--muted)}
+
+footer{padding:36px 0 56px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
+footer .wrap{display:flex;gap:16px 32px;flex-wrap:wrap;align-items:center}
+footer .brand{font-size:15px;color:var(--ink)}footer .brand svg{width:22px;height:22px}
+footer p{margin-left:auto}
+
+@media(prefers-reduced-motion:no-preference){
+ .icon{animation:float 6s ease-in-out infinite}
+ .cursor b{animation:ring 2s ease-out infinite}
+ .typed{animation:caret 1.1s steps(2) infinite}
+ @keyframes float{50%{transform:translateY(-8px)}}
+ @keyframes ring{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.7);opacity:0}}
+ @keyframes caret{50%{box-shadow:.14em 0 0 transparent}}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+          <linearGradient id="lg-sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a6dbf7"/>
+      <stop offset=".55" stop-color="#4aa3dc"/>
+      <stop offset="1" stop-color="#2271b3"/>
+    </linearGradient>
+    <linearGradient id="lg-glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="lg-coral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6a59e"/>
+      <stop offset=".6" stop-color="#e8756d"/>
+      <stop offset="1" stop-color="#d85a52"/>
+    </linearGradient>
+    <linearGradient id="lg-shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="lg-shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b3a63" flood-opacity=".35"/>
+    </filter>
+  
+ <symbol id="logo" viewBox="0 0 120 120">
+  <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#lg-sky)"/>
+  <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#lg-glass)"/>
+  <!-- The click: two rings around the tip. -->
+  <circle cx="34" cy="34" r="13" fill="none" stroke="#ffffff" stroke-width="2.2" opacity=".55"/>
+  <circle cx="34" cy="34" r="23" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".25"/>
+  <!-- The pointer: an arrowhead, tip at (34, 34), notch where a tail would be. -->
+  <g transform="translate(34 34) scale(2.6)" filter="url(#lg-shadow)">
+    <path d="M0 0 L23 9.5 L12.6 12.6 L9.5 23 Z" fill="url(#lg-coral)" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M0 0 L23 9.5 L12.6 12.6 L9.5 23 Z" fill="url(#lg-shine)"/>
+  </g>
+ </symbol>
+ <symbol id="mic" viewBox="0 0 24 24"><path d="M12 3.5a3 3 0 0 0-3 3v5.5a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3ZM6 11.5a6 6 0 0 0 12 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+ <symbol id="lock" viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="30" rx="8" fill="currentColor" opacity=".16"/><rect x="12" y="28" width="40" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M21 28v-7a11 11 0 0 1 22 0v7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="42" r="3.6" fill="currentColor"/></symbol>
+</defs>
+</svg>
+
+<nav>
+ <div class="wrap">
+  <a class="brand" href="#topo"><svg><use href="#logo"/></svg>Free Dive</a>
+  <div class="links"><a href="#recursos">Recursos</a><a href="#modos">Modos</a><a href="#privacidade">Privacidade</a><a href="#instalar">Instalar</a></div>
+  <a class="btn" href="#instalar">Instalar</a>
+ </div>
+</nav>
+
+<header class="hero" id="topo">
+ <div class="wrap">
+  <svg class="icon" viewBox="0 0 120 120" role="img" aria-label="Ícone do Free Dive"><use href="#logo"/></svg>
+  <p class="os">Para Windows 10 e 11</p>
+  <h1>Fale. Ele mergulha.</h1>
+  <p class="lede">O agente de IA <b>gratuito e de código aberto</b> que clica, digita e rola pela tela por você. Free Dive é <b>mergulho livre</b>: você pede, ele vai fundo no app.</p>
+  <div class="cta"><a class="btn" href="#instalar">Instalar no Windows</a><a class="link" href="#recursos">Ver como funciona ›</a></div>
+ </div>
+
+ <div class="stage">
+  <div class="screen" role="img" aria-label="Área de trabalho com o Bloco de Notas e o painel do Free Dive digitando um item numa lista de compras">
+   <svg class="wall" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+     <linearGradient id="w-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff0fb"/><stop offset=".55" stop-color="#bfe0f5"/><stop offset="1" stop-color="#8ec6ea"/></linearGradient>
+     <radialGradient id="w-sun" cx=".72" cy=".32" r=".45"><stop offset="0" stop-color="#fde3df" stop-opacity=".95"/><stop offset="1" stop-color="#fde3df" stop-opacity="0"/></radialGradient>
+     <linearGradient id="w-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d6f2"/><stop offset="1" stop-color="#6fb2e0"/></linearGradient>
+     <linearGradient id="w-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fbde6"/><stop offset="1" stop-color="#4a98d0"/></linearGradient>
+     <linearGradient id="w-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa4d8"/><stop offset="1" stop-color="#2f7fbe"/></linearGradient>
+    </defs>
+    <rect width="1600" height="960" fill="url(#w-sky)"/>
+    <rect width="1600" height="960" fill="url(#w-sun)"/>
+    <path d="M0 520 C 260 440, 520 600, 820 520 S 1360 440, 1600 500 V960 H0Z" fill="url(#w-a)" opacity=".85"/>
+    <path d="M0 520 C 260 440, 520 600, 820 520 S 1360 440, 1600 500" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
+    <path d="M0 660 C 300 590, 620 730, 940 650 S 1420 600, 1600 640 V960 H0Z" fill="url(#w-b)" opacity=".9"/>
+    <path d="M0 660 C 300 590, 620 730, 940 650 S 1420 600, 1600 640" fill="none" stroke="#fff" stroke-width="2.5" opacity=".4"/>
+    <path d="M0 800 C 340 740, 700 860, 1040 790 S 1480 760, 1600 790 V960 H0Z" fill="url(#w-c)"/>
+    <path d="M0 800 C 340 740, 700 860, 1040 790 S 1480 760, 1600 790" fill="none" stroke="#fcecea" stroke-width="2.5" opacity=".5"/>
+   </svg>
+
+   <div class="win note">
+    <div class="tb">Lista de compras.txt – Bloco de Notas<span class="ctl"><i></i><i></i><i></i></span></div>
+    <div class="tabs"><span>Arquivo</span><span>Editar</span><span>Exibir</span></div>
+    <div class="doc">Mercado de sábado<br>· pão integral<br>· café<br>· frutas para a semana<br><span class="typed">· leite de aveia</span><span class="cursor" aria-hidden="true"><b></b><i></i></span></div>
+   </div>
+
+   <div class="win panel">
+    <div class="ph"><svg viewBox="0 0 120 120"><use href="#logo"/></svg>Free Dive<span class="badge">Trabalhando</span></div>
+    <div class="field"><span class="mic"><svg><use href="#mic"/></svg></span>Põe leite de aveia na lista<span class="key">Ctrl Espaço</span></div>
+    <div class="seg"><span>Simulação</span><span class="on">No app</span><span>Tela toda</span><span>Guia</span></div>
+    <p class="hint">Só no Bloco de Notas. Seu mouse fica onde está.</p>
+    <div class="steps">
+     <div>Entendeu o pedido<em>0,4 s</em></div>
+     <div>Achou o fim da lista<em>1,1 s</em></div>
+     <div class="now">Digitando “leite de aveia”<em>agora</em></div>
+    </div>
+   </div>
+
+   <div class="dock" aria-hidden="true"><i></i><i></i><i class="np run"></i><i></i><svg class="run" viewBox="0 0 120 120"><use href="#logo"/></svg></div>
+  </div>
+  <p class="caption">Cena ilustrativa do Free Dive no modo No app.</p>
+ </div>
+</header>
+
+<div class="models wrap">
+ <p>Funciona com o modelo que você escolher</p>
+ <div class="names"><span>OpenAI</span><span>Anthropic</span><span>Gemini</span><span>OpenRouter</span><span class="loc">Ollama, local</span><span class="loc">Demonstração</span></div>
+</div>
+
+<section id="recursos">
+ <div class="wrap">
+  <div class="head"><h2>Você pede.<br>Ele resolve na tela.</h2><p>Sem roteiro, sem macro. Diga em português o que quer, e o Free Dive vê a tela, planeja e age.</p></div>
+  <div class="bento">
+   <article class="tile w4">
+    <span class="eye">Fale ou escreva</span>
+    <h3>Ctrl+Espaço de qualquer lugar.<br>Win+H para falar.</h3>
+    <p>O Free Dive aparece por cima do que você estiver fazendo e entende pedidos em português.</p>
+    <div class="vis mini"><div class="win panel" style="width:100%;backdrop-filter:none;background:#fff"><div class="field"><span class="mic"><svg><use href="#mic"/></svg></span>Abre o Bloco de Notas e faz minha lista<span class="key">Ctrl Espaço</span></div></div></div>
+   </article>
+   <article class="tile w2">
+    <span class="eye r">Para na hora</span>
+    <h3>Esc duas vezes para tudo.</h3>
+    <p>Em qualquer modo, em até um segundo.</p>
+    <div class="vis keys"><kbd>Esc</kbd><kbd>Esc</kbd></div>
+   </article>
+   <article class="tile w2">
+    <span class="eye">Começa seguro</span>
+    <div class="big">0</div>
+    <h3>cliques na simulação.</h3>
+    <p>O modo padrão só mostra o plano. Você solta quando quiser.</p>
+   </article>
+   <article class="tile w4">
+    <span class="eye">Só neste app</span>
+    <h3>Ele vê só o que você deixar.</h3>
+    <p>Escolha um app e só as janelas dele são capturadas e lidas. O resto da tela vai preto, e campos de senha nunca são lidos.</p>
+    <div class="vis mini"><div class="win"><div class="mask"><div></div><div class="app">Bloco de Notas</div><div></div><div></div><div></div></div></div></div>
+   </article>
+   <article class="tile w3">
+    <span class="eye">Passo a passo</span>
+    <h3>Cada ação, registrada.</h3>
+    <p>Clica, digita e rola pelo UI Automation do Windows, e mostra cada passo.</p>
+    <div class="vis list"><div>Clicou em “Arquivo”<em>feito</em></div><div>Digitou a lista<em>feito</em></div><div>Tela sem mudança<em class="sk">pulado</em></div></div>
+   </article>
+   <article class="tile w3">
+    <span class="eye r">Grátis</span>
+    <div class="big r">R$ 0</div>
+    <h3>Código aberto, sem conta.</h3>
+    <p>Use sua chave do provedor que preferir, ou um modelo local com Ollama e não pague nada.</p>
+   </article>
+  </div>
+ </div>
+</section>
+
+<section class="modes" id="modos">
+ <div class="wrap">
+  <div class="head"><h2>Quatro jeitos de mergulhar.</h2><p>Escolha quanto o Free Dive pode fazer, a cada pedido.</p></div>
+  <div class="switch" role="tablist" aria-label="Modos">
+   <button role="tab" id="t-sim" aria-selected="true" data-m="0">Simulação</button>
+   <button role="tab" id="t-bg" aria-selected="false" data-m="1">No app</button>
+   <button role="tab" id="t-tela" aria-selected="false" data-m="2">Tela toda</button>
+   <button role="tab" id="t-guia" aria-selected="false" data-m="3">Guia</button>
+  </div>
+  <div class="mode" role="tabpanel" aria-live="polite">
+   <div><h3 id="m-t">Simulação</h3><p id="m-p">Planeja cada clique e cada tecla e mostra tudo, sem tocar em nada.</p><ul id="m-l"></ul></div>
+   <div class="art"><div class="win panel" style="width:100%"><div class="ph"><svg viewBox="0 0 120 120"><use href="#logo"/></svg>Free Dive<span class="badge" id="m-b">Simulando</span></div><div class="seg" id="m-seg"><span class="on">Simulação</span><span>No app</span><span>Tela toda</span><span>Guia</span></div><div class="steps" id="m-s"></div></div></div>
+  </div>
+ </div>
+</section>
+
+<section id="privacidade">
+ <div class="wrap priv">
+  <div>
+   <svg class="lock"><use href="#lock"/></svg>
+   <h2>O que sai do seu computador.</h2>
+   <p>Só o necessário, só para o provedor que você escolheu. Sem telemetria.</p>
+  </div>
+  <div class="rows">
+   <div class="row"><b>Imagem da tela</b><span>A tela inteira, ou só as janelas do app escolhido.</span><em>vai ao provedor</em></div>
+   <div class="row"><b>Seu pedido</b><span>O texto que você escreveu ou ditou.</span><em>vai ao provedor</em></div>
+   <div class="row"><b>Chaves de API</b><span>Guardadas no Gerenciador de Credenciais do Windows.</span><em class="no">ficam no PC</em></div>
+   <div class="row"><b>Ollama ou Demonstração</b><span>O modelo roda na sua máquina, ou é um roteiro fixo.</span><em class="no">nada sai</em></div>
+  </div>
+ </div>
+</section>
+
+<section class="install" id="instalar">
+ <div class="wrap">
+  <div class="head"><h2>Instale em minutos.</h2><p>Sem administrador. Atalho no Menu Iniciar e na Área de Trabalho.</p></div>
+  <div class="term">
+   <div class="tb2"><b>PowerShell</b></div>
+<pre id="cmd"><span class="c"># ferramentas, uma vez só</span>
+<span class="p">›</span> winget install Rustlang.Rustup astral-sh.uv
+<span class="p">›</span> winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+
+<span class="c"># Free Dive, na pasta do código</span>
+<span class="p">›</span> powershell -ExecutionPolicy Bypass -File freedive\install.ps1</pre>
+   <div class="bar"><span>Instala em %USERPROFILE%\FreeDive</span><button id="copy" type="button">Copiar comandos</button></div>
+  </div>
+  <div class="req">
+   <div><b>Rust</b><span>compila o cliente nativo</span></div>
+   <div><b>Build Tools com C++</b><span>o linker da Microsoft</span></div>
+   <div><b>uv</b><span>o Python do cérebro</span></div>
+  </div>
+ </div>
+</section>
+
+<footer>
+ <div class="wrap">
+  <a class="brand" href="#topo"><svg viewBox="0 0 120 120"><use href="#logo"/></svg>Free Dive</a>
+  <span>Windows 10 e 11</span>
+  <p>Código aberto, licença MIT.</p>
+ </div>
+</footer>
+
+<script>
+{
+ const modes = [
+  {t:'Simulação', b:'Simulando', p:'Planeja cada clique e cada tecla e mostra tudo, sem tocar em nada.',
+   l:[['O modo padrão, para conferir antes de soltar',''],['Nenhum clique e nenhuma tecla chegam aos seus apps','r']],
+   s:[['Clicaria em “Arquivo”','plano'],['Digitaria a lista','plano'],['Salvaria com Ctrl+S','plano']]},
+  {t:'No app', b:'Trabalhando', p:'Age só dentro do app que você escolheu. O ponteiro do mouse fica onde está.',
+   l:[['Usa o UI Automation do Windows, sem mexer no seu mouse',''],['Só as janelas do app escolhido são vistas','r']],
+   s:[['Focou o texto','feito'],['Foi até o fim','feito'],['Digitando a lista','agora']]},
+  {t:'Tela toda', b:'Trabalhando', p:'Usa o seu teclado e o seu mouse de verdade, na tela inteira, para abrir apps e ir de um ao outro.',
+   l:[['Pede seu aceite dos termos na primeira vez',''],['Mexer no mouse pausa; Esc duas vezes para tudo','r'],['Enviar, apagar, pagar e senhas são recusados','']],
+   s:[['Abriu o Iniciar','feito'],['Digitou “bloco de notas”','feito'],['Escrevendo a lista','agora']]},
+  {t:'Guia', b:'Explicando', p:'Explica e aponta o caminho na tela, mas nunca clica nem digita.',
+   l:[['Para aprender um app novo',''],['Recusa qualquer ação, sempre','r']],
+   s:[['O modo escuro fica em Exibir','aponta'],['Depois em Tema','aponta'],['Nada foi clicado','']]}
+ ];
+ const tabs = [...document.querySelectorAll('.switch button')];
+ const $ = id => document.getElementById(id);
+ const show = i => {
+  const m = modes[i];
+  tabs.forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
+  $('m-t').textContent = m.t; $('m-p').textContent = m.p; $('m-b').textContent = m.b;
+  $('m-l').innerHTML = m.l.map(([x, c]) => `<li class="${c}">${x}</li>`).join('');
+  $('m-s').innerHTML = m.s.map(([x, e], k) => `<div class="${e === 'agora' ? 'now' : ''}">${x}<em>${e}</em></div>`).join('');
+  [...$('m-seg').children].forEach((s, j) => s.classList.toggle('on', i === j));
+ };
+ tabs.forEach((b, i) => b.addEventListener('click', () => show(i)));
+ document.querySelector('.switch').addEventListener('keydown', e => {
+  const i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+   const n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length; show(n); tabs[n].focus();
+  }
+ });
+ show(0);
+ const b = $('copy');
+ b.addEventListener('click', async () => {
+  const text = $('cmd').innerText.replace(/^› /gm, '');
+  try { await navigator.clipboard.writeText(text); b.textContent = 'Copiado'; }
+  catch { b.textContent = 'Selecione e copie acima'; }
+  setTimeout(() => { b.textContent = 'Copiar comandos'; }, 2200);
+ });
+}
+</script>
+</body>
+</html>

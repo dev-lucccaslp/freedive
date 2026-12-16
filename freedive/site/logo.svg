@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a6dbf7"/>
+      <stop offset=".55" stop-color="#4aa3dc"/>
+      <stop offset="1" stop-color="#2271b3"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".35"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="coral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6a59e"/>
+      <stop offset=".6" stop-color="#e8756d"/>
+      <stop offset="1" stop-color="#d85a52"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/>
+      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b3a63" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#sky)"/>
+  <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#glass)"/>
+  <!-- The click: two rings around the tip. -->
+  <circle cx="34" cy="34" r="13" fill="none" stroke="#ffffff" stroke-width="2.2" opacity=".55"/>
+  <circle cx="34" cy="34" r="23" fill="none" stroke="#ffffff" stroke-width="1.6" opacity=".25"/>
+  <!-- The pointer: an arrowhead, tip at (34, 34), notch where a tail would be. -->
+  <g transform="translate(34 34) scale(2.6)" filter="url(#shadow)">
+    <path d="M0 0 L23 9.5 L12.6 12.6 L9.5 23 Z" fill="url(#coral)" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M0 0 L23 9.5 L12.6 12.6 L9.5 23 Z" fill="url(#shine)"/>
+  </g>
+</svg>
