@@ -40,3 +40,42 @@
   setTimeout(() => { b.textContent = 'Copiar comandos'; }, 2200);
  });
 }
+
+// Scroll effects: no tracking, nothing leaves the page.
+{
+ const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const nav = document.querySelector('nav');
+ const screen = document.querySelector('.screen');
+ const groups = ['.models .names', '.head', '.bento', '.comp picture', '.comp .notes', '.switch', '.mode', '.priv > div', '.rows', '.term', '.req'];
+ const items = [];
+ for (const sel of groups) {
+  for (const el of document.querySelectorAll(sel)) {
+   // A group's children come in one after the other.
+   const kids = ['.bento', '.comp .notes', '.rows', '.req', '.models .names'].includes(sel) ? [...el.children] : [el];
+   kids.forEach((k, i) => { k.classList.add('reveal'); k.style.setProperty('--d', (i * 0.07).toFixed(2) + 's'); items.push(k); });
+  }
+ }
+ if (still || !('IntersectionObserver' in window)) {
+  items.forEach(el => el.classList.add('in'));
+ } else {
+  const io = new IntersectionObserver(entries => {
+   for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+  }, {rootMargin: '0px 0px -8% 0px', threshold: 0.12});
+  items.forEach(el => io.observe(el));
+ }
+ let ticking = false;
+ const onScroll = () => {
+  ticking = false;
+  const y = scrollY;
+  nav.classList.toggle('scrolled', y > 8);
+  if (still || !screen) return;
+  // The demo screen starts tilted back and straightens up as you scroll to it.
+  const r = screen.getBoundingClientRect();
+  const p = Math.min(1, Math.max(0, 1 - (r.top - innerHeight * 0.18) / (innerHeight * 0.7)));
+  const e = 1 - Math.pow(1 - p, 3);
+  screen.style.transform = `rotateX(${(1 - e) * 14}deg) scale(${0.92 + 0.08 * e})`;
+  document.querySelector('.hero').style.setProperty('--par', (y * 0.25).toFixed(1) + 'px');
+ };
+ addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, {passive: true});
+ onScroll();
+}

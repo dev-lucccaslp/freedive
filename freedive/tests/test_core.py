@@ -471,3 +471,23 @@ def test_voice_level():
     loud = core.voice_level(array.array("h", [5000, -5000] * 1200).tobytes())
     assert 0.9 < loud <= 1.0
     assert core.voice_level(array.array("h", [32767] * 100).tobytes() + b"x") == 1.0
+
+
+def test_voice_commands_to_free_dive_itself():
+    for off in ("Desliga.", "desliga o microfone", "Free Dive, pode desligar", "para de ouvir", "Fecha a barra!",
+                "tchau", "desliga, por favor"):
+        assert core.voice_command(off) == "off", off
+    for stop in ("Para!", "cancela", "pare"):
+        assert core.voice_command(stop) == "stop", stop
+    for other in ("desliga o wifi do notebook agora e abre o chrome", "abre o WhatsApp", "fecha o Chrome pra mim agora",
+                  "", "manda teste"):
+        assert core.voice_command(other) is None, other
+
+
+def test_a_question_is_talk_and_an_order_is_an_order():
+    for chat in ("O que você acha?", "tem uma ideia melhor", "por que você clicou ali", "isso faz sentido?",
+                 "qual seria o próximo passo", "o que tá fazendo agora", "me explica isso", "vale a pena?"):
+        assert core.is_chat(chat), chat
+    for order in ("abre o WhatsApp", "agora manda pra Ana", "pesquisa a cotação do euro", "fecha essa aba",
+                  "clica em enviar", ""):
+        assert not core.is_chat(order), order

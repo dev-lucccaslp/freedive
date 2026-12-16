@@ -144,6 +144,67 @@ def voice_level(pcm: bytes) -> float:
     return max(0.0, min(1.0, (rms - 300) / 4000))
 
 
+def _plain_words(text: str) -> list[str]:
+    """Lower case, no accents, no punctuation, without "free dive" / "ei"."""
+    import unicodedata
+
+    t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    words = "".join(c if c.isalnum() else " " for c in t).split()
+    return [w for w in words if w not in ("free", "dive", "freedive", "ei", "hey", "oi")]
+
+
+# Said to turn Free Dive off: the microphone stops, the bar closes, a request stops.
+OFF_PHRASES = {
+    "desliga", "desligar", "desligue", "pode desligar", "desliga ai", "desliga tudo", "desliga o microfone",
+    "desliga o mic", "desligar o microfone", "para de ouvir", "pare de ouvir", "para de escutar", "pare de escutar",
+    "fecha", "fechar", "fecha a barra", "fechar a barra", "fecha ai", "tchau", "encerra", "encerrar", "chega por hoje",
+    "pode fechar", "turn off", "stop listening", "close", "bye",
+}
+
+
+def voice_command(text: str) -> str | None:
+    """A short sentence that is a command to Free Dive itself, not a request:
+    "off" (turn off: microphone, bar and any request), "stop" (stop the
+    request), or None."""
+    words = _plain_words(text)
+    if not 0 < len(words) <= 5:
+        return None
+    phrase = " ".join(words)
+    if phrase in OFF_PHRASES or phrase.removesuffix(" por favor") in OFF_PHRASES:
+        return "off"
+    if all(w in STOP_WORDS for w in words) and len(words) <= 2:
+        return "stop"
+    return None
+
+
+_ASKS = (
+    "o que voce acha", "oque voce acha", "o que vc acha", "o q vc acha", "voce acha", "vc acha", "tu acha", "acha que",
+    "o que acha", "qual a sua opiniao", "sua opiniao", "o que sugere", "voce sugere", "vc sugere", "sugestao", "sugestoes",
+    "tem alguma ideia", "tem uma ideia", "alguma ideia", "faz sentido", "compensa", "vale a pena", "e melhor", "seria melhor",
+    "por que", "porque voce", "pq voce", "pq vc", "o que voce esta fazendo", "o que voce ta fazendo", "o que ta fazendo",
+    "o que esta fazendo", "ta dando certo", "deu certo", "esta certo", "ta certo", "me explica", "explica", "como assim",
+    "o que significa", "what do you think", "any ideas", "why",
+)
+_QUESTION_START = ("o que", "oque", "qual", "quais", "quanto", "quantos", "quantas", "como", "por que", "porque", "pq",
+                   "quando", "onde", "quem", "sera", "sera que", "e se", "what", "how", "why", "should")
+
+
+def is_chat(text: str) -> bool:
+    """A question or a remark to talk about, not a new order: while a request
+    runs, it is answered on the side and the request goes on. "O que você
+    acha?", "tem uma ideia melhor?", "por que clicou ali?" are; "abre o
+    WhatsApp", "agora manda pra Ana" are not."""
+    words = _plain_words(text)
+    if not words:
+        return False
+    phrase = " ".join(words)
+    if any(f" {a} " in f" {phrase} " for a in _ASKS):
+        return True
+    if text.strip().endswith("?"):
+        return True
+    return any(phrase == q or phrase.startswith(q + " ") for q in _QUESTION_START)
+
+
 def is_stop_word(text: str) -> bool:
     """`para!`, `Pare.`, `chega`: a sentence that only stops the running request."""
     import unicodedata
@@ -325,6 +386,7 @@ class Settings:
     mode: str = "dry-run"
     language: str = "pt-BR"
     hotkey: str = "ctrl+space"
+    voice_hotkey: str = "ctrl+shift+space"  # turns the microphone on and off from anywhere
     seconds: int = DEFAULT_TASK_SECONDS
     theme: str = "system"  # system (follows Windows), light or dark
     effort: str = "low"  # low, medium or high: for providers that take it (the CLIs)

@@ -125,8 +125,9 @@ class Hotkey:
     """Calls `on_press()` (from its own thread) each time the hotkey goes down,
     and `on_release(seconds_held)` when its key comes back up: hold to talk."""
 
-    def __init__(self, text: str, on_press, on_release=None):
+    def __init__(self, text: str, on_press, on_release=None, hotkey_id: int = 1):
         self.text, self.on_press, self.on_release = text, on_press, on_release
+        self.hotkey_id = hotkey_id
         self._tid = 0
         self._ready = threading.Event()
         self.error: str | None = None
@@ -142,7 +143,7 @@ class Hotkey:
             self.error = str(e)
             self._ready.set()
             return
-        if not user32.RegisterHotKey(None, 1, mods, vk):
+        if not user32.RegisterHotKey(None, self.hotkey_id, mods, vk):
             self.error = "outro programa já usa esse atalho"
             self._ready.set()
             return
@@ -158,7 +159,7 @@ class Hotkey:
                     while user32.GetAsyncKeyState(vk) < 0 and time.monotonic() - start < 120:
                         time.sleep(0.02)
                     self.on_release(time.monotonic() - start)
-        user32.UnregisterHotKey(None, 1)
+        user32.UnregisterHotKey(None, self.hotkey_id)
 
     def stop(self) -> None:
         if self._tid:
@@ -479,3 +480,46 @@ user32.GetForegroundWindow.restype = wintypes.HWND
 
 def foreground() -> int:
     return int(user32.GetForegroundWindow() or 0)
+
+
+# ---------------------------------------------------------------- the window as a side panel
+
+class _MONITORINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                ("dwFlags", wintypes.DWORD)]
+
+
+def dock_left(hwnd: int, width_dip: int = 448) -> None:
+    """The window as a side panel: on the left edge of its monitor, the full
+    height of the work area (top to the taskbar), `width_dip` wide at the
+    monitor's scale. Windows 11's invisible resize borders are taken off, so
+    the visible edges meet the screen's."""
+    user32.MonitorFromWindow.restype = wintypes.HANDLE
+    user32.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(_MONITORINFO)]
+    user32.GetDpiForWindow.argtypes = [wintypes.HWND]
+    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                    ctypes.c_int, wintypes.UINT]
+    user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    mi = _MONITORINFO(cbSize=ctypes.sizeof(_MONITORINFO))
+    user32.GetMonitorInfoW(user32.MonitorFromWindow(hwnd, 2), ctypes.byref(mi))
+    work = mi.rcWork
+    scale = max(1.0, (user32.GetDpiForWindow(hwnd) or 96) / 96)
+    if user32.IsIconic(hwnd) or user32.IsZoomed(hwnd):
+        user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+    width = int(width_dip * scale)
+    x, y, h = work.left, work.top, work.bottom - work.top
+    SWP_NOZORDER, SWP_NOACTIVATE = 0x0004, 0x0010
+    user32.SetWindowPos(hwnd, None, x, y, width, h, SWP_NOZORDER | SWP_NOACTIVATE)
+    # The frame Windows draws is inside the window rectangle: grow by the difference.
+    outer, frame = wintypes.RECT(), wintypes.RECT()
+    user32.GetWindowRect(hwnd, ctypes.byref(outer))
+    try:
+        ctypes.windll.dwmapi.DwmGetWindowAttribute(wintypes.HWND(hwnd), 9, ctypes.byref(frame), ctypes.sizeof(frame))
+    except OSError:
+        return
+    left, top = frame.left - outer.left, frame.top - outer.top
+    right, bottom = outer.right - frame.right, outer.bottom - frame.bottom
+    if frame.right > frame.left and max(left, top, right, bottom) < 40:
+        user32.SetWindowPos(hwnd, None, x - left, y - top, width + left + right, h + top + bottom,
+                            SWP_NOZORDER | SWP_NOACTIVATE)

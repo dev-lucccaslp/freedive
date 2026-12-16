@@ -43,7 +43,8 @@ DATA = HOME / "data"
 SETTINGS = DATA / "settings.json"
 LOGS = DATA / "logs"
 RUNS = DATA / "runs"
-MEMORY_FILE = DATA / "memory.txt"  # what the next request's model gets as memory
+MEMORY_FILE = DATA / "memory.txt"
+CHAT_MEMORY = DATA / "memory-chat.txt"  # what a question asked while a request runs gets as context  # what the next request's model gets as memory
 CLIENT = HOME / "bin" / "freedive-windows.exe"
 NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
 TITLE = core.APP_NAME  # the page's <title>, and so the Edge window's
@@ -326,6 +327,8 @@ class LocalLive:
         self.cutter = core.Utterances()
         self.worker: threading.Thread | None = None
         self.mic: winapi.Mic | None = None  # the bar listens here; the window streams its own instead
+        self.turn_off = lambda: None  # "desliga": set by FreeDive
+        self.chat = lambda text: None  # a question while a request runs: set by FreeDive
         self.reset()
 
     def reset(self, error: str = "") -> None:
@@ -397,10 +400,16 @@ class LocalLive:
             self.user_text = text
             self._note("user", text)
             self.bubble.user(text)
-            if core.is_stop_word(text):
+            command = core.voice_command(text)
+            if command == "off":
+                self._note("act", "Desligado.")
+                threading.Thread(target=self.turn_off, daemon=True, name="turn-off").start()
+            elif command == "stop":
                 if self.busy():
                     self.stop_run()
                     self._note("act", "Parei o pedido.")
+            elif self.busy() and core.is_chat(text):
+                self.chat(text)  # answered on the side; the request goes on
             elif self.busy():
                 self._note("act", "Nova instrução: troquei o pedido em andamento.")
                 try:
@@ -563,6 +572,10 @@ class FreeDive:
         self.bar_error = ""
         self.bubble.bar_actions = BarActions(self)
         self.bubble.on_stop = self.stop_run  # the companion's stop button
+        self.local_live.turn_off = self.turn_off
+        self.local_live.chat = self.chat
+        self.chat_busy = False
+        self.voice_hotkey: winapi.Hotkey | None = None
         self._face: tuple | None = None  # what the companion last showed for listening
         self._engaged: bool | None = None
         self.bubble.spot_fn = core.bar_spot
@@ -642,7 +655,7 @@ class FreeDive:
                 "live_providers": [{"id": k, "label": v[0], "key_env": v[1], "key_saved": not v[1] or v[1] in self.keys}
                                    for k, v in core.LIVE_PROVIDERS.items()],
                 "model_label": core.model_label(self.settings),
-                "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "seconds", "theme", "effort",
+                "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "voice_hotkey", "seconds", "theme", "effort",
                                                         "bubble", "action_speed")},
                 "history": self.settings.history,
                 "memory": {"on": self.settings.memory_on, "notes": list(self.settings.memory_notes),
@@ -658,6 +671,8 @@ class FreeDive:
                 "families": [{"id": f.id, "label": f.label, "cli": f.cli, "api": f.api} for f in core.FAMILIES],
                 "runs": [dataclasses.asdict(r) for r in self.runs[-20:]],
                 # Development only: the companion's last drawing error, to test it.
+                **({"dev_convo": self.convo[-2:], "dev_bar_open": self.bar_is_open, "dev_chat_busy": self.chat_busy}
+                   if os.environ.get("FREEDIVE_DEV") == "1" else {}),
                 **({"companion_error": getattr(self.bubble.companion, "last_error", "")[-800:]}
                    if os.environ.get("FREEDIVE_DEV") == "1" and self.bubble.companion is not None else {}),
             }
@@ -1102,8 +1117,17 @@ class FreeDive:
 
     def bar_submit(self, text: str) -> None:
         self.bar_error = ""
+        command = core.voice_command(text)
+        if command == "off":
+            self.turn_off()
+            return
+        if command == "stop":
+            self.stop_run()
+            return
         try:
-            if self.running():
+            if self.running() and core.is_chat(text):
+                self.chat(text)
+            elif self.running():
                 self.redirect(text, self.bar_mode, None)
             else:
                 self.start_run(text, self.bar_mode, None, from_live=True)
@@ -1112,6 +1136,83 @@ class FreeDive:
         except core.RequestError as e:
             self.bar_error = str(e)
         self.bump()
+
+    def turn_off(self) -> None:
+        """"Desliga": the request stops, the microphone stops, the bar closes."""
+        self.stop_run()
+        if self.local_live.on:
+            self.local_live.stop()
+        if self.live.running():
+            self.live.stop()
+        self.settings.bar_voice = False
+        with self.lock:
+            core.save_settings(SETTINGS, self.settings)
+        self.close_bar()
+        self.bubble.agent("Desligado. Ctrl+Espaço abre a barra; Ctrl+Shift+Espaço liga a voz.")
+
+    def chat(self, text: str) -> None:
+        """A question or a remark while a request runs ("o que você acha?"):
+        answered in words, on the side, by a second session that only looks
+        (dry run), knowing the request and its steps. The request goes on."""
+        if self.chat_busy:
+            self.bubble.agent("Ainda pensando na sua pergunta anterior…")
+            return
+        self.chat_busy = True
+        threading.Thread(target=self._chat_work, args=(text,), daemon=True, name="chat").start()
+
+    def _chat_work(self, text: str) -> None:
+        import re
+
+        try:
+            self.bubble.user(text)
+            self.bubble.agent("Pensando na sua pergunta…")
+            self.bump()
+            run = self.runs[-1] if self.runs else None
+            doing = ""
+            if run is not None and run.status == "running":
+                acts = [t for k, t in run.steps if k == "act"][-6:]
+                doing = (f"Tarefa em andamento (siga sem interromper): {run.text}\n"
+                         + (f"Passos até agora: {'; '.join(acts)}" if acts else "Ainda planejando."))
+            memory = core.memory_text(self.settings, skip=text, conversation="\n\n".join(
+                p for p in (core.conversation_text(self.convo, time.time()), doing) if p))
+            CHAT_MEMORY.parent.mkdir(parents=True, exist_ok=True)
+            CHAT_MEMORY.write_text(memory, encoding="utf-8")
+            task = (f"{text}\n\n(O usuário fala com você enquanto a tarefa acima continua. Responda em palavras, "
+                    "curto e direto, como numa conversa: opinião, sugestão ou explicação. Use say e depois done. "
+                    "Não aja na tela e não planeje cliques.)")
+            cmd = core.client_command(str(CLIENT), self.brain.port, task, "dry-run", None, 90,
+                                      memory_file=str(CHAT_MEMORY))
+            proc = subprocess.run(cmd, capture_output=True, env=core.client_env(dict(os.environ), "dry-run", "balanced"),
+                                  creationflags=NO_WINDOW, timeout=120)
+            out = proc.stdout.decode("utf-8", "replace")
+            reply = ""
+            if m := re.search(r"session (s_[0-9a-f]+)", out):
+                events, _ = core.read_new_events(RUNS / f"{m.group(1)}.jsonl", 0)
+                steps = core.steps_from_events(events)
+                # What it said is the answer; `done` is only its own summary of the turn.
+                says = [t for k, t in steps if k == "say" and t]
+                dones = [t for k, t in steps if k == "done" and t]
+                reply = " ".join(says[-2:]) if says else (dones[-1] if dones else "")
+            if not reply:
+                o = core.parse_client(out, proc.stderr.decode("utf-8", "replace"), proc.returncode)
+                reply = " ".join(o.said) or o.error or "Não consegui responder agora."
+            self.convo = (self.convo + [{"ask": text, "did": "", "reply": reply, "at": time.time()}])[-12:]
+            self.bubble.agent(reply)
+        except (OSError, subprocess.SubprocessError, core.RequestError) as e:
+            self.bubble.agent(f"Não consegui responder: {e}")
+        finally:
+            self.chat_busy = False
+            self.bump()
+
+    def voice_toggle(self, prev: int) -> None:
+        """The voice shortcut: the microphone on (opening the bar) or off."""
+        if self.local_live.listening_in_bar():
+            self.bar_mic()
+            return
+        if not self.bar_is_open:
+            self.open_bar(prev, focus=False)
+        if not self.local_live.listening_in_bar():
+            self.bar_mic()
 
     def redirect(self, text: str, mode: str, app: str | None, spoken: bool = False) -> None:
         """A new instruction while a request runs: that one stops, and this one
@@ -1142,6 +1243,13 @@ class FreeDive:
             winapi.parse_hotkey(hotkey)
         except ValueError as e:
             raise core.RequestError(f"Atalho: {e}") from None
+        voice_hotkey = str(body.get("voice_hotkey") or self.settings.voice_hotkey).lower()
+        try:
+            winapi.parse_hotkey(voice_hotkey)
+        except ValueError as e:
+            raise core.RequestError(f"Atalho da voz: {e}") from None
+        if voice_hotkey == hotkey:
+            raise core.RequestError("O atalho da voz precisa ser diferente do atalho da barra.")
         model = str(body.get("model") or "").strip()
         if len(model) > 200 or any(c.isspace() for c in model):
             raise core.RequestError("O nome do modelo não pode ter espaços.")
@@ -1164,7 +1272,7 @@ class FreeDive:
             self.keys[env] = key
             saved_fp = hashlib.sha256(key.encode()).hexdigest()[:8]
         with self.lock:
-            hotkey_changed = hotkey != self.settings.hotkey
+            hotkey_changed = hotkey != self.settings.hotkey or voice_hotkey != self.settings.voice_hotkey
             theme = body.get("theme") if body.get("theme") in core.THEMES else self.settings.theme
             effort = body.get("effort") if body.get("effort") in core.EFFORTS else self.settings.effort
             live_provider = body.get("live_provider") if body.get("live_provider") in core.LIVE_PROVIDERS \
@@ -1183,7 +1291,7 @@ class FreeDive:
                 "voice_name": str(body.get("voice_name") or "")[:200] if "voice_name" in body else self.settings.voice_name,
             }
             self.settings = dataclasses.replace(self.settings, provider=provider, model=model, language=language,
-                                                hotkey=hotkey, seconds=seconds, theme=theme, effort=effort,
+                                                hotkey=hotkey, voice_hotkey=voice_hotkey, seconds=seconds, theme=theme, effort=effort,
                                                 live_provider=live_provider, bubble=bubble, action_speed=speed,
                                                 **voice)
             core.save_settings(SETTINGS, self.settings)
@@ -1255,6 +1363,10 @@ class FreeDive:
             self.toggle_bar(winapi.foreground())
 
         self.hotkey = winapi.Hotkey(self.settings.hotkey, pressed)
+        if self.voice_hotkey:
+            self.voice_hotkey.stop()
+        self.voice_hotkey = winapi.Hotkey(self.settings.voice_hotkey,
+                                          lambda: self.voice_toggle(winapi.foreground()), hotkey_id=2)
         self.bump()
 
     def shutdown(self) -> None:
@@ -1393,6 +1505,9 @@ def make_handler(fd: FreeDive):
                     fd.answer(str(body.get("id") or ""), body.get("approved") is True)
                 elif path == "/api/live/stop":
                     fd.live.stop()
+                elif path == "/api/dev/bar" and os.environ.get("FREEDIVE_DEV") == "1":
+                    # Development only: text as if typed in the bar and Enter, to test it.
+                    fd.bar_submit(str(body.get("text") or ""))
                 elif path == "/api/voice/install":
                     fd.voice.install(str(body.get("model") or fd.settings.voice_model))
                 elif path == "/api/voice/warm":
@@ -1460,8 +1575,19 @@ def launch_window(fd: FreeDive) -> subprocess.Popen | None:
         (DATA / "dev-url.txt").write_text(url, encoding="utf-8")
     profile = DATA / "edge"
     profile.mkdir(parents=True, exist_ok=True)
+    def dock_when_open() -> None:
+        # A side panel by default: once the window is up, on the left edge,
+        # top to taskbar. The user can move or resize it after that.
+        for _ in range(100):
+            if hwnd := winapi.find_app_window(TITLE):
+                time.sleep(0.2)
+                winapi.dock_left(hwnd)
+                return
+            time.sleep(0.1)
+
+    threading.Thread(target=dock_when_open, daemon=True, name="dock").start()
     return subprocess.Popen([
-        edge, f"--app={url}", f"--user-data-dir={profile}", "--window-size=460,780",
+        edge, f"--app={url}", f"--user-data-dir={profile}", "--window-size=448,900", "--window-position=0,0",
         "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
         "--disable-features=Translate,msEdgeSidebarV2,msHubApps,msUndersideButton,msEdgeTextPrediction,msEdgeComposeInline,msEditorProofing",
         "--disable-spell-checking",
