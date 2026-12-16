@@ -263,6 +263,21 @@ WINDOWS_SAFE_COMBOS = [{"control", key} for key in ("l", "t", "f", "c", "a", "z"
     {"control", "shift", "t"},
 ]
 CHECK_VERBS = {"click", "double", "drag", "type", "press", "el_press", "el_type", "open"}
+
+# Keys that put the focus in a browser's address bar (a new tab's included).
+# A single line typed right after one of them, then Return, opens an address
+# or a search: it sends nothing, so it needs no confirmation. Anything else
+# typed with a Return still asks (the gate cannot tell what has focus).
+ADDRESS_BAR_KEYS = [{"cmd", "l"}, {"cmd", "t"}]
+WINDOWS_ADDRESS_BAR_KEYS = [{"control", "l"}, {"control", "t"}, {"control", "k"}, {"control", "e"}, {"option", "d"},
+                            {"f6"}]
+NEUTRAL_VERBS = {"wait", "say", "note", "task", "inspect"}  # lines that leave the focus where it was
+
+
+def address_line(text: str) -> bool:
+    """One line and a single Return at its end, nothing that moves focus."""
+    body = text[:-1] if text and text[-1] in LINE_BREAKS else ""
+    return bool(body.strip()) and not has_line_break(body) and leaves_field_at(body) < 0
 # Element commands are gated like the pixel commands they replace: `press #N`
 # like a click (always risk-checked, with the element's role and name in the
 # question), `type #N "..."` like type (deny rules too). `focus #N` only moves
@@ -451,10 +466,16 @@ class SafetyGate:
         self.live = live
         self.confirmations = confirmations
         self.held: set[str] = set()
+        # The last line that ran put the focus in a browser's address bar.
+        self.in_address_bar = False
         pc = self.platform != "macos"
         self.confirm_combos = CONFIRM_COMBOS + WINDOWS_CONFIRM_COMBOS if pc else CONFIRM_COMBOS
         self.send_combos = WINDOWS_SEND_COMBOS if pc else SEND_COMBOS
         self.safe_combos = WINDOWS_SAFE_COMBOS if pc else SAFE_COMBOS
+        self.address_bar_keys = WINDOWS_ADDRESS_BAR_KEYS if pc else ADDRESS_BAR_KEYS
+
+    def focuses_address_bar(self, cmd: Command) -> bool:
+        return cmd.verb == "press" and {_unside(k) for k in cmd.args["keys"]} in self.address_bar_keys
 
     def keys_down(self, cmd: Command, held: Iterable[str] = ()) -> set[str]:
         """The keys a press or key hold puts down together, with the keys
@@ -728,6 +749,18 @@ class SafetyGate:
             v = Verdict(
                 "confirm", "a key or mouse button is held (fast path withdrawn)", None, v.decision_ms, v.backend
             )
+        if (
+            v.action == "confirm"
+            and v.reason == "multiline text presses Return"
+            and self.in_address_bar
+            and cmd.verb == "type"
+            and address_line(cmd.args["text"])
+            and not self.held_keys()
+            and not self.mouse_held()
+        ):
+            # The line before put the focus in the address bar: Return opens
+            # the address or the search. It asks only when nothing says so.
+            return Verdict("allow", "typed into the browser's address bar", v.risk, v.decision_ms, v.backend)
         if v.action == "confirm" and not self.confirmations:
             return Verdict("allow", v.reason + " (confirmations off)", v.risk, v.decision_ms, v.backend)
         return v
@@ -746,6 +779,8 @@ class SafetyGate:
                 v.action, v.reason = "allow", v.reason + " (confirmed by user)"
             else:
                 v.action, v.reason = "deny", v.reason + " (not confirmed)"
+        if v.action != "deny" and cmd.verb not in NEUTRAL_VERBS:
+            self.in_address_bar = self.focuses_address_bar(cmd)
         if v.action != "deny":
             if cmd.verb == "hold":
                 self.held.add(cmd.args["key"])
