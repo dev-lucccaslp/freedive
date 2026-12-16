@@ -55,6 +55,12 @@ def test_missing_key_and_decider():
     assert core.missing_key(core.Settings(provider="ollama"), {}) is None
     assert core.decider_for({}) == "local"
     assert core.decider_for({"OPENAI_API_KEY": "k"}) == "openai:gpt-6-luna"
+    # A model on the PC, or the Demo: the safety check stays offline even with OpenAI's key saved.
+    for local in ("ollama", "demo"):
+        assert core.decider_for({"OPENAI_API_KEY": "k"}, local) == "local"
+        cmd = core.brain_command("py", core.Settings(provider=local), {"OPENAI_API_KEY": "k"}, 1, "runs")
+        assert cmd[cmd.index("--decider") + 1] == "local"
+    assert core.decider_for({"OPENAI_API_KEY": "k"}, "claude-code") == "openai:gpt-6-luna"
 
 
 def test_brain_listens_on_loopback_with_the_chosen_model():

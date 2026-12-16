@@ -793,7 +793,7 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   $('s-vstate').textContent = !vs.runtime ? 'A voz local não está instalada: rode o instalador de novo.'
    : vs.installing ? `Baixando… ${Math.round(vs.progress * 100)}%`
    : vs.error ? 'Falhou: ' + vs.error
-   : m.installed ? 'Pronto. Nada sai do seu computador.' : 'Baixa uma vez e fica no PC.';
+   : m.installed ? 'Pronto. Sua voz é transcrita no próprio PC.' : 'Baixa uma vez e fica no PC.';
  };
  const fillVoice = () => {
   const vs = S.voice;

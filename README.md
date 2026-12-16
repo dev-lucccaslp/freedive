@@ -220,11 +220,13 @@ Gemini Live or OpenAI Realtime hears you and watches the screen continuously.
 |---|---|---|
 | Screen frames (in In app: that app's windows only) | the model you picked (through the CLI, your OpenAI or Anthropic account) | once per planning turn, while a request runs |
 | The request, the conversation of the last 15 minutes, your notes | the same model | with each request |
-| Your voice | nowhere: transcribed on your PC | unless you pick OpenAI's transcription or a realtime Live model |
+| Your voice | by default nowhere: transcribed on your PC | unless you pick OpenAI's transcription or a realtime Live model |
+| The action and the screen, for the safety check | OpenAI, when its key is saved (offline otherwise, and always offline with Ollama or Demo) | before clicks and typing |
 | API keys | nowhere: Windows Credential Manager, entries `FreeDive/...` | handed only to the brain process Free Dive starts |
 
-With **Ollama** or **Demo**, nothing leaves the PC. There is no telemetry: settings, notes and
-logs stay in `%USERPROFILE%\FreeDive\data`.
+There is no telemetry: settings, notes and logs stay in `%USERPROFILE%\FreeDive\data`. A mode that
+keeps the screen, the text and the voice on the PC whatever keys are saved is not validated yet, so
+this page makes no such promise.
 
 ## Measured on a real PC
 
@@ -281,8 +283,8 @@ every Windows 11 PC has. So the microphone permission for the window is Edge's; 
 Keep your hands off until it finishes, or use In app, where you can keep working.
 
 **Can it see my passwords?** Password field values are never read. The screen is sent to the
-model you picked while a request runs; use In app to share one app only, or Ollama to send
-nothing.
+model you picked while a request runs, and to OpenAI for the safety check when its key is saved;
+use In app to share one app only. See [What leaves your computer](#what-leaves-your-computer).
 
 **Does it work with several monitors?** Yes. It sees the monitor of the active window, and when it
 brings an app forward on another monitor, the next screenshot follows it.

@@ -474,8 +474,15 @@ def save_settings(path: Path, s: Settings) -> None:
     tmp.replace(path)
 
 
-def decider_for(keys: dict[str, str]) -> str:
-    """The fast safety/decision model: OpenAI's if its key is saved, else offline."""
+LOCAL_PROVIDERS = ("ollama", "demo")  # the model runs on the PC, or is a script
+
+
+def decider_for(keys: dict[str, str], provider: str = "") -> str:
+    """The fast safety/decision model. It sees the action and the screen, so
+    with a model on the PC (Ollama) or the Demo it stays offline whatever
+    keys are saved; otherwise OpenAI's when its key is saved, else offline."""
+    if provider in LOCAL_PROVIDERS:
+        return "local"
     return "openai:gpt-6-luna" if keys.get("OPENAI_API_KEY") else "local"
 
 
@@ -499,7 +506,7 @@ def brain_command(python: str, s: Settings, keys: dict[str, str], port: int, run
         "--provider",
         s.model_spec(),
         "--decider",
-        decider_for(keys),
+        decider_for(keys, s.provider),
         "--stt-language",
         s.language,
         "--runs-dir",
