@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from freedive._proc import HIDDEN
 import argparse
 import asyncio
 import errno
@@ -305,7 +306,7 @@ def _run_quiet(argv: list[str]):
     import subprocess
 
     try:
-        return subprocess.run(argv, capture_output=True, text=True, timeout=5)
+        return subprocess.run(argv, capture_output=True, text=True, timeout=5, **HIDDEN)
     except (OSError, subprocess.SubprocessError):
         return None
 

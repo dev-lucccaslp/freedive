@@ -21,6 +21,7 @@ app/Sources/FreeDiveCore/AgentAccounts.swift.
 
 from __future__ import annotations
 
+from freedive._proc import HIDDEN
 import json
 import os
 import signal
@@ -141,6 +142,7 @@ def run_status(argv: list[str], env: dict[str, str], cwd: str, timeout: float = 
             env=env,
             cwd=cwd,
             start_new_session=True,
+            **HIDDEN,
         )
     except OSError:
         return None

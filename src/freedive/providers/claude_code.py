@@ -25,6 +25,7 @@ Whether a plan may be used this way is between the user and Anthropic's terms.
 
 from __future__ import annotations
 
+from freedive._proc import HIDDEN
 import asyncio
 import json
 import os
@@ -137,7 +138,7 @@ class ClaudeCodeProvider:
         proc = await asyncio.create_subprocess_exec(
             *argv(self.claude_bin, self.model, system_file, self.effort),
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
-            cwd=self.workdir, env=env, limit=8 << 20,
+            cwd=self.workdir, env=env, limit=8 << 20, **HIDDEN,
         )
         finished = False
         wrote = False

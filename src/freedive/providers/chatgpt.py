@@ -35,6 +35,7 @@ One app-server process is shared per event loop and binary.
 
 from __future__ import annotations
 
+from freedive._proc import HIDDEN
 import asyncio
 import atexit
 import json
@@ -366,6 +367,7 @@ def _run(argv: list[str], timeout: float = 15) -> subprocess.CompletedProcess | 
             stdin=subprocess.DEVNULL,
             env=child_env(argv[0]),
             cwd=str(Path.home()),
+            **HIDDEN,
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -534,6 +536,7 @@ class ProcessTransport(Transport):
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
                 limit=32 * 1024 * 1024,
+                **HIDDEN,
             )
         except OSError as exc:
             raise ProviderError(f"could not start the Codex CLI ({exc.strerror or exc})") from exc
