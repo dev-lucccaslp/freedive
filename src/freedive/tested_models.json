@@ -1,5 +1,5 @@
 {
-  "about": "Models that passed the Free Dive benchmark (item 395). freedive models marks them 'tested with Free Dive'. Add an id only after it passes the benchmark.",
+  "about": "Models that passed the FreeDive benchmark (item 395). freedive models marks them 'tested with FreeDive'. Add an id only after it passes the benchmark.",
   "updated": "2026-12-15",
   "models": {
     "openrouter": [],

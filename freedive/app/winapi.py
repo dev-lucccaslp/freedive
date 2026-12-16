@@ -1,4 +1,4 @@
-"""Free Dive's Windows calls, through ctypes: no extra dependency.
+"""FreeDive's Windows calls, through ctypes: no extra dependency.
 
 - Windows Credential Manager for API keys (never a file on disk).
 - A global hotkey (RegisterHotKey) on its own thread.
@@ -62,7 +62,7 @@ def cred_write(target: str, secret: str) -> None:
     c.CredentialBlobSize = len(blob)
     c.CredentialBlob = ctypes.cast(buf, ctypes.POINTER(ctypes.c_ubyte))
     c.Persist = CRED_PERSIST_LOCAL_MACHINE
-    c.UserName = "Free Dive"
+    c.UserName = "FreeDive"
     if not advapi32.CredWriteW(ctypes.byref(c), 0):
         raise OSError(ctypes.get_last_error(), "Não foi possível salvar a chave no Gerenciador de Credenciais")
 
@@ -266,7 +266,7 @@ _job = None
 
 
 def kill_with_me(proc_handle: int) -> None:
-    """Tie a child process to this one: Windows ends it when Free Dive exits."""
+    """Tie a child process to this one: Windows ends it when FreeDive exits."""
     global _job
     if _job is None:
         job = kernel32.CreateJobObjectW(None, None)
@@ -289,7 +289,7 @@ _mutex = None
 
 
 def single_instance(name: str) -> bool:
-    """True for the first Free Dive of this user session; held until exit."""
+    """True for the first FreeDive of this user session; held until exit."""
     global _mutex
     _mutex = kernel32.CreateMutexW(None, False, f"Local\\{name}")
     return ctypes.get_last_error() != ERROR_ALREADY_EXISTS

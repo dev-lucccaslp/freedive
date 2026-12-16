@@ -2,7 +2,7 @@ import AppKit
 import FreeDiveClient
 import FreeDiveCore
 
-// freedive-client: headless Free Dive client. Same stack as the app, no menu-bar UI.
+// freedive-client: headless FreeDive client. Same stack as the app, no menu-bar UI.
 //
 //   freedive-client connect [--brain URL] [--mode background|dry-run|drive|guide] [--target-app NAME] [--capture screen|app]
 //               [--confirmations on|off] [--fps 4] [--text "task"] [--overlay] [--drive-consent] [--once SECONDS]

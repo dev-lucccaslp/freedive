@@ -77,26 +77,26 @@ public struct CompanionNotice: Equatable, Sendable {
 
     // MARK: - The connection to the brain
 
-    /// Lost the connection; Free Dive is trying again by itself.
+    /// Lost the connection; FreeDive is trying again by itself.
     public static func reconnecting(reason: String, attempt: Int, of total: Int) -> CompanionNotice {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
             short: "Lost the brain. Reconnecting",
-            full: "Free Dive lost its connection to the brain" + (why.isEmpty ? "" : " (\(why))")
+            full: "FreeDive lost its connection to the brain" + (why.isEmpty ? "" : " (\(why))")
                 + ". It is reconnecting by itself (try \(attempt) of \(total)). Nothing runs until it is back.")
     }
 
     /// Back after a lost connection.
     public static let reconnected = CompanionNotice(
         short: "Back online",
-        full: "Free Dive is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
+        full: "FreeDive is connected to the brain again. A task that was running when the connection dropped was stopped; ask again to run it.")
 
     /// Every try failed: the user decides what next.
     public static func gaveUp(reason: String, tries: Int) -> CompanionNotice {
         let why = reason.trimmingCharacters(in: .whitespacesAndNewlines)
         return CompanionNotice(
             short: "Can't reach the brain",
-            full: "Free Dive could not reach the brain after \(tries) tries" + (why.isEmpty ? "" : " (\(why))")
+            full: "FreeDive could not reach the brain after \(tries) tries" + (why.isEmpty ? "" : " (\(why))")
                 + ". Check Settings > Brain, or ask again to try once more.")
     }
 }

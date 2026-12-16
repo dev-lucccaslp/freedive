@@ -29,7 +29,7 @@ public struct SessionConfig {
     public var flyToTargets = true
     /// Stop a running command when the user touches the mouse or keyboard.
     /// nil = by mode: on for drive and dry-run, off for background (the user
-    /// keeps working while Free Dive acts inside another app; Esc twice still
+    /// keeps working while FreeDive acts inside another app; Esc twice still
     /// stops everything).
     public var interruptOnUserInput: Bool? = nil
     /// Guide never acts, so the user's own clicks (following the pointer)
@@ -346,7 +346,7 @@ public final class ClientSession {
         let message: String
         if !permitted {
             message = "Check Screen Recording permission"
-        } else if cause.domain == "Free Dive", cause.code == 2 {
+        } else if cause.domain == "FreeDive", cause.code == 2 {
             message = source.options.targetApp == nil ? "Choose an app to share" : "Show the shared app's window"
         } else {
             message = "Screen capture failed. Try reconnecting."
@@ -1073,7 +1073,7 @@ public final class ClientSession {
         lastRanCmd = cmd.cmd_id
         send(EventType.commandResults, CommandResults(results: [commandResult(cmd, out)]))
         // The local note may name another app: log and show it, never send it.
-        // While the model may see Free Dive the pill can land in a frame, so
+        // While the model may see FreeDive the pill can land in a frame, so
         // it then shows the error without the name.
         if let note = out.localNote {
             events.log("cmd \(cmd.cmd_id): \(note)")

@@ -123,7 +123,7 @@ mod app {
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 class,
-                w!("Free Dive Fixture"),
+                w!("FreeDive Fixture"),
                 WS_POPUP | WS_BORDER | WS_VISIBLE,
                 120,
                 120,

@@ -1,6 +1,6 @@
 [package]
 name = "freedive-gate"
-description = "Free Dive brain safety gate in Rust: deny text and key-combination rules, verdict for verdict with the Python gate"
+description = "FreeDive brain safety gate in Rust: deny text and key-combination rules, verdict for verdict with the Python gate"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

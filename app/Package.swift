@@ -1,5 +1,5 @@
 // swift-tools-version: 6.0
-// Free Dive macOS client. Builds with Command Line Tools only (no Xcode):
+// FreeDive macOS client. Builds with Command Line Tools only (no Xcode):
 //   swift build && swift test
 import Foundation
 import PackageDescription
@@ -37,7 +37,7 @@ let testSwift: [SwiftSetting] = v5 + (hasCLTTesting
 let testLink: [LinkerSetting] = hasCLTTesting ? [.unsafeFlags(["-F", cltFrameworks, "-Xlinker", "-rpath", "-Xlinker", cltFrameworks])] : []
 
 let package = Package(
-    name: "Free Dive",
+    name: "FreeDive",
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "FreeDiveCore", targets: ["FreeDiveCore"]),

@@ -1,4 +1,4 @@
-"""Build side-by-side images: design mock (left) vs real Free Dive capture (right).
+"""Build side-by-side images: design mock (left) vs real FreeDive capture (right).
 
     PYTHON_WITH_PILLOW app/scripts/compare_ui.py MOCK_DIR SHOTS_DIR OUT_DIR
 
@@ -43,7 +43,7 @@ def main(mock_dir, shots_dir, out_dir):
         canvas.paste(right, (left.width + 40, 40))
         d = ImageDraw.Draw(canvas)
         d.text((20, 14), f"{name}: design mock", fill=(90, 96, 108))
-        d.text((left.width + 40, 14), "Free Dive build (real capture)", fill=(90, 96, 108))
+        d.text((left.width + 40, 14), "FreeDive build (real capture)", fill=(90, 96, 108))
         canvas.save(out / f"compare-{name}.png")
         print(out / f"compare-{name}.png")
 

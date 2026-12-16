@@ -1,6 +1,6 @@
 [package]
 name = "freedive-windows"
-description = "Free Dive client for Windows"
+description = "FreeDive client for Windows"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

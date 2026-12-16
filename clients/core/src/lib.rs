@@ -1,4 +1,4 @@
-//! Shared core of the Free Dive Windows and Linux clients.
+//! Shared core of the FreeDive Windows and Linux clients.
 //!
 //! Everything here is OS-neutral and runs on any machine: the wire protocol,
 //! the session, the command grammar and event planning, the safety and

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free Dive: the AI agent that dives into your screen</title>
-<meta name="description" content="Free Dive is a free, open-source AI agent for Windows: press Ctrl+Space, speak or type, and it clicks, types and scrolls on your screen for you, on your own ChatGPT or Claude plan.">
+<title>FreeDive: the AI agent that dives into your screen</title>
+<meta name="description" content="FreeDive is a free, open-source AI agent for Windows: press Ctrl+Space, speak or type, and it clicks, types and scrolls on your screen for you, on your own ChatGPT or Claude plan.">
 <link rel="canonical" href="https://freedive.run/">
 <link rel="alternate" hreflang="en" href="https://freedive.run/">
 <link rel="alternate" hreflang="es" href="https://freedive.run/es/">
@@ -15,12 +15,12 @@
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://freedive.run/">
-<meta property="og:title" content="Free Dive: the AI agent that dives into your screen">
+<meta property="og:title" content="FreeDive: the AI agent that dives into your screen">
 <meta property="og:description" content="Press Ctrl+Space, speak or type. It clicks, types and scrolls for you, on Windows.">
 <meta property="og:image" content="https://freedive.run/hero-light.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-/* Free Dive. One accent (the logo's deep blue), cool neutrals, light and dark
+/* FreeDive. One accent (the logo's deep blue), cool neutrals, light and dark
    from the system. Radius rule: interactive things are pills, panels 20px,
    small surfaces 12px. Fonts: the system's (Segoe UI Variable on Windows). */
 :root{color-scheme:light dark;
@@ -36,7 +36,14 @@
  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
 @media (prefers-color-scheme:dark){:root{--sky:linear-gradient(165deg,#12293d 0%,#0e1d2c 55%,#1b1720 100%);
  --shadow:0 1px 2px rgb(0 0 0/.3),0 18px 40px -16px rgb(0 0 0/.6)}}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;scrollbar-width:thin}
+/* scrollbars: a thin thumb, no track behind it, everywhere */
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+.term pre{scrollbar-color:#3a4a5c transparent;white-space:pre-wrap;overflow-wrap:anywhere}
+::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 45%,transparent);border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+
 html{scroll-padding-top:76px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
@@ -338,6 +345,14 @@ footer .lang ul{top:auto;bottom:calc(100% + 8px)}
 .req{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;margin-top:28px;font-size:15px;color:var(--muted)}
 .req b{color:var(--ink);margin-right:6px}
 
+/* sponsor: the one place the logo's coral comes back, on the heart */
+.gh.love{color:var(--coral)}.gh.love:hover{color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,transparent)}
+.sponsor{text-align:center;padding-top:0}
+.sponsor .big{width:44px;height:44px;color:var(--coral);fill:currentColor}
+.sponsor h2{margin-top:18px}
+.sponsor .sub{margin:14px auto 0}
+.sponsor .btn{margin-top:30px}
+
 /* footer */
 footer{border-top:1px solid var(--line);padding:44px 0 56px;font-size:14px;color:var(--muted)}
 footer .top{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px}
@@ -357,33 +372,22 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
 <defs>
-<linearGradient id="lg-sky" x1="0" y1="0" x2="1" y2="1">
+<linearGradient id="fd-blue" x1="20" y1="10" x2="105" y2="110" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#a6dbf7"/>
-      <stop offset=".55" stop-color="#4aa3dc"/>
+      <stop offset=".5" stop-color="#4aa3dc"/>
       <stop offset="1" stop-color="#2271b3"/>
     </linearGradient>
-    <linearGradient id="lg-glass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff" stop-opacity=".3"/>
-      <stop offset=".5" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="lg-pearl" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#d9eefb"/>
-    </linearGradient>
-    <filter id="lg-shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#0b3a63" flood-opacity=".35"/>
+    <filter id="fd-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#0b3a63" flood-opacity=".3"/>
     </filter>
  <symbol id="logo" viewBox="0 0 120 120">
-  <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#lg-sky)"/>
-  <rect x="4" y="4" width="112" height="112" rx="27" fill="url(#lg-glass)"/>
-  <!-- Two bubbles, rising from the dive. -->
-  <circle cx="85" cy="30" r="6" fill="none" stroke="#ffffff" stroke-width="2.4" opacity=".75"/>
-  <circle cx="98" cy="45" r="3.6" fill="none" stroke="#ffffff" stroke-width="2" opacity=".55"/>
-  <!-- The drop: sharp tip up and left, the spot it dives to. -->
-  <g transform="translate(22 22) scale(2.75)" filter="url(#lg-shadow)">
-    <path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#lg-pearl)"/>
-    <ellipse cx="18.6" cy="15.4" rx="3.6" ry="1.7" transform="rotate(-45 18.6 15.4)" fill="#4aa3dc" opacity=".28"/>
+  <g filter="url(#fd-shadow)">
+    <circle cx="91" cy="34" r="7" fill="url(#fd-blue)" stroke="#ffffff" stroke-width="3.4"/>
+    <circle cx="106" cy="52" r="4.4" fill="url(#fd-blue)" stroke="#ffffff" stroke-width="3"/>
+    <circle cx="104" cy="18" r="3.4" fill="url(#fd-blue)" stroke="#ffffff" stroke-width="2.6"/>
+    <path d="M14.47 13.54 L19.95 17.73 L25.55 21.83 L31.28 25.84 L37.13 29.76 L43.10 33.58 L49.20 37.32 L55.42 40.96 L61.76 44.51 L68.23 47.97 L74.82 51.34 L77.05 52.89 L79.11 54.65 L81.00 56.60 L82.68 58.73 L84.15 61.01 L85.40 63.42 L86.40 65.94 L87.16 68.54 L87.66 71.21 L87.89 73.91 L87.87 76.63 L87.58 79.32 L87.03 81.98 L86.22 84.57 L85.17 87.07 L83.88 89.46 L82.36 91.71 L80.64 93.80 L78.71 95.71 L76.62 97.43 L74.36 98.94 L71.97 100.22 L69.46 101.26 L66.87 102.06 L64.21 102.60 L61.51 102.87 L58.80 102.89 L56.10 102.64 L53.43 102.13 L50.83 101.37 L48.32 100.35 L45.91 99.10 L43.64 97.62 L41.52 95.92 L39.58 94.03 L37.83 91.96 L36.28 89.72 L34.97 87.35 L33.89 84.86 L33.05 82.28 L31.75 75.00 L30.32 67.80 L28.77 60.70 L27.10 53.69 L25.30 46.77 L23.38 39.94 L21.34 33.20 L19.18 26.56 L16.89 20.00 Z" fill="url(#fd-blue)" stroke="#ffffff" stroke-width="4.2" stroke-linejoin="round"/>
   </g>
+  <ellipse cx="55.1" cy="68.4" rx="10" ry="4.6" transform="rotate(-36.5 55.1 68.4)" fill="#ffffff" opacity=".4"/>
  </symbol>
  <linearGradient id="dv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a6dbf7"/><stop offset=".5" stop-color="#4aa3dc"/><stop offset="1" stop-color="#2271b3"/></linearGradient>
  <symbol id="drop" viewBox="0 0 28 28">
@@ -415,6 +419,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 <symbol id="i-github-logo" viewBox="0 0 256 256" fill="currentColor"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
 <symbol id="i-hand-palm" viewBox="0 0 256 256" fill="currentColor"><path d="M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z"/></symbol>
 <symbol id="i-hand-pointing" viewBox="0 0 256 256" fill="currentColor"><path d="M196,88a27.86,27.86,0,0,0-13.35,3.39A28,28,0,0,0,144,74.7V44a28,28,0,0,0-56,0v80l-3.82-6.13A28,28,0,0,0,35.73,146l4.67,8.23C74.81,214.89,89.05,240,136,240a88.1,88.1,0,0,0,88-88V116A28,28,0,0,0,196,88Zm12,64a72.08,72.08,0,0,1-72,72c-37.63,0-47.84-18-81.68-77.68l-4.69-8.27,0-.05A12,12,0,0,1,54,121.61a11.88,11.88,0,0,1,6-1.6,12,12,0,0,1,10.41,6,1.76,1.76,0,0,0,.14.23l18.67,30A8,8,0,0,0,104,152V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V100a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0Z"/></symbol>
+<symbol id="i-heart" viewBox="0 0 256 256" fill="currentColor"><path d="M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z"/></symbol>
 <symbol id="i-hourglass-medium" viewBox="0 0 256 256" fill="currentColor"><path d="M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.6A16.05,16.05,0,0,0,200,75.64ZM72,40H184V75.64L178.23,80H77.33L72,76Zm56,78L98.67,96h58.4Zm56,98H72V180l48-36v24a8,8,0,0,0,16,0V144.08l48,36.28Z"/></symbol>
 <symbol id="i-keyboard" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/></symbol>
 <symbol id="i-lock-key" viewBox="0 0 256 256" fill="currentColor"><path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
@@ -433,9 +438,10 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 
 <nav id="nav">
  <div class="wrap">
-  <a class="brand" href="#topo" aria-label="Free Dive, home"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>Free Dive</a>
+  <a class="brand" href="#topo" aria-label="FreeDive, home"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>FreeDive</a>
   <div class="links"><a href="#recursos">How it works</a><a href="#companheiro">The drop</a><a href="#modos">Modes</a><a href="#privacidade">Privacy</a></div>
   <details class="lang"><summary aria-label="Language: English"><img src="/flags/us.svg" alt="" width="20" height="15">EN<svg aria-hidden="true"><use href="#i-caret-down"/></svg></summary><ul><li><a href="/" hreflang="en" lang="en" aria-current="page"><img src="/flags/us.svg" alt="" width="20" height="15">English</a></li><li><a href="/es/" hreflang="es" lang="es"><img src="/flags/es.svg" alt="" width="20" height="15">Español</a></li><li><a href="/pt/" hreflang="pt-BR" lang="pt-BR"><img src="/flags/br.svg" alt="" width="20" height="15">Português</a></li></ul></details>
+  <a class="gh love" href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer" aria-label="Sponsor" title="Sponsor"><svg aria-hidden="true"><use href="#i-heart"/></svg></a>
   <a class="gh" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer" aria-label="GitHub"><svg aria-hidden="true"><use href="#i-github-logo"/></svg></a>
   <a class="btn sm" href="#instalar">Install</a>
  </div>
@@ -445,19 +451,19 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
  <div class="wrap">
   <div>
    <h1 class="up">Say it. It dives in.</h1>
-   <p class="lede up" style="--i:1">Press Ctrl+Space, speak or type. Free Dive clicks, types and scrolls on Windows for you, for free.</p>
+   <p class="lede up" style="--i:1">Press Ctrl+Space, speak or type. FreeDive clicks, types and scrolls on Windows for you, for free.</p>
    <div class="cta up" style="--i:2">
     <a class="btn" href="#instalar"><svg class="i" aria-hidden="true"><use href="#i-windows-logo"/></svg>Install</a>
     <a class="btn ghost" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-github-logo"/></svg>View on GitHub</a>
    </div>
   </div>
   <figure class="stagebox up" style="--i:3;margin:0">
-   <div class="stage" id="demo" role="img" aria-label="Demo: the Free Dive bar takes a request, the drop dives to the search box, types and shows the result."
+   <div class="stage" id="demo" role="img" aria-label="Demo: the FreeDive bar takes a request, the drop dives to the search box, types and shows the result."
     data-req="what&#x27;s the euro worth in reais today?" data-query="euro to real" data-think="Thinking" data-click="Clicking the search box"
     data-type="Typing" data-read="Reading the result" data-done="Done" data-reply="The euro is at R$ 6.16 today.">
     <div class="scene" aria-hidden="true">
      <div class="bar"><svg class="dropmark" viewBox="0 0 28 28"><use href="#drop"/></svg>
-      <span class="field"><span class="typed"></span><span class="caret"></span><span class="ph">Say or type what Free Dive should do…</span></span>
+      <span class="field"><span class="typed"></span><span class="caret"></span><span class="ph">Say or type what FreeDive should do…</span></span>
       <span class="chip">Whole screen<svg><use href="#i-caret-down"/></svg></span>
       <span class="round stop"><svg><use href="#i-stop"/></svg></span>
       <span class="round"><svg><use href="#i-microphone"/></svg></span>
@@ -616,7 +622,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
   <h2 class="rv">Questions.</h2>
   <div class="rv">
    <details><summary>Is it really free?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Yes. The code is open, under the MIT license, and it runs on the ChatGPT or Claude plan you already have, or on a model on your own PC.</p></details>
-   <details><summary>Do I need an API key?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. If the Codex CLI (ChatGPT) or Claude Code is signed in on your PC, Free Dive uses your plan. Without either, Demo runs offline, and Ollama runs a model on the PC.</p></details>
+   <details><summary>Do I need an API key?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. If the Codex CLI (ChatGPT) or Claude Code is signed in on your PC, FreeDive uses your plan. Without either, Demo runs offline, and Ollama runs a model on the PC.</p></details>
    <details><summary>Will it take over my mouse?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Only in Whole screen, which asks you to accept its terms once. Even there, the drop dives to each spot and your pointer comes back after every click. Dry run touches nothing, and In app acts through the app's own controls while your pointer stays put.</p></details>
    <details><summary>It stopped as soon as I touched the mouse.<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>That is Whole screen handing control back: your input wins. Keep your hands off until it finishes, or use In app, where you can keep working.</p></details>
    <details><summary>Can it see my passwords?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Password field values are never read. The screen goes to the model you picked while a request runs, and to OpenAI for the safety check when its key is saved. Use In app to share one app only.</p></details>
@@ -636,7 +642,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 <span class="p">› </span>winget install Rustlang.Rustup astral-sh.uv
 <span class="p">› </span>winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 
-<span class="c"># Free Dive</span>
+<span class="c"># FreeDive</span>
 <span class="p">› </span>git clone https://github.com/dev-lucccaslp/freedive
 <span class="p">› </span>cd freedive
 <span class="p">› </span>powershell -ExecutionPolicy Bypass -File freedive\install.ps1</pre>
@@ -646,15 +652,25 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
  </div>
 </section>
 
+<section class="sponsor" id="apoiar">
+ <div class="wrap">
+  <svg class="big" aria-hidden="true"><use href="#i-heart"/></svg>
+  <h2 class="rv">Free, and it stays that way.</h2>
+  <p class="sub rv" style="--i:1">If FreeDive saves you time, sponsor the project on GitHub. Every sponsor pays for hours of work on it.</p>
+  <a class="btn rv" style="--i:2" href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Sponsor on GitHub</a>
+ </div>
+</section>
+
 <footer>
  <div class="wrap">
   <div class="top">
-   <a class="brand" href="#topo" aria-label="Free Dive, home"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>Free Dive</a>
+   <a class="brand" href="#topo" aria-label="FreeDive, home"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>FreeDive</a>
    <a href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer">GitHub</a>
+   <a href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer">Sponsor</a>
    <details class="lang"><summary aria-label="Language: English"><img src="/flags/us.svg" alt="" width="20" height="15">EN<svg aria-hidden="true"><use href="#i-caret-down"/></svg></summary><ul><li><a href="/" hreflang="en" lang="en" aria-current="page"><img src="/flags/us.svg" alt="" width="20" height="15">English</a></li><li><a href="/es/" hreflang="es" lang="es"><img src="/flags/es.svg" alt="" width="20" height="15">Español</a></li><li><a href="/pt/" hreflang="pt-BR" lang="pt-BR"><img src="/flags/br.svg" alt="" width="20" height="15">Português</a></li></ul></details>
   </div>
   <p class="fine">Open source, MIT license. Icons: Phosphor (MIT).</p>
-  <p class="fine">OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail and Excel are trademarks of their owners. Free Dive is not affiliated with them.</p>
+  <p class="fine">OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail and Excel are trademarks of their owners. FreeDive is not affiliated with them.</p>
  </div>
 </footer>
 

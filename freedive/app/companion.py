@@ -1,5 +1,5 @@
-"""Free Dive's companion: a diver's drop next to the pointer that shows
-what Free Dive is doing, in the language of a dive:
+"""FreeDive's companion: a diver's drop next to the pointer that shows
+what FreeDive is doing, in the language of a dive:
 
     idle       floats, as on the surface, following your pointer
     listening  bubbles rise with your voice
@@ -9,7 +9,7 @@ what Free Dive is doing, in the language of a dive:
     error      it drips once; the tag says why in plain words
     done       it comes up with a little jump, a check and a green splash
 
-A tag fastened to its round end (as on Free Dive's logo) holds a dot, the
+A tag fastened to its round end (as on FreeDive's logo) holds a dot, the
 word and a stop button; a speech bubble hangs under the tag. Drawn with
 Pillow into a per-pixel-alpha layered window (soft edges, glow, shadow),
 left out of every screen capture, never focused; only the stop button takes
@@ -26,7 +26,7 @@ import math
 import time
 from ctypes import wintypes
 
-# ---------------------------------------------------------------- Free Dive's tokens (Theme.swift)
+# ---------------------------------------------------------------- FreeDive's tokens (Theme.swift)
 
 PALETTE = {  # name: (light, dark)
     "dive": (0x4AA3DC, 0x5BB0E6),  # the logo's sky blue: the drop
@@ -102,7 +102,7 @@ def ease_in_out_cubic(u: float) -> float:
 
 
 def flight_seconds(distance_pt: float, factor: float = 1.0) -> float:
-    """Free Dive's flight time for a distance in points (the Windows client
+    """FreeDive's flight time for a distance in points (the Windows client
     waits the same before it clicks)."""
     return min(max(distance_pt / 900, 0.55), 1.2) / factor
 
@@ -178,7 +178,7 @@ def spring(tip, velocity, target, dt: float, k: float = 120.0, ratio: float = 0.
 
 
 def drop_outline(steps: int = 40, side_steps: int = 10, pinch: float = 1.1) -> list[tuple[float, float]]:
-    """Free Dive's drop in its 28-point box, a diver's drop: a sharp tip at
+    """FreeDive's drop in its 28-point box, a diver's drop: a sharp tip at
     (2, 2) (the spot it points at), sides that curve in a little as they
     run to the round end (r 8, centre 17.5, 17.5), and the round end the
     long way round. Closed back at the tip."""
@@ -749,7 +749,7 @@ class Companion:
         return w.left, w.top, w.right, w.bottom
 
     def _tag_layout(self, s: float, center) -> dict | None:
-        """A tag fastened to the drop's round end, as on Free Dive's logo:
+        """A tag fastened to the drop's round end, as on FreeDive's logo:
         a dot, the word, a stop button. Flipped left near the screen's edge."""
         f = self._font(11.5 * s * SS)
         if self.confirm:

@@ -1,4 +1,4 @@
-//! Free Dive's safety gate in Rust (Rust brain phase 1).
+//! FreeDive's safety gate in Rust (Rust brain phase 1).
 //!
 //! This crate holds the parts of `freedive/safety/gate.py` that are pure
 //! rules: the hard deny rules on typed text, the always-confirm key

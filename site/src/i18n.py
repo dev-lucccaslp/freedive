@@ -7,14 +7,14 @@ if a key is missing. Dashes: the hyphen only.
 
 T = {
     # ---- head
-    "title": ("Free Dive: o agente de IA que mergulha na sua tela",
-              "Free Dive: the AI agent that dives into your screen",
-              "Free Dive: el agente de IA que se sumerge en tu pantalla"),
-    "desc": ("Free Dive é um agente de IA gratuito e de código aberto para Windows: aperte Ctrl+Espaço, fale ou escreva, "
+    "title": ("FreeDive: o agente de IA que mergulha na sua tela",
+              "FreeDive: the AI agent that dives into your screen",
+              "FreeDive: el agente de IA que se sumerge en tu pantalla"),
+    "desc": ("FreeDive é um agente de IA gratuito e de código aberto para Windows: aperte Ctrl+Espaço, fale ou escreva, "
              "e ele clica, digita e rola na tela por você, com a sua assinatura do ChatGPT ou do Claude.",
-             "Free Dive is a free, open-source AI agent for Windows: press Ctrl+Space, speak or type, and it clicks, types "
+             "FreeDive is a free, open-source AI agent for Windows: press Ctrl+Space, speak or type, and it clicks, types "
              "and scrolls on your screen for you, on your own ChatGPT or Claude plan.",
-             "Free Dive es un agente de IA gratuito y de código abierto para Windows: pulsa Ctrl+Espacio, habla o escribe, "
+             "FreeDive es un agente de IA gratuito y de código abierto para Windows: pulsa Ctrl+Espacio, habla o escribe, "
              "y hace clic, escribe y desplaza la pantalla por ti, con tu suscripción de ChatGPT o Claude."),
     "og_desc": ("Aperte Ctrl+Espaço, fale ou escreva. Ele clica, digita e rola por você, no Windows.",
                 "Press Ctrl+Space, speak or type. It clicks, types and scrolls for you, on Windows.",
@@ -26,18 +26,18 @@ T = {
     "nav_privacy": ("Privacidade", "Privacy", "Privacidad"),
     "install": ("Instalar", "Install", "Instalar"),
     "github": ("Ver no GitHub", "View on GitHub", "Ver en GitHub"),
-    "home": ("Free Dive, início", "Free Dive, home", "Free Dive, inicio"),
+    "home": ("FreeDive, início", "FreeDive, home", "FreeDive, inicio"),
     # ---- hero
     "h1": ("Fale. Ele mergulha.", "Say it. It dives in.", "Dilo. Se sumerge."),
-    "lede": ("Aperte Ctrl+Espaço, fale ou escreva. O Free Dive clica, digita e rola no Windows por você, de graça.",
-             "Press Ctrl+Space, speak or type. Free Dive clicks, types and scrolls on Windows for you, for free.",
-             "Pulsa Ctrl+Espacio, habla o escribe. Free Dive hace clic, escribe y desplaza en Windows por ti, gratis."),
-    "demo_alt": ("Demonstração: a barra do Free Dive recebe um pedido, a gota mergulha até a busca, digita e mostra o resultado.",
-                 "Demo: the Free Dive bar takes a request, the drop dives to the search box, types and shows the result.",
-                 "Demostración: la barra de Free Dive recibe un pedido, la gota bucea hasta la búsqueda, escribe y muestra el resultado."),
+    "lede": ("Aperte Ctrl+Espaço, fale ou escreva. O FreeDive clica, digita e rola no Windows por você, de graça.",
+             "Press Ctrl+Space, speak or type. FreeDive clicks, types and scrolls on Windows for you, for free.",
+             "Pulsa Ctrl+Espacio, habla o escribe. FreeDive hace clic, escribe y desplaza en Windows por ti, gratis."),
+    "demo_alt": ("Demonstração: a barra do FreeDive recebe um pedido, a gota mergulha até a busca, digita e mostra o resultado.",
+                 "Demo: the FreeDive bar takes a request, the drop dives to the search box, types and shows the result.",
+                 "Demostración: la barra de FreeDive recibe un pedido, la gota bucea hasta la búsqueda, escribe y muestra el resultado."),
     "demo_note": ("Exemplo com dados ilustrativos.", "Example with sample data.", "Ejemplo con datos ilustrativos."),
-    "demo_ph": ("Fale ou escreva o que o Free Dive deve fazer…", "Say or type what Free Dive should do…",
-                "Di o escribe lo que Free Dive debe hacer…"),
+    "demo_ph": ("Fale ou escreva o que o FreeDive deve fazer…", "Say or type what FreeDive should do…",
+                "Di o escribe lo que FreeDive debe hacer…"),
     "mode_full": ("Tela toda", "Whole screen", "Pantalla completa"),
     "demo_req": ("quanto está o euro hoje?", "what's the euro worth in reais today?", "¿a cuánto está el euro hoy?"),
     "demo_query": ("cotação do euro", "euro to real", "euro a real"),
@@ -227,9 +227,9 @@ T = {
            "Yes. The code is open, under the MIT license, and it runs on the ChatGPT or Claude plan you already have, or on a model on your own PC.",
            "Sí. El código es abierto, con licencia MIT, y usa la suscripción de ChatGPT o Claude que ya tienes, o un modelo en tu propio PC."),
     "q2": ("Preciso de chave de API?", "Do I need an API key?", "¿Necesito una clave de API?"),
-    "a2": ("Não. Se o Codex CLI (ChatGPT) ou o Claude Code estiver conectado no seu PC, o Free Dive usa a sua assinatura. Sem eles, a Demonstração roda offline, e o Ollama roda um modelo no PC.",
-           "No. If the Codex CLI (ChatGPT) or Claude Code is signed in on your PC, Free Dive uses your plan. Without either, Demo runs offline, and Ollama runs a model on the PC.",
-           "No. Si el Codex CLI (ChatGPT) o Claude Code tiene la sesión iniciada en tu PC, Free Dive usa tu suscripción. Sin ellos, Demo funciona sin conexión, y Ollama ejecuta un modelo en el PC."),
+    "a2": ("Não. Se o Codex CLI (ChatGPT) ou o Claude Code estiver conectado no seu PC, o FreeDive usa a sua assinatura. Sem eles, a Demonstração roda offline, e o Ollama roda um modelo no PC.",
+           "No. If the Codex CLI (ChatGPT) or Claude Code is signed in on your PC, FreeDive uses your plan. Without either, Demo runs offline, and Ollama runs a model on the PC.",
+           "No. Si el Codex CLI (ChatGPT) o Claude Code tiene la sesión iniciada en tu PC, FreeDive usa tu suscripción. Sin ellos, Demo funciona sin conexión, y Ollama ejecuta un modelo en el PC."),
     "q3": ("Ele vai tomar o meu mouse?", "Will it take over my mouse?", "¿Se va a adueñar de mi ratón?"),
     "a3": ("Só no modo Tela toda, que pede o seu aceite uma vez. Mesmo lá, a gota mergulha até cada ponto e o seu ponteiro volta depois de cada clique. A Simulação não toca em nada, e o No app age pelos controles do próprio app enquanto o seu ponteiro fica parado.",
            "Only in Whole screen, which asks you to accept its terms once. Even there, the drop dives to each spot and your pointer comes back after every click. Dry run touches nothing, and In app acts through the app's own controls while your pointer stays put.",
@@ -264,10 +264,17 @@ T = {
     "req_bt_t": ("Build Tools com C++", "Build Tools with C++", "Build Tools con C++"),
     "req_bt": ("o linker da Microsoft", "Microsoft's linker", "el linker de Microsoft"),
     "req_uv": ("o Python do cérebro", "the brain's Python", "el Python del cerebro"),
+    # ---- sponsor
+    "sponsor": ("Apoiar", "Sponsor", "Apoyar"),
+    "sponsor_h": ("Gratuito, e continua assim.", "Free, and it stays that way.", "Gratis, y seguirá siéndolo."),
+    "sponsor_p": ("Se o FreeDive te poupa tempo, apoie o projeto no GitHub. Cada apoio paga horas de trabalho nele.",
+                  "If FreeDive saves you time, sponsor the project on GitHub. Every sponsor pays for hours of work on it.",
+                  "Si FreeDive te ahorra tiempo, apoya el proyecto en GitHub. Cada apoyo paga horas de trabajo en él."),
+    "sponsor_btn": ("Apoiar no GitHub", "Sponsor on GitHub", "Apoyar en GitHub"),
     # ---- footer
     "foot_lic": ("Código aberto, licença MIT", "Open source, MIT license", "Código abierto, licencia MIT"),
     "foot_icons": ("Ícones: Phosphor (MIT)", "Icons: Phosphor (MIT)", "Iconos: Phosphor (MIT)"),
-    "tm": ("OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail e Excel são marcas dos seus donos. O Free Dive não é afiliado a eles.",
-           "OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail and Excel are trademarks of their owners. Free Dive is not affiliated with them.",
-           "OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail y Excel son marcas de sus dueños. Free Dive no está afiliado a ellos."),
+    "tm": ("OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail e Excel são marcas dos seus donos. O FreeDive não é afiliado a eles.",
+           "OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail and Excel are trademarks of their owners. FreeDive is not affiliated with them.",
+           "OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail y Excel son marcas de sus dueños. FreeDive no está afiliado a ellos."),
 }

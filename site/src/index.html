@@ -17,7 +17,7 @@
 <meta property="og:image" content="https://freedive.run/hero-light.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
-/* Free Dive. One accent (the logo's deep blue), cool neutrals, light and dark
+/* FreeDive. One accent (the logo's deep blue), cool neutrals, light and dark
    from the system. Radius rule: interactive things are pills, panels 20px,
    small surfaces 12px. Fonts: the system's (Segoe UI Variable on Windows). */
 :root{color-scheme:light dark;
@@ -33,7 +33,14 @@
  --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
 @media (prefers-color-scheme:dark){:root{--sky:linear-gradient(165deg,#12293d 0%,#0e1d2c 55%,#1b1720 100%);
  --shadow:0 1px 2px rgb(0 0 0/.3),0 18px 40px -16px rgb(0 0 0/.6)}}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;scrollbar-width:thin}
+/* scrollbars: a thin thumb, no track behind it, everywhere */
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
+.term pre{scrollbar-color:#3a4a5c transparent;white-space:pre-wrap;overflow-wrap:anywhere}
+::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 45%,transparent);border-radius:999px;border:3px solid transparent;background-clip:padding-box}
+
 html{scroll-padding-top:76px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
@@ -335,6 +342,14 @@ footer .lang ul{top:auto;bottom:calc(100% + 8px)}
 .req{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;margin-top:28px;font-size:15px;color:var(--muted)}
 .req b{color:var(--ink);margin-right:6px}
 
+/* sponsor: the one place the logo's coral comes back, on the heart */
+.gh.love{color:var(--coral)}.gh.love:hover{color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,transparent)}
+.sponsor{text-align:center;padding-top:0}
+.sponsor .big{width:44px;height:44px;color:var(--coral);fill:currentColor}
+.sponsor h2{margin-top:18px}
+.sponsor .sub{margin:14px auto 0}
+.sponsor .btn{margin-top:30px}
+
 /* footer */
 footer{border-top:1px solid var(--line);padding:44px 0 56px;font-size:14px;color:var(--muted)}
 footer .top{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px}
@@ -363,9 +378,10 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 
 <nav id="nav">
  <div class="wrap">
-  <a class="brand" href="#topo" aria-label="{{a.home}}"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>Free Dive</a>
+  <a class="brand" href="#topo" aria-label="{{a.home}}"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>FreeDive</a>
   <div class="links"><a href="#recursos">{{t.nav_how}}</a><a href="#companheiro">{{t.nav_drop}}</a><a href="#modos">{{t.nav_modes}}</a><a href="#privacidade">{{t.nav_privacy}}</a></div>
   {{LANGSWITCH}}
+  <a class="gh love" href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer" aria-label="{{a.sponsor}}" title="{{a.sponsor}}"><svg aria-hidden="true"><use href="#i-heart"/></svg></a>
   <a class="gh" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer" aria-label="GitHub"><svg aria-hidden="true"><use href="#i-github-logo"/></svg></a>
   <a class="btn sm" href="#instalar">{{t.install}}</a>
  </div>
@@ -566,7 +582,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 <span class="p">› </span>winget install Rustlang.Rustup astral-sh.uv
 <span class="p">› </span>winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 
-<span class="c"># Free Dive</span>
+<span class="c"># FreeDive</span>
 <span class="p">› </span>git clone https://github.com/dev-lucccaslp/freedive
 <span class="p">› </span>cd freedive
 <span class="p">› </span>powershell -ExecutionPolicy Bypass -File freedive\install.ps1</pre>
@@ -576,11 +592,21 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
  </div>
 </section>
 
+<section class="sponsor" id="apoiar">
+ <div class="wrap">
+  <svg class="big" aria-hidden="true"><use href="#i-heart"/></svg>
+  <h2 class="rv">{{t.sponsor_h}}</h2>
+  <p class="sub rv" style="--i:1">{{t.sponsor_p}}</p>
+  <a class="btn rv" style="--i:2" href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>{{t.sponsor_btn}}</a>
+ </div>
+</section>
+
 <footer>
  <div class="wrap">
   <div class="top">
-   <a class="brand" href="#topo" aria-label="{{a.home}}"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>Free Dive</a>
+   <a class="brand" href="#topo" aria-label="{{a.home}}"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>FreeDive</a>
    <a href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer">GitHub</a>
+   <a href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer">{{t.sponsor}}</a>
    {{LANGSWITCH}}
   </div>
   <p class="fine">{{t.foot_lic}}. {{t.foot_icons}}.</p>

@@ -1,8 +1,8 @@
 """A stand-in for the Codex CLI, for tests only. No model, no network.
 
-Speaks the parts of the CLI Free Dive uses: `features list`, `login status`,
+Speaks the parts of the CLI FreeDive uses: `features list`, `login status`,
 `mcp list --json`, and `app-server` (JSON-RPC over stdio, one JSON object per
-line). It refuses to run unless Free Dive's lockdown is on the wire: shell
+line). It refuses to run unless FreeDive's lockdown is on the wire: shell
 disabled on the command line, MCP servers disabled, and every thread
 read-only, never-approve, ephemeral, with exactly one dynamic tool.
 
@@ -268,7 +268,7 @@ def serve():
                         },
                     }
                 )
-                while True:  # wait for Free Dive's answer to the tool call
+                while True:  # wait for FreeDive's answer to the tool call
                     reply = read()
                     if reply.get("id") == next_req and "method" not in reply:
                         break

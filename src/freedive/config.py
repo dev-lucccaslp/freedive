@@ -239,7 +239,7 @@ class Config:
     # ChatGPT plan (provider "chatgpt:"): runs the user's own Codex CLI. Off
     # unless that provider is picked. "" = find a trusted `codex` in the usual
     # install folders, then absolute PATH folders; else an absolute path. Never
-    # installed or downloaded by Free Dive, and never set by ./freedive.toml.
+    # installed or downloaded by FreeDive, and never set by ./freedive.toml.
     codex_bin: str = ""
     codex_effort: str = "low"  # reasoning effort per planner turn; "" = the model's default
 

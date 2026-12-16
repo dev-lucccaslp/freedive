@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build the Free Dive MSI for Windows x64: the client and the bundled brain.
+  Build the FreeDive MSI for Windows x64: the client and the bundled brain.
 
 .DESCRIPTION
   1. cargo build --locked --release of freedive-windows.

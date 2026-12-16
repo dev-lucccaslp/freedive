@@ -239,13 +239,13 @@ public final class OverlayController {
         drawing.hide()
     }
 
-    /// Let the model see Free Dive: include the overlay in screen capture.
+    /// Let the model see FreeDive: include the overlay in screen capture.
     public func setVisibleToCapture(_ on: Bool) {
         visibleToCapture = on
         panels.forEach { $0.sharingType = on ? .readOnly : .none }
     }
 
-    /// True when the user lets the model see Free Dive: then anything on the
+    /// True when the user lets the model see FreeDive: then anything on the
     /// pill can reach the model through a frame.
     public private(set) var visibleToCapture = false
 

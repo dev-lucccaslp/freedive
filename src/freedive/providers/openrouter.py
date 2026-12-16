@@ -16,7 +16,7 @@ class OpenRouterProvider(OpenAICompatibleProvider):
         if not self._key:
             raise ProviderError("no OpenRouter API key (set OPENROUTER_API_KEY)")
         h = super().headers()
-        h["x-title"] = "Free Dive"
+        h["x-title"] = "FreeDive"
         return h
 
     def payload(self, messages: list[Message], images: Sequence[Frame], max_tokens: int) -> dict:

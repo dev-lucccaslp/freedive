@@ -13,7 +13,7 @@
 //!
 //! Drive (the agent moves the real pointer and types on the whole screen)
 //! runs only with `--drive-consent`: the app that starts the client passes it
-//! after the user agreed in its own window (Free Dive asks once per launch).
+//! after the user agreed in its own window (FreeDive asks once per launch).
 
 use std::time::{Duration, Instant};
 

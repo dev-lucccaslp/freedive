@@ -70,7 +70,7 @@ ditto "$ROOT/app/build/FreeDive.app" "$STAGE/FreeDive.app"
 APP="$STAGE/FreeDive.app"
 # Debug symbols carry this machine's build paths (object files, home folder):
 # strip them before signing. check_dmg.sh greps the result for the build root.
-strip -S "$APP/Contents/MacOS/Free Dive"
+strip -S "$APP/Contents/MacOS/FreeDive"
 
 # ---------------------------------------------------------------- brain
 step "Bundled brain (pinned runtime and dependencies)"
@@ -110,7 +110,7 @@ rm -rf "$ROOTDIR" "$DMG"
 mkdir -p "$ROOTDIR"
 ditto "$APP" "$ROOTDIR/FreeDive.app"
 ln -s /Applications "$ROOTDIR/Applications"
-hdiutil create -quiet -volname Free Dive -srcfolder "$ROOTDIR" -fs APFS -format ULMO -ov "$DMG"
+hdiutil create -quiet -volname FreeDive -srcfolder "$ROOTDIR" -fs APFS -format ULMO -ov "$DMG"
 rm -rf "$ROOTDIR"
 if [ -n "$IDENTITY" ]; then
   codesign --force --timestamp --sign "$IDENTITY" "$DMG"

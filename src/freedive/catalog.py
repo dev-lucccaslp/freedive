@@ -1,5 +1,5 @@
 """Live model catalogs (OpenRouter, Vercel AI Gateway) filtered to models that
-can drive Free Dive: they take images and call tools.
+can drive FreeDive: they take images and call tools.
 
 The catalog request is a plain GET of the public model list: no key, no
 cookie, no prompt, no screen. It goes to the same host as the provider
@@ -10,8 +10,8 @@ the profile folder (`data_dir/catalog/<vendor>.json`) with its fetch date for
 date is shown.
 
 `tested_models.json` (committed next to this file) lists the models that
-passed the Free Dive benchmark (item 395); they are marked "tested with
-Free Dive".
+passed the FreeDive benchmark (item 395); they are marked "tested with
+FreeDive".
 """
 
 from __future__ import annotations

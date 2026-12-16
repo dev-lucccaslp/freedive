@@ -33,7 +33,7 @@ public final class BrainProcess {
 
     public static var defaultLogURL: URL {
         let dir = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Logs/Free Dive")
+            .appendingPathComponent("Logs/FreeDive")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("brain.log")
     }

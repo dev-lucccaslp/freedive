@@ -155,7 +155,7 @@ final class AppState: ObservableObject {
     @Published var model: String { didSet { defaults.set(model, forKey: "model") } }
     @Published var driveConsent: Bool { didSet { defaults.set(driveConsent, forKey: "driveConsent"); if !driveConsent && mode == .drive { mode = .background } } }
     /// Ask before sending, deleting, paying or entering credentials (default
-    /// on). Off: Free Dive never asks. Sent to the brain in session.create.
+    /// on). Off: FreeDive never asks. Sent to the brain in session.create.
     @Published var confirmRisky: Bool { didSet { defaults.set(confirmRisky, forKey: "confirmRisky"); captureChanged(oldValue != confirmRisky) } }
     @Published var countdown: Int {
         didSet {
@@ -171,7 +171,7 @@ final class AppState: ObservableObject {
     @Published var showBuddy: Bool { didSet { defaults.set(showBuddy, forKey: "showBuddy"); overlay.model.visible = showBuddy } }
     @Published var followCursor: Bool { didSet { defaults.set(followCursor, forKey: "followCursor"); overlay.model.followPointer = followCursor } }
     @Published var speed: Double { didSet { defaults.set(speed, forKey: "speed") } }
-    @Published var letModelSeeFree Dive: Bool { didSet { defaults.set(letModelSeeFree Dive, forKey: "seeFree Dive") } }
+    @Published var letModelSeeFreeDive: Bool { didSet { defaults.set(letModelSeeFreeDive, forKey: "seeFreeDive") } }
     /// Drawings (Settings > General): the model may draw on screen, sees its
     /// own drawings in the frames (on by default, so it can check them), and
     /// the companion glides at this speed.
@@ -193,7 +193,7 @@ final class AppState: ObservableObject {
     /// mode, only `privateApp`'s windows.
     @Published var captureMode: CaptureMode { didSet { defaults.set(captureMode.rawValue, forKey: "captureMode"); captureChanged(oldValue != captureMode) } }
     @Published var privateApp: String { didSet { defaults.set(privateApp, forKey: "privateApp"); captureChanged(oldValue != privateApp && captureMode == .app) } }
-    /// The companies the user accepted in the disclosure (what Free Dive
+    /// The companies the user accepted in the disclosure (what FreeDive
     /// sends, and to whom). Stored as a set, so turning Live on or switching
     /// the model to a company not in it asks again before any frame or audio
     /// goes there.
@@ -216,7 +216,7 @@ final class AppState: ObservableObject {
     @Published var autoStartBrain: Bool { didSet { defaults.set(autoStartBrain, forKey: "autoStartBrain") } }
     /// Settings > Startup: check GitHub for a signed newer release once a day.
     /// Off by default: until it is on, or the user clicks "Check for Updates...",
-    /// Free Dive makes no update request. It only tells; it never downloads by itself.
+    /// FreeDive makes no update request. It only tells; it never downloads by itself.
     @Published var updateDaily: Bool { didSet { defaults.set(updateDaily, forKey: "updateDailyCheck") } }
     /// Set by the update controller: one line in the popover when the daily check found a release.
     @Published var updateNote: String?
@@ -294,7 +294,7 @@ final class AppState: ObservableObject {
     var workingOpenShortcut: Shortcut? { openShortcutNote == nil ? companion.open : nil }
     /// Set on the launch where a saved ⌃Space was changed to ⌃⇧Space.
     @Published var talkMovedNote: String?
-    /// The latest answer Free Dive gave in words (Copy / Insert).
+    /// The latest answer FreeDive gave in words (Copy / Insert).
     @Published var answer: String?
     @Published var answerNote: String?
     /// The card holds what went wrong (an error, a lost connection), not an
@@ -397,7 +397,7 @@ final class AppState: ObservableObject {
         showBuddy = d.object(forKey: "showBuddy") as? Bool ?? true
         followCursor = d.object(forKey: "followCursor") as? Bool ?? true
         speed = d.object(forKey: "speed") as? Double ?? 0.5
-        letModelSeeFree Dive = d.bool(forKey: "seeFree Dive")
+        letModelSeeFreeDive = d.bool(forKey: "seeFreeDive")
         drawingOn = d.object(forKey: "drawingOn") as? Bool ?? true
         drawingsVisible = d.object(forKey: "drawingsVisible") as? Bool ?? true
         cursorSpeed = Theme.Buddy.Speed(rawValue: d.string(forKey: "cursorSpeed") ?? "") ?? .normal
@@ -710,8 +710,8 @@ final class AppState: ObservableObject {
         cfg.confirmCountdown = Double(countdown)
         cfg.captureEnabled = disclosureAccepted
         cfg.pointerTolerance = pointerTolerance
-        cfg.capture.includeOwnWindows = letModelSeeFree Dive
-        overlay.setVisibleToCapture(letModelSeeFree Dive)
+        cfg.capture.includeOwnWindows = letModelSeeFreeDive
+        overlay.setVisibleToCapture(letModelSeeFreeDive)
         cfg.drawingsVisible = drawingsVisible
         overlay.drawing.setVisibleToModel(drawingsVisible)
         cfg.speakLive = liveVoice
@@ -793,7 +793,7 @@ final class AppState: ObservableObject {
             if n.full != n.short { self?.showProblem(n.full) }
         }
         s.events.clock = { [weak self] c in self?.clock(c) }
-        s.events.log = { NSLog("Free Dive: %@", $0) }
+        s.events.log = { NSLog("FreeDive: %@", $0) }
     }
 
     /// `replay`: History's "Replay in Dry-run". The title may have been written
@@ -925,7 +925,7 @@ final class AppState: ObservableObject {
 
     /// Push to talk: hold ⌃Space. In Live mode the mic is already open.
     func startListening() {
-        session?.stopSpeaking()  // the talk shortcut silences Free Dive at once
+        session?.stopSpeaking()  // the talk shortcut silences FreeDive at once
         guard !listening, !live else { return }
         guard disclosureAccepted else { needsDisclosure = true; showDisclosure(); return }
         if session == nil || status != .connected { connect() }
@@ -1132,7 +1132,7 @@ enum HistoryStore {
     /// Off for `--self-test`: its dry run never reads or joins the user's history.
     static var enabled = true
     static var url: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Free Dive")
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("FreeDive")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("history.json")
     }

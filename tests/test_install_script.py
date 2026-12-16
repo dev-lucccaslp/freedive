@@ -71,10 +71,10 @@ def mac_release(tmp_path):
     (app / "MacOS").mkdir(parents=True)
     (app / "Info.plist").write_bytes(
         plistlib.dumps(
-            {"CFBundleIdentifier": "test.freedive.fake", "CFBundleExecutable": "Free Dive", "CFBundleVersion": "9.9"}
+            {"CFBundleIdentifier": "test.freedive.fake", "CFBundleExecutable": "FreeDive", "CFBundleVersion": "9.9"}
         )
     )
-    exe = app / "MacOS" / "Free Dive"
+    exe = app / "MacOS" / "FreeDive"
     exe.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     exe.chmod(0o755)
     release = tmp_path / "release"
@@ -87,7 +87,7 @@ def mac_release(tmp_path):
             "-srcfolder",
             str(src),
             "-volname",
-            "Free Dive",
+            "FreeDive",
             "-format",
             "UDZO",
             "-ov",
@@ -148,7 +148,7 @@ def test_good_hash_installs_the_app(tmp_path, mac_release):
     assert r.returncode == 0, r.stdout + r.stderr
     plist = dest / "FreeDive.app" / "Contents" / "Info.plist"
     assert plistlib.loads(plist.read_bytes())["CFBundleVersion"] == "9.9"
-    assert os.access(dest / "FreeDive.app" / "Contents" / "MacOS" / "Free Dive", os.X_OK)
+    assert os.access(dest / "FreeDive.app" / "Contents" / "MacOS" / "FreeDive", os.X_OK)
     assert "Checksum OK" in r.stdout
     assert not (dest / ".FreeDive.app.installing").exists()
     assert not mounted(tmp_path) and not leftovers(tmp_path)

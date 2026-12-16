@@ -1,6 +1,6 @@
 [package]
 name = "freedive-client-core"
-description = "Shared core of the Free Dive Windows and Linux clients: protocol, session, safety, privacy filters, fakes"
+description = "Shared core of the FreeDive Windows and Linux clients: protocol, session, safety, privacy filters, fakes"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

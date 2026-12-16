@@ -3,7 +3,7 @@
 `claude-code:` (or `claude-code:sonnet`, `claude-code:haiku`, a full model
 id) runs the Claude Code CLI the user installed and signed in with, in
 headless print mode, once per planner turn. The user's own CLI, account and
-plan; Free Dive never reads, copies or forwards its credentials.
+plan; FreeDive never reads, copies or forwards its credentials.
 
 Boundary, as for the Codex provider (providers/chatgpt.py):
 
@@ -16,7 +16,7 @@ Boundary, as for the Codex provider (providers/chatgpt.py):
 - Locked down: no built-in tools (`--tools ""`), no MCP servers
   (`--strict-mcp-config` with none given), no user or project settings and so
   no settings hooks (`--setting-sources ""`), no skills or slash commands, no
-  saved session. The system prompt is Free Dive's own, from a file.
+  saved session. The system prompt is FreeDive's own, from a file.
 - What it writes is plain text, parsed by the same LineParser, safety gate and
   mode as every other provider. If the CLI reports any tool use, the step fails.
 
@@ -38,7 +38,7 @@ from . import chatgpt
 
 SIGN_IN_HINT = "Run `claude` in a terminal and sign in (or `claude auth login`)."
 INSTALL_HINT = (
-    "Free Dive could not find a trusted Claude Code CLI. Install it yourself (see code.claude.com), "
+    "FreeDive could not find a trusted Claude Code CLI. Install it yourself (see code.claude.com), "
     "sign in, or set FREEDIVE_CLAUDE_BIN to its absolute path."
 )
 _CONFIG_VARS = ("CLAUDE_CONFIG_DIR",)  # where the CLI keeps its own settings; never a key
@@ -168,7 +168,7 @@ class ClaudeCodeProvider:
                     e = event.get("event") or {}
                     delta = e.get("delta") or {}
                     if e.get("type") == "content_block_start" and (e.get("content_block") or {}).get("type") == "tool_use":
-                        raise ProviderError("Claude Code tried to use a tool, which Free Dive does not allow")
+                        raise ProviderError("Claude Code tried to use a tool, which FreeDive does not allow")
                     if delta.get("type") == "text_delta" and delta.get("text"):
                         self.timing.mark_token()
                         wrote = True

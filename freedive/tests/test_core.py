@@ -1,4 +1,4 @@
-"""Free Dive's decisions (freedive/app/freedive_core.py), on any OS.
+"""FreeDive's decisions (freedive/app/freedive_core.py), on any OS.
 
     python -m pytest freedive/tests
 """
@@ -113,7 +113,7 @@ c_000000000002 ok=false off_target_window
 c_000000000003 ok=true
 say: This is a dry run. I plan every click and key, and post nothing.
 """
-DISCLOSURE = "Free Dive is sharing your full screen (display 1) with the brain at ws://... until this run ends."
+DISCLOSURE = "FreeDive is sharing your full screen (display 1) with the brain at ws://... until this run ends."
 
 
 def test_parse_a_finished_run():
@@ -457,7 +457,7 @@ def test_the_drops_timing_and_words():
     assert len(long) <= c.LABEL_LIMIT and long.endswith("…") and not long[:-1].endswith(" ")
     assert c.fit("x" * 60) == "x" * 39 + "…"
     assert c.dot_colour("done") == "landed" and c.body_colours("paused")[0] == "hold"
-    assert c.body_colours("working") == ("dive_hi", "dive", "dive_deep"), "Free Dive's blue, not orange"
+    assert c.body_colours("working") == ("dive_hi", "dive", "dive_deep"), "FreeDive's blue, not orange"
     pts = c.drop_outline()
     assert pts[0] == (2.0, 2.0), "the tip is the spot it points at"
     on_circle = [p for p in pts if abs(((p[0] - c.BODY) ** 2 + (p[1] - c.BODY) ** 2) ** 0.5 - c.BODY_R) < 1e-6]
@@ -480,7 +480,7 @@ def test_voice_level():
 
 
 def test_voice_commands_to_free_dive_itself():
-    for off in ("Desliga.", "desliga o microfone", "Free Dive, pode desligar", "para de ouvir", "Fecha a barra!",
+    for off in ("Desliga.", "desliga o microfone", "FreeDive, pode desligar", "para de ouvir", "Fecha a barra!",
                 "tchau", "desliga, por favor"):
         assert core.voice_command(off) == "off", off
     for stop in ("Para!", "cancela", "pare"):
@@ -500,7 +500,7 @@ def test_a_question_is_talk_and_an_order_is_an_order():
 
 
 def test_stop_listening_in_any_words():
-    for said in ("Para de me ouvir agora.", "Free Dive, pode parar de ouvir.", "desliga o microfone por favor",
+    for said in ("Para de me ouvir agora.", "FreeDive, pode parar de ouvir.", "desliga o microfone por favor",
                  "chega de escutar", "Stop listening, please.", "para de ouvir"):
         assert core.voice_command(said) == "off", said
     for said in ("para a música", "abre o Spotify e para a música", "desliga o wifi",

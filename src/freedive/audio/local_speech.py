@@ -35,14 +35,14 @@ CHUNK = 1 << 20
 
 
 UNSUPPORTED = (
-    "On-device speech needs Python 3.12 or 3.13; Free Dive runs on "
-    f"{sys.version_info[0]}.{sys.version_info[1]} here. Install Python 3.13, delete the .venv folder in the Free Dive folder, then run: make app"
+    "On-device speech needs Python 3.12 or 3.13; FreeDive runs on "
+    f"{sys.version_info[0]}.{sys.version_info[1]} here. Install Python 3.13, delete the .venv folder in the FreeDive folder, then run: make app"
 )
 
 
 NO_RUNTIME = (
     "On-device speech is not part of this brain (the local-stt extra). FreeDive.dmg includes it; "
-    "for a source install with Python 3.12 or 3.13, run in the Free Dive folder: make app"
+    "for a source install with Python 3.12 or 3.13, run in the FreeDive folder: make app"
 )
 
 

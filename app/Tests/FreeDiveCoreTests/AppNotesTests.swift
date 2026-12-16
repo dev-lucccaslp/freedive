@@ -12,10 +12,10 @@ import Testing
             ("Courrier", true), ("Safari", true), ("courrier", true),  // the same app twice
             ("Finder", true), (nil, true), ("  ", true),
             ("Spotlight", false),  // an agent, not an app the user works in
-            ("Free Dive", true),  // Free Dive itself
+            ("FreeDive", true),  // FreeDive itself
             ("Éditeur de script", true),
         ]
-        let names = AppNotes.choices(running: running, own: "Free Dive")
+        let names = AppNotes.choices(running: running, own: "FreeDive")
         #expect(names == ["Courrier", "Éditeur de script", "Finder", "Safari"])
         #expect(!names.contains("Mail"))
         #expect(AppNotes.choices(running: [], own: nil).isEmpty)

@@ -1,4 +1,4 @@
-//! Free Dive client for Linux.
+//! FreeDive client for Linux.
 //!
 //! The session, protocol, safety and privacy rules come from
 //! `freedive-client-core`. This crate adds the Linux backends:
@@ -66,7 +66,7 @@ pub fn disclosure(a: &Args) -> String {
         None => "your full screen (display 1)".into(),
     };
     format!(
-        "Free Dive is sharing {what} with the brain at {} until this run ends. \
+        "FreeDive is sharing {what} with the brain at {} until this run ends. \
          Press Esc twice to stop everything (on Wayland: the stop shortcut you confirm).",
         a.brain
     )

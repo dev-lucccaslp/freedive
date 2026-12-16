@@ -1,11 +1,11 @@
-"""Free Dive: talk (or type), it clicks. A Windows app over the Free Dive engine.
+"""FreeDive: talk (or type), it clicks. A Windows app over the FreeDive engine.
 
 The window is ui.html in a Microsoft Edge app window (--app: no address bar,
 its own profile). This process serves it on 127.0.0.1 only, behind a random
 per-run token, and does the work: the brain, the native client, the hotkey,
 Windows Credential Manager.
 
-Layout of an installed Free Dive (install.ps1):
+Layout of an installed FreeDive (install.ps1):
     <home>\\app\\      this file, freedive_core.py, winapi.py, ui.html, logo.svg, freedive-<hash>.ico
     <home>\\runtime\\  the Python that runs the brain (freedive package)
     <home>\\bin\\      freedive-windows.exe, the native client
@@ -110,7 +110,7 @@ class Voice:
         if settings.voice_engine == "openai":
             ready, why = bool(keys.get("OPENAI_API_KEY")), "Falta a chave da OpenAI (Configurações, ChatGPT com o CLI desligado)."
         elif not runtime:
-            ready, why = False, "A voz local não está instalada. Rode o instalador do Free Dive de novo."
+            ready, why = False, "A voz local não está instalada. Rode o instalador do FreeDive de novo."
         elif not installed:
             ready, why = False, "Baixe o modelo de voz em Configurações > Voz."
         else:
@@ -128,7 +128,7 @@ class Voice:
     def install(self, spec: str) -> None:
         ls = self._local()
         if not ls or not ls.runtime_available():
-            raise core.RequestError("A voz local não está instalada. Rode o instalador do Free Dive de novo.")
+            raise core.RequestError("A voz local não está instalada. Rode o instalador do FreeDive de novo.")
         if spec not in core.VOICE_MODELS:
             raise core.RequestError("Modelo de voz desconhecido.")
         if self.installing:
@@ -173,7 +173,7 @@ class Voice:
             return asyncio.run(stt.transcribe(pcm, core.PCM_RATE))
         ls = self._local()
         if not ls:
-            raise core.RequestError("A voz local não está instalada. Rode o instalador do Free Dive de novo.")
+            raise core.RequestError("A voz local não está instalada. Rode o instalador do FreeDive de novo.")
         try:
             return asyncio.run(ls.LocalTranscription(settings.voice_model, language).transcribe(pcm, core.PCM_RATE))
         except ls.LocalSpeechError as e:
@@ -479,7 +479,7 @@ def message_box(text: str) -> None:
 
 
 class Brain:
-    """The Free Dive brain on loopback, started and stopped with the app."""
+    """The FreeDive brain on loopback, started and stopped with the app."""
 
     def __init__(self):
         self.proc: subprocess.Popen | None = None
@@ -602,7 +602,7 @@ class FreeDive:
         self.sync_companion()
 
     def sync_companion(self) -> None:
-        """The Drop is on screen while Free Dive is in use (the bar, listening,
+        """The Drop is on screen while FreeDive is in use (the bar, listening,
         a request); while it listens and nothing runs, it shows the voice."""
         if not hasattr(self, "_face"):
             return
@@ -742,7 +742,7 @@ class FreeDive:
             if self.live.running() and not from_live:
                 raise core.RequestError("O ao vivo está ligado: é só falar. Desligue-o para pedir por texto.")
             if self.brain_state[0] != "ready" or not self.brain.alive():
-                raise core.RequestError("O Free Dive ainda não está pronto. Veja as Configurações.")
+                raise core.RequestError("O FreeDive ainda não está pronto. Veja as Configurações.")
             if (note := core.remember_request(text)) is not None:
                 # "lembra que ..." is a note for the memory, not a task: kept now, no model.
                 note = self.settings.add_note(note)
@@ -766,7 +766,7 @@ class FreeDive:
             cmd = core.client_command(str(CLIENT), self.brain.port, text, mode, app, self.settings.seconds,
                                       drive_consent=self.drive_consent, memory_file=memory_file)
             if not CLIENT.exists():
-                raise core.RequestError("Não achei o cliente do Free Dive. Rode o instalador de novo.")
+                raise core.RequestError("Não achei o cliente do FreeDive. Rode o instalador de novo.")
             run = Run(id=len(self.runs) + 1, text=" ".join(text.split()), mode=mode, app=app)
             self.runs.append(run)
             self.settings.mode = mode
@@ -906,7 +906,7 @@ class FreeDive:
                 run.status, run.title = "stopped", "Parei porque você mexeu no mouse ou no teclado"
                 run.detail = "No modo Tela toda, não toque em nada enquanto ele trabalha (Esc duas vezes para parar)."
             turn = core.turn_of(run.text, run.steps, run.status)
-            if turn is None:  # not meant for Free Dive (talk in the room): as if never heard
+            if turn is None:  # not meant for FreeDive (talk in the room): as if never heard
                 self.runs.remove(run)
                 if run.text in self.settings.history:
                     self.settings.history.remove(run.text)
@@ -948,7 +948,7 @@ class FreeDive:
                                      "deadline": time.time() + max(5.0, min(seconds, 120.0))}
             self.ask_writers[confirm_id] = writer
         self.bubble.state("waiting", "Esperando você")
-        self.bubble.agent(f"Posso fazer isto? {summary} (responda na janela do Free Dive)")
+        self.bubble.agent(f"Posso fazer isto? {summary} (responda na janela do FreeDive)")
         if hwnd := winapi.find_app_window(TITLE):
             winapi.restore_quietly(hwnd)
         self.bump()
@@ -1000,7 +1000,7 @@ class FreeDive:
             if self.running():
                 raise core.RequestError("Espere o pedido atual terminar antes de ligar o ao vivo.")
             if self.brain_state[0] != "ready" or not self.brain.alive():
-                raise core.RequestError("O Free Dive ainda não está pronto. Veja as Configurações.")
+                raise core.RequestError("O FreeDive ainda não está pronto. Veja as Configurações.")
             # Development only: FREEDIVE_DEV=1 and FREEDIVE_LIVE_FAKE=1 run the scripted
             # fake:fixture model, so Live can be tested without a key.
             fake = os.environ.get("FREEDIVE_DEV") == "1" and os.environ.get("FREEDIVE_LIVE_FAKE") == "1"
@@ -1011,7 +1011,7 @@ class FreeDive:
                 if why := core.account_problem(self.settings.provider, self.accounts):
                     raise core.RequestError(why)
                 if mode == "background" and not app:
-                    raise core.RequestError("No modo No app, escolha o app em que o Free Dive pode agir.")
+                    raise core.RequestError("No modo No app, escolha o app em que o FreeDive pode agir.")
                 if mode == "drive" and not self.drive_consent:
                     raise core.ConsentNeeded("Permita o modo Tela toda primeiro.")
                 if app and app not in core.apps_for_picker(winapi.visible_app_executables()):
@@ -1043,7 +1043,7 @@ class FreeDive:
 
     def open_bar(self, prev: int, focus: bool = True) -> None:
         """The bar at the top. `prev` is the app the user was in: the agent's
-        keys go back there. Free Dive's own window is never that app: it steps
+        keys go back there. FreeDive's own window is never that app: it steps
         aside (minimized) and the app under it is the one. `focus=False`: a
         request that runs shows the bar, without the keyboard or the mic."""
         main = winapi.find_app_window(TITLE)
@@ -1075,11 +1075,11 @@ class FreeDive:
     def _bar_listen(self) -> None:
         with self.lock:
             if self.brain_state[0] != "ready" or not self.brain.alive():
-                raise core.RequestError("O Free Dive ainda não está pronto.")
+                raise core.RequestError("O FreeDive ainda não está pronto.")
             if not (v := self.voice.status(self.settings, self.keys))["ready"]:
                 raise core.RequestError("Para falar, ative a voz nas Configurações. " + v["problem"])
             if self.bar_mode == "drive" and not self.drive_consent:
-                raise core.RequestError("Aceite os termos do Tela toda na janela do Free Dive primeiro.")
+                raise core.RequestError("Aceite os termos do Tela toda na janela do FreeDive primeiro.")
             self.api_live.stop()
             self.live = self.local_live
             label = f"{core.LIVE_PROVIDERS[core.LOCAL_LIVE][0]} · {core.model_label(self.settings)}"
@@ -1106,7 +1106,7 @@ class FreeDive:
         mode = core.next_bar_mode(self.bar_mode)
         if mode == "drive" and not self.drive_consent:
             mode = core.next_bar_mode(mode)
-            self.bar_error = "Tela toda: aceite os termos na janela do Free Dive para usar."
+            self.bar_error = "Tela toda: aceite os termos na janela do FreeDive para usar."
         else:
             self.bar_error = ""
         self.bar_mode = mode
@@ -1137,7 +1137,7 @@ class FreeDive:
             else:
                 self.start_run(text, self.bar_mode, None, from_live=True)
         except core.ConsentNeeded:
-            self.bar_error = "Aceite os termos do Tela toda na janela do Free Dive primeiro."
+            self.bar_error = "Aceite os termos do Tela toda na janela do FreeDive primeiro."
         except core.RequestError as e:
             self.bar_error = str(e)
         self.bump()
@@ -1318,7 +1318,7 @@ class FreeDive:
                 s.memory_on = body.get("on") is True
             elif action == "add":
                 if not s.add_note(str(body.get("text") or "")):
-                    raise core.RequestError("Escreva o que o Free Dive deve lembrar.")
+                    raise core.RequestError("Escreva o que o FreeDive deve lembrar.")
             elif action == "delete":
                 i = body.get("index")
                 if not (isinstance(i, int) and 0 <= i < len(s.memory_notes)):
@@ -1619,7 +1619,7 @@ def main() -> None:
 
     edge = launch_window(fd)
     if edge is None:
-        message_box("O Free Dive usa o Microsoft Edge para a janela, e ele não foi encontrado.")
+        message_box("O FreeDive usa o Microsoft Edge para a janela, e ele não foi encontrado.")
         fd.shutdown()
         return
     # Live while the window is: Edge's own process, or its window if Edge

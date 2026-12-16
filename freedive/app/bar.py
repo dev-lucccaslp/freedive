@@ -1,4 +1,4 @@
-"""Free Dive's bar: the field at the top of the screen that Ctrl+Space opens.
+"""FreeDive's bar: the field at the top of the screen that Ctrl+Space opens.
 
 Drawn with Pillow into a per-pixel-alpha layered window, like the companion
 (soft edges, a real shadow, crisp text at the screen's scale), with the text
@@ -375,7 +375,7 @@ class Bar:
         d = ImageDraw.Draw(img)
         rects["pill"] = (pad, pad, pad + pill_w, pad + pill_h)
 
-        # The drop, Free Dive's mark, at the left; it breathes while working.
+        # The drop, FreeDive's mark, at the left; it breathes while working.
         drop_box = 22 * u
         dx, dy = pad + 18 * u, cy - drop_box / 2
         pulse = 1 + (0.06 * math.sin(now * 4) if self.state["working"] else 0)
@@ -450,7 +450,7 @@ class Bar:
             cx = fx0 + ff.getlength(text[start:max(start, caret)])
         else:
             hint = ("Diga ou escreva uma pergunta ou outra instrução…" if self.state["working"]
-                    else "Fale ou escreva o que o Free Dive deve fazer…")
+                    else "Fale ou escreva o que o FreeDive deve fazer…")
             if self.state["mic"] != "off" and not self.state["working"]:
                 hint = "Ouvindo… diga o que quer, ou “desliga”"
             while ff.getlength(hint) > fx1 - fx0 and len(hint) > 4:

@@ -2,14 +2,14 @@
 //! records. Pure: no Win32 calls, so it is tested on any OS.
 //!
 //! Ported from the Windows port in the aievolutionpl/Voice-control-agent fork
-//! of Free Dive, file `src/freedive/act/windows.py`, MIT licensed
+//! of FreeDive, file `src/freedive/act/windows.py`, MIT licensed
 //! (<https://github.com/aievolutionpl/Voice-control-agent/blob/main/LICENSE>):
 //! the virtual-key table, extended keys,
 //! the 65536-unit absolute pointer mapping, Unicode typing as UTF-16 units and
 //! the wheel range check.
 //!
 //! SendInput posts system input: it moves the user's pointer and goes to the
-//! foreground window. Free Dive uses it only in drive mode. Background mode
+//! foreground window. FreeDive uses it only in drive mode. Background mode
 //! acts through UI Automation patterns on the bound target instead.
 
 use freedive_client_core::lines::Button;
@@ -204,7 +204,7 @@ pub const EXTRA_INFO: usize = freedive_client_core::safety::EVENT_TAG as usize;
 /// ([`held_vks`]) and are left out.
 pub fn modifier_guard(is_down: &dyn Fn(u16) -> bool, agent_holds: &[u16]) -> Result<(), String> {
     if MODIFIER_VKS.iter().any(|vk| !agent_holds.contains(vk) && is_down(*vk)) {
-        return Err("bad_command: release Shift, Ctrl, Alt and Win before Free Dive types".into());
+        return Err("bad_command: release Shift, Ctrl, Alt and Win before FreeDive types".into());
     }
     Ok(())
 }
@@ -487,7 +487,7 @@ pub fn records_with(
 /// The agent's own cursor (asked for with `FREEDIVE_AGENT_CURSOR`, as Free
 /// Dive does): the app that started the client flies its companion there
 /// first, and the user's pointer goes back where it was after the batch. The
-/// value is the flight speed in percent (100 is Free Dive's normal, 65 slow,
+/// value is the flight speed in percent (100 is FreeDive's normal, 65 slow,
 /// 160 fast), 10 to 400; anything else is off. Returns the factor.
 pub const AGENT_CURSOR_ENV: &str = "FREEDIVE_AGENT_CURSOR";
 
@@ -496,7 +496,7 @@ pub fn agent_cursor_speed(value: Option<&str>) -> Option<f64> {
     Some(f64::from(pct) / 100.0)
 }
 
-/// The companion's flight time for a distance in points, as Free Dive's
+/// The companion's flight time for a distance in points, as FreeDive's
 /// (`Theme.Buddy.flightDuration`): 0.55 to 1.2 s, divided by the speed.
 pub fn flight_ms(distance_pt: f64, factor: f64) -> u64 {
     ((distance_pt / 900.0).clamp(0.55, 1.2) / factor * 1000.0).round() as u64

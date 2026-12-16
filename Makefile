@@ -1,4 +1,4 @@
-# Free Dive: one-word entry points. Everything stays inside this folder (.venv, app/build).
+# FreeDive: one-word entry points. Everything stays inside this folder (.venv, app/build).
 PY := .venv/bin/python
 CLI := $(PY) -m freedive.cli
 

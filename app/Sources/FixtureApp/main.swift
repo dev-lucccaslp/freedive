@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// FixtureApp: a tiny, deterministic target for Free Dive's input tests.
+// FixtureApp: a tiny, deterministic target for FreeDive's input tests.
 // A search field, a Search button, a result label, and a Send button that asks
 // for confirmation. Every control has an accessibility identifier so tests can
 // read state back through AX. It never activates itself, so tests can prove

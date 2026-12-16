@@ -383,7 +383,7 @@ def plan(intent: Intent, width: int, height: int, pointer: tuple[int, int] | Non
         if pointer is None:
             raise InstantError(
                 "Point at what to click, then hold the talk keys and say “click”: "
-                "the pointer is not over the screen Free Dive sees."
+                "the pointer is not over the screen FreeDive sees."
             )
         if intent.count == 2:
             return [f"double {x} {y}"]

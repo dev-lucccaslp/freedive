@@ -1,5 +1,5 @@
 #!/bin/sh
-# Capture Free Dive UI screenshots into ../.scratch/ui/, each cropped to a
+# Capture FreeDive UI screenshots into ../.scratch/ui/, each cropped to a
 # FreeDive-owned window (the demo stage or an app window), never the desktop.
 #
 #   scripts/ui-shots.sh [overlay|windows|all]

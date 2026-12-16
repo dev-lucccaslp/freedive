@@ -1,6 +1,6 @@
 # Security
 
-Free Dive can see your screen and, in `--live` mode, control your mouse and keyboard. Treat it like any tool with those powers.
+FreeDive can see your screen and, in `--live` mode, control your mouse and keyboard. Treat it like any tool with those powers.
 
 ## Reporting a vulnerability
 

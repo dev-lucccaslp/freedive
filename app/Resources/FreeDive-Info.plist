@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Free Dive</string>
+	<string>FreeDive</string>
 	<key>CFBundleExecutable</key>
-	<string>Free Dive</string>
+	<string>FreeDive</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Free Dive</string>
+	<string>FreeDive</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -33,13 +33,13 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>Free Dive looks at your screen so it can see what you ask about and check its own work.</string>
+	<string>FreeDive looks at your screen so it can see what you ask about and check its own work.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Free Dive listens while you hold the talk key so you can ask for things with your voice.</string>
+	<string>FreeDive listens while you hold the talk key so you can ask for things with your voice.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Free Dive uses Apple Events to control apps on your Mac when you ask it to.</string>
+	<string>FreeDive uses Apple Events to control apps on your Mac when you ask it to.</string>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>Free Dive uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.</string>
+	<string>FreeDive uses Accessibility to press buttons and type in apps for you, and to stop the moment you touch the mouse or keyboard.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License</string>
 </dict>

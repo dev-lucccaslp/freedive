@@ -1,4 +1,4 @@
-"""Free Dive MCP tools. The app is the only live input backend."""
+"""FreeDive MCP tools. The app is the only live input backend."""
 
 import asyncio
 import hmac

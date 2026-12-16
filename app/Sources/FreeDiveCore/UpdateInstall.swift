@@ -75,11 +75,11 @@ public enum UpdateInstall {
         case refuse(String)
     }
 
-    public static let adhocNote = "This build is not notarized. Free Dive checked the signed update manifest and the "
+    public static let adhocNote = "This build is not notarized. FreeDive checked the signed update manifest and the "
         + "download's SHA-256 instead. After the restart, macOS will ask you to allow Screen Recording, "
         + "Accessibility and Microphone again."
 
-    public static let runningBroken = "Your installed Free Dive's signature does not verify; reinstall from the releases page."
+    public static let runningBroken = "Your installed FreeDive's signature does not verify; reinstall from the releases page."
 
     /// The rule: a running Developer ID build accepts only the same team ID,
     /// and the signed manifest must name that team too. A running ad-hoc build
@@ -181,7 +181,7 @@ public enum UpdateInstall {
 }
 
 /// Stages, installs and rolls back. `profile` is the app's own folder
-/// (~/Library/Application Support/Free Dive, or a test folder): the DMG
+/// (~/Library/Application Support/FreeDive, or a test folder): the DMG
 /// mount point, the previous app and the state live there.
 public final class UpdateInstaller {
     public let profile: URL
@@ -250,7 +250,7 @@ public final class UpdateInstaller {
             throw f
         } catch {
             try? fm.removeItem(at: staged)
-            throw UpdateInstall.Failure("Could not copy the new version next to Free Dive: \(error.localizedDescription)")
+            throw UpdateInstall.Failure("Could not copy the new version next to FreeDive: \(error.localizedDescription)")
         }
         do {
             try check(staged: staged, runningApp: runningApp, expectedVersion: expectedVersion,
@@ -269,7 +269,7 @@ public final class UpdateInstaller {
     func check(staged: URL, runningApp: URL, expectedVersion: String, manifestTeamID: String?) throws {
         let new = Self.bundleInfo(staged), old = Self.bundleInfo(runningApp)
         guard let id = new.id, id == old.id else {
-            throw UpdateInstall.Failure("The downloaded app is not Free Dive (\(new.id ?? "no bundle id")), so it was not installed.")
+            throw UpdateInstall.Failure("The downloaded app is not FreeDive (\(new.id ?? "no bundle id")), so it was not installed.")
         }
         guard new.version == expectedVersion else {
             throw UpdateInstall.Failure("The downloaded app is version \(new.version ?? "?"), not \(expectedVersion), so it was not installed.")
@@ -323,7 +323,7 @@ public final class UpdateInstaller {
             _ = try fm.replaceItemAt(runningApp, withItemAt: staged.app, backupItemName: backupName,
                                      options: [.withoutDeletingBackupItem])
         } catch {
-            throw UpdateInstall.Failure("Could not replace Free Dive (\(error.localizedDescription)). Nothing was changed.")
+            throw UpdateInstall.Failure("Could not replace FreeDive (\(error.localizedDescription)). Nothing was changed.")
         }
         if fm.fileExists(atPath: backup.path) { try fm.moveItem(at: backup, to: previousApp) }
         let state = UpdateInstall.State(fromVersion: fromVersion, toVersion: staged.version, appPath: runningApp.path,

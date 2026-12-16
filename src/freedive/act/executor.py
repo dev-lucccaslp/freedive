@@ -49,11 +49,11 @@ class Executor:
             res.error = "element commands need a client with an element table"
             return res
         if cmd.verb == "open" and self.live:
-            # Opening apps and folders is done by the Free Dive app client.
-            res.error = "open needs the Free Dive app client"
+            # Opening apps and folders is done by the FreeDive app client.
+            res.error = "open needs the FreeDive app client"
             return res
         if cmd.verb == "copy" and self.live:
-            res.error = "copy needs the Free Dive app client"
+            res.error = "copy needs the FreeDive app client"
             return res
         if cmd.verb not in INPUT_VERBS:
             res.posted_t = self.clock.now()

@@ -1,6 +1,6 @@
 <h1 align="center">
   <img src="assets/freedive/logo.png" alt="" width="112"><br>
-  Free Dive
+  FreeDive
 </h1>
 
 <p align="center">
@@ -8,6 +8,7 @@
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/API%20key-not%20needed-1FA971" alt="No API key needed">
   <a href="https://freedive.run"><img src="https://img.shields.io/badge/site-freedive.run-4AA3DC" alt="freedive.run"></a>
+  <a href="https://github.com/sponsors/dev-lucccaslp"><img src="https://img.shields.io/badge/sponsor-GitHub-E8756D?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
 </p>
 
 <p align="center"><b>A Skydive-style screen agent for Windows. Say it, it dives in.</b><br>
@@ -17,11 +18,11 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freedive/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/freedive/hero-light.png">
-    <img src="assets/freedive/hero-light.png" alt="Free Dive at work: the bar at the top of the screen holds the request &quot;What's the euro worth in reais today?&quot; in Whole screen mode, and the blue drop dives to a browser's search field, leaving a trail of bubbles, with a tag beside it that reads &quot;Clicking the search field&quot;." width="820">
+    <img src="assets/freedive/hero-light.png" alt="FreeDive at work: the bar at the top of the screen holds the request &quot;What's the euro worth in reais today?&quot; in Whole screen mode, and the blue drop dives to a browser's search field, leaving a trail of bubbles, with a tag beside it that reads &quot;Clicking the search field&quot;." width="820">
   </picture>
 </p>
 
-Free Dive is a voice and screen agent for Windows 10 and 11. Press **Ctrl+Space**, say or type
+FreeDive is a voice and screen agent for Windows 10 and 11. Press **Ctrl+Space**, say or type
 what you want, and it looks at the screen, plans the steps and does them: in one app without
 touching your mouse, or on the whole screen with a companion that dives to each spot before it
 clicks. It runs on **the ChatGPT or Claude plan you already pay for**, through the Codex or Claude
@@ -42,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File freedive\install.ps1
 
 The installer puts the Python brain, the native client and the app in `%USERPROFILE%\FreeDive`,
 downloads the on-device speech model once (Parakeet v3, about 670 MB, checked against its
-SHA-256), and adds a **Free Dive** shortcut to the Start menu and the desktop.
+SHA-256), and adds a **FreeDive** shortcut to the Start menu and the desktop.
 
 | Option | Does |
 |---|---|
@@ -51,7 +52,7 @@ SHA-256), and adds a **Free Dive** shortcut to the Start menu and the desktop.
 | `-NoVoiceModel` | skips the speech model download (the app offers it later) |
 | `-NoShortcuts` | no Start menu or desktop shortcut |
 
-**First run.** Free Dive looks for a signed-in Codex CLI (your ChatGPT plan), then Claude Code
+**First run.** FreeDive looks for a signed-in Codex CLI (your ChatGPT plan), then Claude Code
 (your Claude plan), then a saved key; with none of them it starts on **Demo**, a scripted model
 that needs no key and no network. Change it any time in Settings (the gear).
 
@@ -83,7 +84,7 @@ flowchart LR
 
 - **The bar, as Skydive opens.** Ctrl+Space shows a bar at the top of the screen: speak or type,
   pick the mode, Stop, minimize. Drag it to a top corner and it stays there. See [The bar](#the-bar).
-- **The companion.** A blue diver's drop next to your pointer that shows what Free Dive is
+- **The companion.** A blue diver's drop next to your pointer that shows what FreeDive is
   doing, in the language of a dive: bubbles while it listens, water while it thinks, a dive to
   each spot before the click, a splash on it. Your pointer goes back where you left it. See
   [The companion](#the-companion).
@@ -91,7 +92,7 @@ flowchart LR
   down to returning command lines. API keys work too: OpenAI, Anthropic, Google Gemini,
   OpenRouter, and Ollama on your PC. See [Models](#models).
 - **Voice that stays on your PC.** Parakeet v3 (multilingual) or Whisper small run locally; nothing
-  is sent. Talk in the room that is not meant for Free Dive is dropped.
+  is sent. Talk in the room that is not meant for FreeDive is dropped.
 - **A conversation, not one-shot commands.** Each request knows the last 15 minutes: what you
   asked, what it did, what it answered. "Open that email" works on the tab already open. Say a new
   instruction while it works and it switches to it.
@@ -132,11 +133,11 @@ so the model never sees or clicks it.
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freedive/companion-states-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/freedive/companion-states-light.png">
-    <img src="assets/freedive/companion-states-light.png" alt="The Free Dive companion in eight cards: Idle floats by the pointer; Listening, bubbles rise with your voice; Thinking, it fills with water; Working, it dives to the spot leaving bubbles; Click, a splash; Waiting, amber, its water drains with the countdown; Error, it drips once and says Can't find Search; Done, it comes up with a check.">
+    <img src="assets/freedive/companion-states-light.png" alt="The FreeDive companion in eight cards: Idle floats by the pointer; Listening, bubbles rise with your voice; Thinking, it fills with water; Working, it dives to the spot leaving bubbles; Click, a splash; Waiting, amber, its water drains with the countdown; Error, it drips once and says Can't find Search; Done, it comes up with a check.">
   </picture>
 </p>
 
-A diver's drop in Free Dive's blue, with a tag fastened to its round end (as on the logo)
+A diver's drop in FreeDive's blue, with a tag fastened to its round end (as on the logo)
 holding a dot, the word and a stop button, and a speech bubble under the tag. It is always on
 screen, floating by your pointer, and speaks the language of a dive:
 
@@ -203,7 +204,7 @@ Each AI is one line in Settings. ChatGPT and Claude have a **CLI** switch:
 
 The CLI routes let you choose the model (for Claude: Sonnet, Opus, Haiku, Fable) and the effort
 (Fast, Balanced, Thorough). Check that your plan's terms allow this use, especially before you
-share Free Dive with others.
+share FreeDive with others.
 
 **Speech to text.** On your PC by default: Parakeet v3 (multilingual, about 670 MB) or Whisper
 small (about 250 MB), downloaded once into `%USERPROFILE%\.freedive\models` and checked against
@@ -222,7 +223,7 @@ Gemini Live or OpenAI Realtime hears you and watches the screen continuously.
 | The request, the conversation of the last 15 minutes, your notes | the same model | with each request |
 | Your voice | by default nowhere: transcribed on your PC | unless you pick OpenAI's transcription or a realtime Live model |
 | The action and the screen, for the safety check | OpenAI, when its key is saved (offline otherwise, and always offline with Ollama or Demo) | before clicks and typing |
-| API keys | nowhere: Windows Credential Manager, entries `FreeDive/...` | handed only to the brain process Free Dive starts |
+| API keys | nowhere: Windows Credential Manager, entries `FreeDive/...` | handed only to the brain process FreeDive starts |
 
 There is no telemetry: settings, notes and logs stay in `%USERPROFILE%\FreeDive\data`. A mode that
 keeps the screen, the text and the voice on the PC whatever keys are saved is not validated yet, so
@@ -245,9 +246,9 @@ from Enter to the answer. Not a benchmark.
 The Whole screen runs were measured before the companion's flight; each click now waits 0.55 to
 1.2 s for it to land (less on Fast).
 
-## Free Dive compared
+## FreeDive compared
 
-| | Free Dive | OpenAI Skydive |
+| | FreeDive | OpenAI Skydive |
 |---|---|---|
 | Platform | Windows 10 and 11 | macOS 26 or later only |
 | Model | your ChatGPT or Claude plan, any API key, or local | OpenAI |
@@ -255,7 +256,7 @@ The Whole screen runs were measured before the companion's flight; each click no
 | Open source | yes, MIT | no |
 | Opens with | Ctrl+Space, a bar at the top | Control+Space, a panel at the top |
 
-Skydive details as of December 2026, from OpenAI's help center. Free Dive is not affiliated with
+Skydive details as of December 2026, from OpenAI's help center. FreeDive is not affiliated with
 OpenAI.
 
 ## Uninstall
@@ -270,7 +271,7 @@ It removes the shortcuts, the `FreeDive/...` keys in Credential Manager and the 
 ## FAQ
 
 **Do I need an API key?** No. If the Codex CLI (ChatGPT) or Claude Code is signed in on your PC,
-Free Dive uses your plan. Without either, Demo runs offline, and Ollama runs a model locally.
+FreeDive uses your plan. Without either, Demo runs offline, and Ollama runs a model locally.
 
 **Will it take over my mouse?** Only in Whole screen, which asks you to accept its terms once.
 Even there, the drop dives to each spot and your pointer comes back after every click. Dry
@@ -320,6 +321,10 @@ cargo clippy --locked --manifest-path clients\Cargo.toml --workspace --all-targe
 
 `FREEDIVE_DEV=1` writes the window's address to `data/dev-url.txt` so a script can drive the
 app; [freedive/README.md](freedive/README.md) has the app's internals.
+
+## Sponsor
+
+FreeDive is free and stays that way. If it saves you time, [sponsor it on GitHub](https://github.com/sponsors/dev-lucccaslp).
 
 ## License
 

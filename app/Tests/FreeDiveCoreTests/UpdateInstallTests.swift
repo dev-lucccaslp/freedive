@@ -54,11 +54,11 @@ import Testing
         try fm.createDirectory(at: url.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
         try fm.createDirectory(at: url.appendingPathComponent("Contents/Resources"), withIntermediateDirectories: true)
         let plist: [String: Any] = ["CFBundleIdentifier": id, "CFBundleShortVersionString": version,
-                                    "CFBundleExecutable": "Free Dive", "CFBundlePackageType": "APPL"]
+                                    "CFBundleExecutable": "FreeDive", "CFBundlePackageType": "APPL"]
         try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
             .write(to: url.appendingPathComponent("Contents/Info.plist"))
-        try "#!/bin/sh\necho \(version)\n".write(to: url.appendingPathComponent("Contents/MacOS/Free Dive"), atomically: true, encoding: .utf8)
-        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.appendingPathComponent("Contents/MacOS/Free Dive").path)
+        try "#!/bin/sh\necho \(version)\n".write(to: url.appendingPathComponent("Contents/MacOS/FreeDive"), atomically: true, encoding: .utf8)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.appendingPathComponent("Contents/MacOS/FreeDive").path)
         try sig.write(to: url.appendingPathComponent("Contents/Resources/sig.txt"), atomically: true, encoding: .utf8)
         return url
     }
@@ -101,7 +101,7 @@ import Testing
         #expect(UpdateInstall.trust(running: tampered, candidate: adhoc, manifestTeamID: nil) == .refuse(UpdateInstall.runningBroken))
         #expect(UpdateInstall.trust(running: tampered, candidate: team, manifestTeamID: "ABCDE12345")
             == .refuse(UpdateInstall.runningBroken))
-        #expect(UpdateInstall.runningBroken == "Your installed Free Dive's signature does not verify; reinstall from the releases page.")
+        #expect(UpdateInstall.runningBroken == "Your installed FreeDive's signature does not verify; reinstall from the releases page.")
     }
 
     // MARK: swap and rollback
@@ -171,7 +171,7 @@ import Testing
         let i = installer()
         let cases: [(URL, String, String)] = [
             (try dmg(version: "0.3.0", sig: "broken"), "0.3.0", "code signature is broken"),
-            (try dmg(version: "0.3.0", sig: "valid adhoc", id: "com.evil.app"), "0.3.0", "not Free Dive"),
+            (try dmg(version: "0.3.0", sig: "valid adhoc", id: "com.evil.app"), "0.3.0", "not FreeDive"),
             (try dmg(version: "0.2.5", sig: "valid adhoc"), "0.3.0", "not 0.3.0"),
             (try dmg(version: "0.1.0", sig: "valid adhoc"), "0.1.0", "older version"),
         ]
@@ -223,7 +223,7 @@ import Testing
         // Signed, but not by an Apple-issued Developer ID of that team: refused.
         #expect(!checker.signature(of: app, team: "ABCDE12345").valid)
         #expect(!checker.signature(of: app, team: "bad\" or true").valid)  // never reaches the requirement text
-        try "changed".write(to: app.appendingPathComponent("Contents/MacOS/Free Dive"), atomically: true, encoding: .utf8)
+        try "changed".write(to: app.appendingPathComponent("Contents/MacOS/FreeDive"), atomically: true, encoding: .utf8)
         #expect(!checker.signature(of: app, team: nil).valid)
         #expect(!checker.signature(of: root.appendingPathComponent("missing.app"), team: nil).valid)
     }

@@ -111,7 +111,7 @@ public enum BrainLaunch {
         let p = provider(named: name)
         var note = "Using the brain already running at \(brainURL)."
         if let account = p.keyAccount, keySaved {
-            note += " Your \(p.name) key is saved in Free Dive, but this brain was started outside the app and uses its own environment (\(account))."
+            note += " Your \(p.name) key is saved in FreeDive, but this brain was started outside the app and uses its own environment (\(account))."
         }
         return note
     }
@@ -292,7 +292,7 @@ public enum BrainLaunch {
     }
 
     public static let notInstalledMessage =
-        "Free Dive could not find its brain. In the Free Dive folder, run: make app"
+        "FreeDive could not find its brain. In the FreeDive folder, run: make app"
 
     /// Turn the tail of the brain's log into one plain sentence. `bundled`:
     /// the brain shipped inside the app, so the fix is a fresh download, not
@@ -301,10 +301,10 @@ public enum BrainLaunch {
         let t = logTail
         if bundled && (t.contains("No module named") || t.contains("ModuleNotFoundError")
             || t.contains("Library not loaded") || t.contains("code signature")) {
-            return "Free Dive's built-in brain is damaged. Download Free Dive again and replace the app."
+            return "FreeDive's built-in brain is damaged. Download FreeDive again and replace the app."
         }
         if t.contains("No module named") || t.contains("ModuleNotFoundError") {
-            return "The brain's Python setup is incomplete. In the Free Dive folder, run: make app"
+            return "The brain's Python setup is incomplete. In the FreeDive folder, run: make app"
         }
         if t.contains("already in use") || t.contains("Address already in use") || t.contains("Errno 48") {
             return "Port \(port) is taken by another program. Quit it, or change the brain URL in Settings."

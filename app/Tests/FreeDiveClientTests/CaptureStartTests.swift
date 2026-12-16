@@ -18,7 +18,7 @@ import FreeDiveCore
         var logs: [String] = []
         session.events.error = { errors.append($0) }
         session.events.log = { logs.append($0) }
-        let refused = NSError(domain: "Free Dive", code: 2, userInfo: [NSLocalizedDescriptionKey: "PrivateTestTarget"])
+        let refused = NSError(domain: "FreeDive", code: 2, userInfo: [NSLocalizedDescriptionKey: "PrivateTestTarget"])
         session.captureStartFailed(source, error: refused, permitted: false)
         session.captureStartFailed(source, error: refused, permitted: false)
         #expect(!session.capturing)
@@ -38,7 +38,7 @@ import FreeDiveCore
         session.capturer = source
         var errors: [String] = []
         session.events.error = { errors.append($0.message) }
-        session.captureStartFailed(source, error: NSError(domain: "Free Dive", code: 2), permitted: true)
+        session.captureStartFailed(source, error: NSError(domain: "FreeDive", code: 2), permitted: true)
         session.captureStartFailed(source, error: NSError(domain: "Different", code: 2), permitted: true)
         #expect(errors == ["Choose an app to share", "Screen capture failed. Try reconnecting."])
         #expect(session.configCapture().mode == .app && session.configCapture().targetApp == nil)

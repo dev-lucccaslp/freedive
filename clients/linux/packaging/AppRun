@@ -1,5 +1,5 @@
 #!/bin/sh
-# Free Dive AppImage entry point.
+# FreeDive AppImage entry point.
 #
 #   FreeDive.AppImage [client flags]   start the brain on 127.0.0.1:8765 if
 #                                      none is running, then the client

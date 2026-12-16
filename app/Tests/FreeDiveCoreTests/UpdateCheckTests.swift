@@ -80,11 +80,11 @@ import Testing
     }
 
     @Test func parsesOtherStatuses() {
-        let up = Data(#"{"status":"up_to_date","message":"Free Dive is up to date."}"#.utf8)
-        #expect(UpdateCheck.parse(up, current: "0.2.0") == .upToDate("Free Dive is up to date."))
-        let err = Data(#"{"status":"error","error":"The update is not signed by Free Dive's update key, so it was refused."}"#.utf8)
+        let up = Data(#"{"status":"up_to_date","message":"FreeDive is up to date."}"#.utf8)
+        #expect(UpdateCheck.parse(up, current: "0.2.0") == .upToDate("FreeDive is up to date."))
+        let err = Data(#"{"status":"error","error":"The update is not signed by FreeDive's update key, so it was refused."}"#.utf8)
         #expect(UpdateCheck.parse(err, current: "0.2.0")
-            == .failed("The update is not signed by Free Dive's update key, so it was refused.", releases: nil))
+            == .failed("The update is not signed by FreeDive's update key, so it was refused.", releases: nil))
         let nokey = Data(#"{"status":"no_key","message":"m","releases_url":"https://github.com/o/freedive/releases"}"#.utf8)
         #expect(UpdateCheck.parse(nokey, current: "0.2.0") == .noKey("m", releasesURL: URL(string: "https://github.com/o/freedive/releases")))
         let nobuild = Data(#"{"status":"no_build","message":"none"}"#.utf8)

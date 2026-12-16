@@ -1,13 +1,13 @@
-"""What Free Dive puts on the screen: the companion (the Drop, in
+"""What FreeDive puts on the screen: the companion (the Drop, in
 companion.py: its states, pill and speech bubble), Guide's drawings, and the
 bar at the top. None of it is ever focused by the agent's work, and Windows
 leaves all of it out of every screen capture (WDA_EXCLUDEFROMCAPTURE), so the
-model never sees, or clicks, Free Dive's own things.
+model never sees, or clicks, FreeDive's own things.
 
 Guide's drawings (circle, arrow, rectangle) go on a window that covers every
 screen, shown only while something is drawn; a point is the Drop flying there.
 
-Tk runs on the thread that calls `run()` (Free Dive's main thread); other
+Tk runs on the thread that calls `run()` (FreeDive's main thread); other
 threads call `agent()`, `user()`, `hide()` and `ink()`, which only queue.
 """
 

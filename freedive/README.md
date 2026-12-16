@@ -1,4 +1,4 @@
-# Free Dive app: internals
+# FreeDive app: internals
 
 What you use, and how to install it, is in the [main README](../README.md). This page is for
 working on the app itself.

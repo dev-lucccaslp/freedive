@@ -1,4 +1,4 @@
-"""Free Dive: the decisions, with no window and no Windows API.
+"""FreeDive: the decisions, with no window and no Windows API.
 
 Everything here is plain Python so it is tested on any OS
 (freedive/tests/test_core.py). The window (freedive_app.pyw) and the Win32
@@ -12,7 +12,7 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-APP_NAME = "Free Dive"
+APP_NAME = "FreeDive"
 APP_ID = "FreeDive.App"
 CREDENTIAL_PREFIX = "FreeDive/"
 DEFAULT_TASK_SECONDS = 180
@@ -153,7 +153,7 @@ def _plain_words(text: str) -> list[str]:
     return [w for w in words if w not in ("free", "dive", "freedive", "ei", "hey", "oi")]
 
 
-# Said to turn Free Dive off: the microphone stops, the bar closes, a request stops.
+# Said to turn FreeDive off: the microphone stops, the bar closes, a request stops.
 OFF_PHRASES = {
     "desliga", "desligar", "desligue", "pode desligar", "desliga ai", "desliga tudo", "desliga o microfone",
     "desliga o mic", "desligar o microfone", "para de ouvir", "pare de ouvir", "para de escutar", "pare de escutar",
@@ -170,7 +170,7 @@ _OFF_OBJECTS = {"ouvir", "ouvindo", "escutar", "escutando", "microfone", "mic", 
 
 
 def voice_command(text: str) -> str | None:
-    """A short sentence that is a command to Free Dive itself, not a request:
+    """A short sentence that is a command to FreeDive itself, not a request:
     "off" (turn off: microphone, bar and any request), "stop" (stop the
     request), or None."""
     words = _plain_words(text)
@@ -322,7 +322,7 @@ def live_command(exe: str, port: int, provider: str, mode: str, app: str | None,
     if mode not in MODES:
         raise RequestError(f"Modo desconhecido: {mode}")
     if mode == "background" and not app:
-        raise RequestError("No modo No app, escolha o app em que o Free Dive pode agir.")
+        raise RequestError("No modo No app, escolha o app em que o FreeDive pode agir.")
     if mode == "drive" and not drive_consent:
         raise ConsentNeeded("Permita o modo Tela toda primeiro.")
     cmd = [exe, "--brain", f"ws://127.0.0.1:{port}/v1/session", "--live", provider, "--mode", mode]
@@ -427,13 +427,13 @@ class Settings:
     voice_name: str = ""  # that voice ("" = the first Portuguese one on this PC)
     send_on_release: bool = True  # releasing the talk shortcut sends the request
     live_provider: str = LOCAL_LIVE  # Live mode: the user's plan, or a realtime model with a key
-    bubble: bool = True  # Free Dive's words in a bubble next to the pointer
+    bubble: bool = True  # FreeDive's words in a bubble next to the pointer
     history: list[str] = field(default_factory=list)
     memory_on: bool = True  # the model gets the notes and recent requests as context
     memory_notes: list[str] = field(default_factory=list)  # what the user asked it to remember
     bar_pos: str = "center"  # the bar at the top of the screen: left, center or right
     bar_voice: bool = True  # the bar opens listening (Ctrl+D switches to typing)
-    action_speed: str = "balanced"  # Tela toda: how long Free Dive's own cursor glides to each spot
+    action_speed: str = "balanced"  # Tela toda: how long FreeDive's own cursor glides to each spot
 
     def add_note(self, text: str) -> str:
         """Keep a note (the newest first); returns it as kept."""
@@ -600,7 +600,7 @@ def remember_request(text: str) -> str | None:
 
 CONVERSATION_MINUTES = 15  # a conversation goes on while its last turn is this recent
 MAX_TURNS = 6
-IGNORED = "(ignorado)"  # the reply to a sentence that was not meant for Free Dive
+IGNORED = "(ignorado)"  # the reply to a sentence that was not meant for FreeDive
 SPOKEN_HINT = (
     "O pedido atual foi falado ao microfone e transcrito; pode ter erros de transcrição, "
     "ou ser conversa com outra pessoa na sala. Se não for um pedido para você, não faça nada "
@@ -649,8 +649,8 @@ MODE_SHORT = dict(BAR_MODES, background="No app")
 BAR_POSITIONS = ("left", "center", "right")
 
 # Tela toda: the companion (the Drop) flies to each spot before it clicks, as
-# Free Dive's does, and the user's pointer goes back where it was. Speed, as in
-# Free Dive's settings: its flight speed, in percent (0.55-1.2 s at 100).
+# FreeDive's does, and the user's pointer goes back where it was. Speed, as in
+# FreeDive's settings: its flight speed, in percent (0.55-1.2 s at 100).
 ACTION_SPEEDS = {"deliberate": ("Cuidadosa", 65), "balanced": ("Equilibrada", 100), "fast": ("Rápida", 160)}
 AGENT_CURSOR_ENV = "FREEDIVE_AGENT_CURSOR"
 
@@ -706,11 +706,11 @@ def client_command(exe: str, port: int, text: str, mode: str, app: str | None, s
                    drive_consent: bool = False, memory_file: str | None = None) -> list[str]:
     text = " ".join(text.split())
     if not text:
-        raise RequestError("Escreva o que o Free Dive deve fazer.")
+        raise RequestError("Escreva o que o FreeDive deve fazer.")
     if mode not in MODES:
         raise RequestError(f"Modo desconhecido: {mode}")
     if mode == "background" and not app:
-        raise RequestError("No modo No app, escolha o app em que o Free Dive pode agir.")
+        raise RequestError("No modo No app, escolha o app em que o FreeDive pode agir.")
     if mode == "drive" and not drive_consent:
         raise ConsentNeeded("Permita o modo Tela toda primeiro.")
     cmd = [exe, "--brain", f"ws://127.0.0.1:{port}/v1/session", "--text", text, "--mode", mode]
@@ -755,7 +755,7 @@ class Outcome:
 
 
 # The client's own stderr lines that are information, not errors.
-_INFO = ("Free Dive is sharing", "Free Dive shares")
+_INFO = ("FreeDive is sharing", "FreeDive shares")
 
 
 def parse_client(stdout: str, stderr: str, code: int) -> Outcome:
@@ -781,13 +781,13 @@ def friendly(err: str) -> str:
     """Plain-language versions of the client's common errors."""
     e = err.lower()
     if "cannot reach the brain" in e or "handshake failed" in e:
-        return "O cérebro do Free Dive não respondeu. Feche e abra o app de novo."
+        return "O cérebro do FreeDive não respondeu. Feche e abra o app de novo."
     if "no visible window" in e or "no running" in e:
         return "O app escolhido não tem janela visível. Abra-o (sem minimizar) e tente de novo."
     if "timed out before the task ended" in e:
         return "Demorou demais e foi interrompido. Tente um pedido menor ou aumente o tempo nas configurações."
     if "no_target_app" in e:
-        return "Em segundo plano, escolha o app em que o Free Dive pode agir."
+        return "Em segundo plano, escolha o app em que o FreeDive pode agir."
     return err
 
 
@@ -850,7 +850,7 @@ def saved_port(text: str) -> int | None:
 
 def apps_for_picker(names: list[str]) -> list[str]:
     """Executable names (without .exe) for "Só neste app", deduplicated, sorted,
-    without Free Dive itself and shell plumbing."""
+    without FreeDive itself and shell plumbing."""
     skip = {"explorer", "applicationframehost", "textinputhost", "shellexperiencehost", "searchhost",
             "startmenuexperiencehost", "systemsettings", "pythonw", "python", "freedive-windows"}
     out = {n.removesuffix(".exe").removesuffix(".EXE") for n in names if n}

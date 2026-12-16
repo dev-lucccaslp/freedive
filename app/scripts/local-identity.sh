@@ -18,9 +18,9 @@
 #   rm "$HOME/Library/Application Support/FreeDive/signing-keychain.pass"
 set -eu
 
-NAME="Free Dive Local Signing"
+NAME="FreeDive Local Signing"
 KC="$HOME/Library/Keychains/freedive-signing.keychain-db"
-SUPPORT="$HOME/Library/Application Support/Free Dive"
+SUPPORT="$HOME/Library/Application Support/FreeDive"
 PASSFILE="$SUPPORT/signing-keychain.pass"
 
 identity() { security find-certificate -c "$NAME" -Z "$KC" 2>/dev/null | awk '/SHA-1/{print $3; exit}'; }

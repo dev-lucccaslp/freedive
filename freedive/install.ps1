@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Instala o Free Dive a partir deste repositório: o cérebro (Python), o cliente
+  Instala o FreeDive a partir deste repositório: o cérebro (Python), o cliente
   nativo (Rust) e a janela, com atalhos no Menu Iniciar e na Área de Trabalho.
 
 .DESCRIPTION
@@ -41,7 +41,7 @@ $uv = Get-Command uv -ErrorAction SilentlyContinue
 if (-not $uv -and -not (Get-Command py -ErrorAction SilentlyContinue)) { Fail "Nem uv nem Python encontrados. Instale com: winget install astral-sh.uv" }
 Write-Host "  Rust, Build Tools ($vc) e Python ok"
 
-# Stop a running Free Dive before replacing its files.
+# Stop a running FreeDive before replacing its files.
 Get-CimInstance Win32_Process -Filter "Name = 'pythonw.exe' OR Name = 'python.exe' OR Name = 'freedive-windows.exe'" |
   Where-Object { $_.CommandLine -and $_.CommandLine -like "*$Dest*" } |
   ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
@@ -87,7 +87,7 @@ if (-not $NoVoiceModel) {
   if ($LASTEXITCODE -ne 0) {
     Write-Host "  baixando o modelo de voz local (cerca de 670 MB, uma vez só)..."
     & $Py -B -m freedive.cli speech-model install parakeet:v3 | Select-Object -Last 1
-    if ($LASTEXITCODE -ne 0) { Write-Host "  o modelo de voz não baixou agora; o Free Dive oferece de novo em Configurações > Voz" -ForegroundColor Yellow }
+    if ($LASTEXITCODE -ne 0) { Write-Host "  o modelo de voz não baixou agora; o FreeDive oferece de novo em Configurações > Voz" -ForegroundColor Yellow }
   }
   Write-Host "  voz local ok"
 }
@@ -106,7 +106,7 @@ if (-not $KeepBuild) { Remove-Item -LiteralPath $Build -Recurse -Force -ErrorAct
 Write-Host "  cliente ok"
 
 # ---------------------------------------------------------------- 4. app
-Step 4 "Copiando a janela do Free Dive"
+Step 4 "Copiando a janela do FreeDive"
 # freedive_app.pyw, not freedive.pyw: on Windows a .pyw imports too, and
 # `import freedive` (the brain) must never find the app itself.
 foreach ($f in "freedive_app.pyw", "freedive_core.py", "overlay.py", "companion.py", "bar.py", "winapi.py", "make_icon.py", "ui.html", "logo.svg", "icon.png") {
@@ -133,16 +133,21 @@ Remove-Item -LiteralPath (Join-Path $Dest "app\freedive.pyw") -ErrorAction Silen
 if (-not $NoShortcuts) {
   $shell = New-Object -ComObject WScript.Shell
   $places = @(
-    (Join-Path ([Environment]::GetFolderPath("Programs")) "Free Dive.lnk"),
-    (Join-Path ([Environment]::GetFolderPath("Desktop")) "Free Dive.lnk")
+    (Join-Path ([Environment]::GetFolderPath("Programs")) "FreeDive.lnk"),
+    (Join-Path ([Environment]::GetFolderPath("Desktop")) "FreeDive.lnk")
   )
+  # Before the name was one word the shortcuts were "Free Dive.lnk": they go, so only one is left.
+  foreach ($place in "Programs", "Desktop") {
+    $was = Join-Path ([Environment]::GetFolderPath($place)) "Free Dive.lnk"
+    if (Test-Path -LiteralPath $was) { Remove-Item -LiteralPath $was -Force }
+  }
   foreach ($lnk in $places) {
     $s = $shell.CreateShortcut($lnk)
     $s.TargetPath = $Pyw
     $s.Arguments = "`"$Main`""
     $s.WorkingDirectory = $Dest
     $s.IconLocation = "$Icon,0"
-    $s.Description = "Free Dive: diga o que fazer na tela"
+    $s.Description = "FreeDive: diga o que fazer na tela"
     $s.Save()
     Write-Host "  $lnk"
   }
@@ -152,6 +157,6 @@ if (-not $NoShortcuts) {
 }
 
 Write-Host ""
-Write-Host "Free Dive instalado em $Dest" -ForegroundColor Green
-Write-Host "Abra pelo Menu Iniciar ou pela Área de Trabalho (Free Dive). Ctrl+Espaço abre a barra."
+Write-Host "FreeDive instalado em $Dest" -ForegroundColor Green
+Write-Host "Abra pelo Menu Iniciar ou pela Área de Trabalho (FreeDive). Ctrl+Espaço abre a barra."
 Write-Host "Para abrir agora: & `"$Pyw`" `"$Main`""

@@ -76,7 +76,7 @@ make_app() {
 }
 
 mkdir -p "$OUT"
-make_app "Free Dive" FreeDiveApp Resources/FreeDive-Info.plist Resources/FreeDive.entitlements Resources/AppIcon.icns
+make_app "FreeDive" FreeDiveApp Resources/FreeDive-Info.plist Resources/FreeDive.entitlements Resources/AppIcon.icns
 make_app "FixtureApp" FixtureApp Resources/FixtureApp-Info.plist Resources/FixtureApp.entitlements
 # Headless client next to the apps, same signature.
 cp "$BIN/freedive-client" "$OUT/freedive-client"

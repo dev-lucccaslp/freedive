@@ -1,4 +1,4 @@
-# Free Dive for Windows
+# FreeDive for Windows
 
 The Windows client: the shared Rust core (`../core`) plus real Windows
 backends. One binary, `freedive-windows`, talks to the brain over the loopback
@@ -51,7 +51,7 @@ the agent) applies while commands run or the agent holds a key or button,
 and not in background or guide mode, as in the macOS app: the rest of the
 batch never runs and held keys are let go.
 
-Esc twice may not reach Free Dive while a window running as administrator
+Esc twice may not reach FreeDive while a window running as administrator
 has focus: Windows does not pass input meant for an elevated window to a
 non-elevated process's hooks. Click a normal window first, or close the
 terminal running `freedive-windows`. The client says so before the first frame.
