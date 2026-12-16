@@ -162,19 +162,49 @@ OFF_PHRASES = {
 }
 
 
+# "Para de me ouvir agora", "pode desligar o microfone", "stop listening please":
+# a verb that stops and a word for the listening, in any order.
+_OFF_VERBS = {"para", "pare", "parar", "paro", "desliga", "desligar", "desligue", "chega", "encerra", "encerrar",
+              "stop", "quit", "turn"}
+_OFF_OBJECTS = {"ouvir", "ouvindo", "escutar", "escutando", "microfone", "mic", "audio", "listening", "microphone"}
+
+
 def voice_command(text: str) -> str | None:
     """A short sentence that is a command to Free Dive itself, not a request:
     "off" (turn off: microphone, bar and any request), "stop" (stop the
     request), or None."""
     words = _plain_words(text)
-    if not 0 < len(words) <= 5:
+    if not 0 < len(words) <= 7:
         return None
     phrase = " ".join(words)
     if phrase in OFF_PHRASES or phrase.removesuffix(" por favor") in OFF_PHRASES:
         return "off"
+    if set(words) & _OFF_VERBS and set(words) & _OFF_OBJECTS:
+        return "off"
+    if len(words) > 5:
+        return None
     if all(w in STOP_WORDS for w in words) and len(words) <= 2:
         return "stop"
     return None
+
+
+# Words a Portuguese or Spanish speaker's short command turns into when the
+# local model hears it as English ("para de ouvir" came out as "Just yeah.").
+_ENGLISH_FILLER = {
+    "just", "yeah", "yes", "yep", "yup", "the", "you", "and", "it", "its", "is", "so", "oh", "uh", "um", "hmm", "mm",
+    "huh", "ok", "okay", "thank", "thanks", "right", "well", "i", "a", "what", "this", "that", "to", "of", "in", "on",
+    "my", "me", "we", "hi", "hello", "wow", "all", "be", "do", "not", "no", "now", "go", "there", "here",
+}
+
+
+def misheard(text: str, language: str = "pt-BR") -> bool:
+    """True for a few English filler words when the user speaks Portuguese or
+    Spanish: almost surely a short phrase the local model got wrong, not a
+    request to run ("Just yeah.")."""
+    if not language.lower().startswith(("pt", "es")):
+        return False
+    words = _plain_words(text)
+    return 0 < len(words) <= 4 and all(w in _ENGLISH_FILLER for w in words)
 
 
 _ASKS = (

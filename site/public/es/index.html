@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free Dive · el agente de IA que se sumerge en tu pantalla</title>
+<title>Free Dive: el agente de IA que se sumerge en tu pantalla</title>
 <meta name="description" content="Free Dive es un agente de IA gratuito y de código abierto para Windows: pulsa Ctrl+Espacio, habla o escribe, y hace clic, escribe y desplaza la pantalla por ti, con tu suscripción de ChatGPT o Claude.">
 <link rel="canonical" href="https://freedive.run/es/">
 <link rel="alternate" hreflang="en" href="https://freedive.run/">
@@ -11,251 +11,353 @@
 <link rel="alternate" hreflang="pt-BR" href="https://freedive.run/pt/">
 <link rel="alternate" hreflang="x-default" href="https://freedive.run/">
 <link rel="icon" href="/logo.svg" type="image/svg+xml">
-<meta name="theme-color" content="#4aa3dc">
+<meta name="theme-color" content="#1f6fb2">
 <meta name="referrer" content="no-referrer">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://freedive.run/es/">
-<meta property="og:title" content="Free Dive · el agente de IA que se sumerge en tu pantalla">
-<meta property="og:description" content="Pulsa Ctrl+Espacio, habla o escribe. Hace clic, escribe y desplaza por ti en Windows, con tu suscripción de ChatGPT o Claude.">
+<meta property="og:title" content="Free Dive: el agente de IA que se sumerge en tu pantalla">
+<meta property="og:description" content="Pulsa Ctrl+Espacio, habla o escribe. Hace clic, escribe y desplaza por ti, en Windows.">
 <meta property="og:image" content="https://freedive.run/hero-light.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
+/* Free Dive. One accent (the logo's deep blue), cool neutrals, light and dark
+   from the system. Radius rule: interactive things are pills, panels 20px,
+   small surfaces 12px. Fonts: the system's (Segoe UI Variable on Windows). */
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#000000);--ink:light-dark(#1d2733,#f5f7fa);--muted:light-dark(#6b7785,#9aa6b2);
---tile:light-dark(#f4f8fb,#111418);--tile2:light-dark(#ffffff,#1a1f25);--line:light-dark(#e4ebf1,#262c33);
---blue:light-dark(#2f8fd0,#6fbdf0);--sky:light-dark(#e6f3fc,#0f2436);--sky2:light-dark(#cfe7f7,#16344d);
---rose:light-dark(#e4807a,#f0a39c);--rose-soft:light-dark(#fcecea,#341f22)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+ --bg:light-dark(#f5f7fa,#0b0f14);--bg2:light-dark(#edf1f5,#10161d);--surface:light-dark(#fdfeff,#141b23);
+ --ink:light-dark(#0f1720,#edf1f5);--ink2:light-dark(#36424f,#c5ced8);--muted:light-dark(#566270,#97a3b0);
+ --line:light-dark(#dde4eb,#222c37);--accent:light-dark(#1f6fb2,#62b4ea);--on-accent:light-dark(#fdfeff,#06111b);
+ --accent-soft:light-dark(#e3eff9,#132a3d);
+ --dive:#4aa3dc;--dive-hi:#a6dbf7;--dive-deep:#2271b3;--coral:#e8756d;--hold:#f2a600;--hold-hi:#ffd77a;--cut:#e3365a;--landed:#1fa971;
+ --sky:linear-gradient(165deg,#dcecf9 0%,#cfe5f7 48%,#f2e2e0 100%);
+ --shadow:0 1px 2px rgb(15 45 80/.06),0 14px 34px -14px rgb(15 45 80/.22);
+ --ease:cubic-bezier(.16,1,.3,1);
+ --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+ --display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--sky:linear-gradient(165deg,#12293d 0%,#0e1d2c 55%,#1b1720 100%);
+ --shadow:0 1px 2px rgb(0 0 0/.3),0 18px 40px -16px rgb(0 0 0/.6)}}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:64px;scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI Variable Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-h1,h2,h3{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,"Segoe UI Variable Display","Segoe UI",sans-serif;font-weight:700;letter-spacing:-.035em;line-height:1.05}
-h1{font-size:clamp(48px,8.4vw,96px);letter-spacing:-.045em}
-h2{font-size:clamp(36px,5.4vw,64px)}
-h3{font-size:clamp(22px,2.4vw,28px);letter-spacing:-.02em;line-height:1.12}
-p{margin:0}a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding-inline:max(22px,4vw)}
-.muted{color:var(--muted)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 24px;border-radius:999px;background:var(--blue);color:#fff;font:500 17px inherit;font-family:inherit;text-decoration:none;border:0;cursor:pointer;transition:filter .2s}
-.btn:hover{filter:brightness(1.08)}
-.link{color:var(--blue);text-decoration:none;font-weight:500}
-.link:hover{text-decoration:underline}
-html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 45%,transparent) transparent}
-::-webkit-scrollbar{width:10px;height:10px;background:transparent}
-::-webkit-scrollbar-track{background:transparent}
-::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 40%,transparent);border-radius:999px;border:3px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--muted) 65%,transparent)}
-::-webkit-scrollbar-corner{background:transparent}
-:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 60%,transparent);outline-offset:3px;border-radius:8px}
+html{scroll-padding-top:76px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;letter-spacing:-.03em;line-height:1.06;text-wrap:balance}
+h2{font-size:clamp(32px,4.2vw,52px)}
+h3{font-size:19px;letter-spacing:-.015em;line-height:1.25}
+p{margin:0;text-wrap:pretty}
+a{color:inherit}
+svg.i{width:1.15em;height:1.15em;flex:none;fill:currentColor}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.lede{font-size:clamp(18px,1.6vw,21px);color:var(--muted);max-width:34ch;margin-top:20px}
+.sub{color:var(--muted);font-size:18px;max-width:58ch;margin-top:14px}
+.eye{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+section{padding:clamp(88px,11vw,140px) 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 24px;border-radius:999px;border:1px solid transparent;
+ background:var(--accent);color:var(--on-accent);font:600 16px/1 var(--sans);text-decoration:none;white-space:nowrap;cursor:pointer;
+ transition:transform .2s var(--ease),background .2s,box-shadow .2s;box-shadow:0 8px 20px -10px rgb(31 111 178/.7)}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(1px) scale(.98)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);box-shadow:none}
+.btn.ghost:hover{background:var(--surface)}
+.btn.sm{min-height:36px;padding:0 16px;font-size:14px}
 
 /* nav */
-nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-nav .wrap{display:flex;align-items:center;gap:28px;height:52px;font-size:14px}
-.brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.02em;text-decoration:none}
-.brand svg{width:26px;height:26px}
-nav .links{display:flex;gap:28px;margin-left:auto}
-nav .links a{text-decoration:none;color:var(--muted)}nav .links a:hover{color:var(--ink)}
-nav .btn{min-height:32px;padding:0 16px;font-size:14px}
-.lang{display:flex;gap:2px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--muted) 14%,transparent)}
-nav .links+.lang{margin-left:4px}
-.lang a{padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.02em;text-decoration:none;color:var(--muted);transition:background .2s,color .2s}
-.lang a:hover{color:var(--ink)}
-.lang a[aria-current]{background:var(--tile2);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
-@media(max-width:760px){.lang{margin-left:auto}nav .btn{margin-left:8px}}
-@media(max-width:760px){nav .links{display:none}nav .btn{margin-left:auto}}
+nav{position:sticky;top:0;z-index:30;height:64px;background:color-mix(in srgb,var(--bg) 82%,transparent);
+ backdrop-filter:saturate(1.6) blur(16px);-webkit-backdrop-filter:saturate(1.6) blur(16px);border-bottom:1px solid transparent;transition:border-color .3s}
+nav.scrolled{border-bottom-color:var(--line)}
+nav .wrap{height:100%;display:flex;align-items:center;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap;font:700 18px var(--display);letter-spacing:-.02em;text-decoration:none}
+.brand svg{width:30px;height:30px}
+.links{display:flex;gap:26px;margin-left:auto;font-size:15px}
+.links a{text-decoration:none;color:var(--ink2);transition:color .2s}.links a:hover{color:var(--accent)}
+.gh{display:grid;place-items:center;width:36px;height:36px;border-radius:999px;color:var(--ink2);text-decoration:none}
+.gh:hover{background:var(--bg2);color:var(--ink)}.gh svg{width:21px;height:21px}
+.lang{position:relative}
+.lang summary{list-style:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 10px 0 12px;border-radius:999px;border:1px solid var(--line);
+ font-size:13px;font-weight:600;letter-spacing:.02em;color:var(--ink2);cursor:pointer;user-select:none;transition:background .2s}
+.lang summary::-webkit-details-marker{display:none}
+.lang summary:hover{background:var(--surface)}
+.lang img{width:20px;height:15px;border-radius:3px;box-shadow:0 0 0 1px rgb(0 0 0/.12);object-fit:cover;flex:none}
+.lang summary svg{width:12px;height:12px;color:var(--muted);transition:transform .25s var(--ease)}
+.lang[open] summary svg{transform:rotate(180deg)}
+.lang ul{position:absolute;right:0;top:calc(100% + 8px);z-index:40;min-width:180px;margin:0;padding:6px;list-style:none;border-radius:12px;
+ background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);animation:menu .18s var(--ease)}
+@keyframes menu{from{opacity:0;transform:translateY(-4px)}}
+.lang li a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-decoration:none;font-size:15px;color:var(--ink2)}
+.lang li a:hover{background:var(--bg2);color:var(--ink)}
+.lang li a[aria-current]{color:var(--accent);font-weight:600}
+footer .lang ul{top:auto;bottom:calc(100% + 8px)}
+@media(max-width:900px){.links{display:none}.lang{margin-left:auto}nav .wrap{gap:14px}}
+@media(max-width:480px){.gh{display:none}}
 
 /* hero */
-.hero{position:relative;padding:clamp(56px,9vw,120px) 0 0;text-align:center;overflow:hidden}
-.hero:before,.hero:after{content:"";position:absolute;z-index:-1;border-radius:50%;filter:blur(80px)}
-.hero:before{width:720px;height:520px;left:50%;top:-140px;transform:translate(-62%,calc(var(--par,0px)*.6));background:color-mix(in srgb,var(--sky2) 85%,transparent)}
-.hero:after{width:520px;height:420px;left:50%;top:-40px;transform:translate(8%,calc(var(--par,0px)*-.35));background:color-mix(in srgb,var(--rose-soft) 90%,transparent)}
-.icon{width:clamp(104px,13vw,148px);height:auto;filter:drop-shadow(0 22px 30px rgba(31,106,166,.28)) drop-shadow(0 4px 8px rgba(31,106,166,.15))}
-.hero .os{margin-top:22px;font-size:17px;font-weight:600;color:var(--rose)}
-.hero h1{margin-top:6px}
-.hero .lede{max-width:640px;margin:22px auto 0;font-size:clamp(19px,2.2vw,24px);line-height:1.35;color:var(--muted);letter-spacing:-.01em}
-.hero .lede b{color:var(--ink);font-weight:600}
-.cta{display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:34px}
+.hero{padding:clamp(40px,6vh,72px) 0 48px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:clamp(32px,5vw,72px);align-items:center;
+ min-height:min(calc(100dvh - 64px - 96px),760px)}
+.hero h1{font-size:clamp(46px,5.8vw,78px);letter-spacing:-.045em;line-height:1}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+.stagebox{position:relative}
+.stagebox figcaption{font-size:13px;color:var(--muted);margin-top:12px;text-align:right}
+@media(max-width:960px){.hero .wrap{grid-template-columns:1fr;min-height:0}.hero h1{font-size:clamp(44px,11vw,64px)}}
 
-/* stage */
-.stage{position:relative;max-width:1180px;margin:clamp(48px,7vw,88px) auto 0;padding-inline:max(16px,2.5vw)}
-.screen{position:relative;text-align:left;aspect-ratio:16/9.6;border-radius:clamp(14px,2vw,26px);overflow:hidden;font-size:clamp(7.5px,1.12vw,13.5px);
-box-shadow:0 0 0 1px rgba(29,39,51,.06),0 50px 100px -30px rgba(31,90,140,.35),0 30px 60px -40px rgba(0,0,0,.25)}
-.wall{position:absolute;inset:0;width:100%;height:100%}
-.win{position:absolute;color:#1d2733;background:rgba(255,255,255,.93);border-radius:1em;overflow:hidden;
-box-shadow:0 0 0 .07em rgba(29,39,51,.1),0 2.4em 5em -1.6em rgba(16,60,100,.45),0 .6em 1.2em -.6em rgba(16,60,100,.2)}
-.tb{display:flex;align-items:center;gap:.7em;height:2.9em;padding:0 1.1em;font-weight:500;color:#3a4652}
-.tb .ctl{margin-left:auto;display:flex;gap:1.6em;color:#7c8894}
-.tb .ctl i{display:block;width:.8em;height:.8em;border:.1em solid currentColor;border-radius:.15em}
-.tb .ctl i:first-child{height:0;border-width:.1em 0 0;margin-top:.4em}
-.tb .ctl i:last-child{border:0;position:relative}
-.tb .ctl i:last-child:before,.tb .ctl i:last-child:after{content:"";position:absolute;left:50%;top:-.15em;width:.1em;height:1.1em;background:currentColor;transform:rotate(45deg)}
-.tb .ctl i:last-child:after{transform:rotate(-45deg)}
-.note{left:20%;top:17%;width:60%;height:68%}
-.note .tabs{display:flex;gap:1.6em;padding:.4em 1.2em .7em;color:#7c8894;border-bottom:1px solid #eef2f5}
-.note .doc{padding:1.3em 1.5em;font:1.08em/1.9 "Cascadia Mono",Consolas,ui-monospace,monospace;color:#2b3844}
-.typed{background:linear-gradient(transparent 12%,#fcecea 12%,#fcecea 88%,transparent 88%);box-shadow:.14em 0 0 #e4807a}
-.cursor{position:relative;display:inline-block;vertical-align:middle;margin-left:.8em;width:1.8em;height:1.8em}
-.cursor i{position:absolute;inset:.45em;border-radius:50%;background:#e4807a;box-shadow:0 .2em .6em rgba(228,128,122,.6)}
-.cursor b{position:absolute;inset:0;border-radius:50%;border:.14em solid rgba(228,128,122,.5)}
-.fbar{position:absolute;left:50%;top:4.5%;transform:translateX(-50%);width:min(64%,46em);display:flex;align-items:center;gap:.8em;padding:.55em .6em .55em 1.1em;border-radius:999px;background:rgba(255,255,255,.95);color:#1d2733;box-shadow:0 0 0 .07em rgba(34,113,179,.14),0 1.6em 3.2em -1.2em rgba(16,60,100,.45)}
-.fbar .dot{width:.85em;height:.85em;flex:none;border-radius:50%;background:#e8756d}
-.fbar .q{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:1.12em}
-.fbar .chip{flex:none;padding:.35em .8em;border-radius:999px;background:#eef6fc;color:#2f8fd0;font-weight:600;font-size:.86em}
-.fbar .st{width:2.2em;height:2.2em;flex:none;border-radius:50%;background:#1d2733;display:grid;place-items:center}.fbar .st:after{content:"";width:.7em;height:.7em;border-radius:.15em;background:#fff}
-.fbar .mic{width:2.2em;height:2.2em}
-.dropx{position:relative;display:inline-block;vertical-align:middle;margin-left:.5em;width:2.2em;height:2.2em}
-.dropx svg{position:absolute;left:-.1em;top:-.1em;width:2.3em;height:2.3em;filter:drop-shadow(0 .25em .35em rgba(34,113,179,.45))}
-.dropx .bub{position:absolute;border-radius:50%;border:.1em solid #4aa3dc;background:rgba(124,196,240,.18)}
-.tagx{position:absolute;left:2.7em;top:.05em;display:flex;align-items:center;gap:.55em;white-space:nowrap;padding:.3em .45em .3em .8em;border-radius:999px;background:#fff;font:600 .82em/1.2 -apple-system,"Segoe UI",Inter,sans-serif;color:#1d2733;box-shadow:0 0 0 .07em rgba(34,113,179,.16),0 .6em 1.2em -.6em rgba(16,60,100,.35)}
-.tagx:before{content:"";width:.55em;height:.55em;border-radius:50%;background:#4aa3dc}
-.tagx i{width:1.4em;height:1.4em;border-radius:50%;background:rgba(74,163,220,.14);display:grid;place-items:center}.tagx i:after{content:"";width:.5em;height:.5em;border-radius:.12em;background:#2271b3}
-.panel{right:5%;top:8%;width:34%;min-width:0;padding:1.3em;display:grid;gap:1em;background:rgba(255,255,255,.78);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);border-radius:1.4em}
-.ph{display:flex;align-items:center;gap:.6em;font-weight:600;font-size:1.12em;letter-spacing:-.01em}
-.ph svg{width:1.7em;height:1.7em}
-.badge{margin-left:auto;display:flex;align-items:center;gap:.45em;font-size:.82em;font-weight:500;color:#6b7785;background:#fff;padding:.3em .7em;border-radius:999px;box-shadow:0 0 0 .07em #e4ebf1}
-.badge:before{content:"";width:.55em;height:.55em;border-radius:50%;background:#e4807a}
-.field{display:flex;align-items:center;gap:.75em;padding:.75em .8em;background:#fff;border-radius:.9em;box-shadow:0 0 0 .07em #e4ebf1,0 .3em .8em -.4em rgba(16,60,100,.2)}
-.mic{width:2.1em;height:2.1em;flex:none;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#f3a39d,#e4807a);color:#fff}
-.mic svg{width:1.05em;height:1.05em}
-.key{margin-left:auto;flex:none;font-size:.78em;font-weight:500;padding:.25em .55em;border-radius:.45em;background:#f4f8fb;color:#6b7785;box-shadow:inset 0 -.1em 0 #e4ebf1}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);padding:.22em;background:rgba(118,138,156,.14);border-radius:.75em;font-size:.88em;font-weight:500;text-align:center;color:#56636f}
-.seg span{padding:.42em 0;border-radius:.55em}
-.seg span.on{background:#fff;color:#1d2733;box-shadow:0 .1em .3em rgba(0,0,0,.12)}
-.hint{font-size:.84em;color:#6b7785;margin-top:-.3em}
-.steps{display:grid;gap:.15em;font-size:.92em}
-.steps div{display:flex;align-items:center;gap:.7em;padding:.5em .2em;border-top:1px solid rgba(29,39,51,.06)}
-.steps div:before{content:"";width:.5em;height:.5em;border-radius:50%;background:#2f8fd0;flex:none}
-.steps div.now{color:#b8554f;font-weight:500}.steps div.now:before{background:#e4807a;box-shadow:0 0 0 .25em #fcecea}
-.steps em{margin-left:auto;font-style:normal;color:#9aa6b2;font-size:.9em}
-.dock{position:absolute;left:50%;bottom:2.5%;transform:translateX(-50%);display:flex;gap:.7em;padding:.55em .8em;border-radius:1.3em;background:rgba(255,255,255,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 0 0 .07em rgba(255,255,255,.6)}
-.dock i{width:2.6em;height:2.6em;border-radius:.7em;background:linear-gradient(#ffffff,#e6eef4);box-shadow:0 .1em .3em rgba(16,60,100,.15)}
-.dock i.np{background:linear-gradient(#bfe4f8,#7cc0ea)}
-.dock svg{width:2.6em;height:2.6em}
-.dock .run{position:relative}.dock .run:after{content:"";position:absolute;left:50%;bottom:-.4em;width:.35em;height:.35em;margin-left:-.17em;border-radius:50%;background:#1d2733;opacity:.5}
-@media(max-width:640px){.fbar{width:88%}.fbar .chip{display:none}.note{width:60%;height:60%;top:8%}.panel{width:50%;right:3%;top:6%;gap:.6em;padding:.9em}.steps div:nth-child(n+3),.hint{display:none}}
-.caption{margin-top:18px;font-size:14px;color:var(--muted);text-align:center}
+/* the live demo: a fixed 640 x 480 scene, scaled to its box by app.js */
+.stage{position:relative;aspect-ratio:4/3;border-radius:20px;background:var(--sky);overflow:hidden;box-shadow:var(--shadow);container-type:inline-size}
+.scene{position:absolute;left:0;top:0;width:640px;height:480px;transform-origin:0 0;transform:scale(var(--k,1));font-size:14px}
+.bar{position:absolute;left:60px;top:20px;width:520px;height:52px;border-radius:26px;background:var(--surface);box-shadow:var(--shadow);
+ display:flex;align-items:center;gap:10px;padding:0 10px 0 18px;z-index:4}
+.bar>svg.dropmark{width:20px;height:20px}
+.field{flex:1;position:relative;font-size:15px;white-space:nowrap;overflow:hidden;color:var(--ink)}
+.field .ph{color:var(--muted)}
+.caret{display:inline-block;width:1.5px;height:18px;background:var(--accent);vertical-align:-3px;margin-left:1px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.chip{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:13px;font-weight:600;white-space:nowrap}
+.chip svg{width:12px;height:12px}
+.round{display:grid;place-items:center;width:32px;height:32px;border-radius:999px;background:var(--bg2);color:var(--ink2);flex:none;transition:transform .3s var(--ease),opacity .3s,width .3s}
+.round svg{width:16px;height:16px}
+.round.stop{background:var(--ink);color:var(--bg);width:0;opacity:0;overflow:hidden}
+.working .round.stop{width:32px;opacity:1}
+.xbtn{color:var(--muted);display:grid;place-items:center;width:22px}.xbtn svg{width:14px;height:14px}
+.card{position:absolute;left:60px;top:80px;width:520px;border-radius:16px;background:var(--surface);box-shadow:var(--shadow);padding:12px 18px 14px;z-index:4;
+ opacity:0;transform:translateY(-8px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.card.on{opacity:1;transform:none}
+.heard{font-style:italic;color:var(--muted);font-size:13px}
+.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin-top:4px}
+.dots{display:inline-flex;gap:3px}.dots i{width:5px;height:5px;border-radius:999px;background:var(--dive);animation:pulse 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes pulse{0%,100%{opacity:.25}40%{opacity:1}}
+.reply{font-weight:600;font-size:15px;margin-top:4px}
+.reply:empty,.status[hidden]{display:none}
+
+.win{position:absolute;left:36px;right:36px;top:112px;bottom:22px;border-radius:10px;background:var(--surface);box-shadow:var(--shadow);overflow:hidden;
+ border:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.tbar{height:36px;display:flex;align-items:center;background:var(--bg2);padding-left:8px}
+.tab{display:flex;align-items:center;gap:8px;height:28px;margin-top:8px;padding:0 14px;border-radius:8px 8px 0 0;background:var(--surface);font-size:12px;color:var(--ink2)}
+.tab b{width:10px;height:10px;border-radius:3px;background:var(--dive)}
+.wc{margin-left:auto;display:flex;height:100%}
+.wc span{width:42px;display:grid;place-items:center;color:var(--muted)}.wc svg{width:11px;height:11px}
+.addr{height:38px;display:flex;align-items:center;padding:0 12px;border-bottom:1px solid var(--line)}
+.addr span{flex:1;height:26px;border-radius:999px;background:var(--bg2);display:flex;align-items:center;padding:0 14px;font-size:12px;color:var(--muted)}
+.page{padding:34px 0 0;display:flex;flex-direction:column;align-items:center}
+.page h4{margin:0;font:700 28px var(--display);letter-spacing:-.03em}
+.search{margin-top:18px;width:380px;height:42px;border-radius:999px;border:1.5px solid var(--line);display:flex;align-items:center;padding:0 18px;font-size:15px;
+ transition:border-color .3s,box-shadow .3s}
+.search.focus{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+.result{width:380px;margin-top:22px;opacity:0;transform:translateY(8px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.result.on{opacity:1;transform:none}
+.result small{color:var(--muted);font-size:13px}
+.result strong{display:block;font:700 26px var(--display);letter-spacing:-.02em;margin-top:2px}
+.skel{height:10px;border-radius:999px;background:var(--bg2);margin-top:12px}
+.skel.s2{width:72%}
+
+/* phones: a narrower scene (440 wide), so the words stay readable */
+.stage.narrow{aspect-ratio:1/1}
+.narrow .scene{width:440px;height:440px}
+.narrow .bar,.narrow .card{left:14px;width:412px}
+.narrow .bar .xbtn,.narrow .bar .round:not(.stop){display:none}
+.narrow .win{left:14px;right:14px}
+.narrow .search,.narrow .result{width:320px}
+.narrow .page{padding-top:26px}
+
+/* the drop, anywhere: a 28-unit svg whose tip is at (2, 2) */
+.drop{overflow:visible}
+.drop .d-body{fill:var(--dc,var(--dive));stroke:#fff;stroke-width:1.3;stroke-linejoin:round;transition:fill .5s}
+.drop .d-water{fill:var(--wc,var(--dive-deep));opacity:.85;transform:translateY(calc((1 - var(--w,0)) * 28px));transition:transform .9s var(--ease),fill .5s}
+.drop .d-check{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .45s var(--ease) .15s}
+[data-s=listening]{--dc:var(--coral)}
+[data-s=thinking]{--dc:var(--dive-hi);--wc:var(--dive);--w:.62}
+[data-s=waiting]{--dc:var(--hold-hi);--wc:var(--hold);--w:.8}
+[data-s=error]{--dc:var(--cut)}
+[data-s=done]{--dc:var(--landed)}
+[data-s=done] .d-check{stroke-dashoffset:0}
+
+.pilot{position:absolute;left:0;top:0;z-index:5;transform:translate(var(--x,470px),var(--y,400px));pointer-events:none}
+.pilot .drop{position:absolute;left:-2.2px;top:-2.2px;width:30px;height:30px;filter:drop-shadow(0 4px 6px rgb(11 58 99/.35))}
+.pilot.idle .drop{animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.ptag{position:absolute;left:30px;top:20px;display:flex;align-items:center;gap:8px;height:28px;padding:0 6px 0 12px;border-radius:999px;background:var(--surface);
+ box-shadow:var(--shadow);font-size:12.5px;white-space:nowrap;color:var(--ink);transition:opacity .3s}
+.ptag i{width:16px;height:16px;border-radius:999px;background:var(--bg2);display:grid;place-items:center}
+.ptag i::before{content:"";width:6px;height:6px;border-radius:1.5px;background:var(--ink2)}
+.ptag:empty{opacity:0}
+.bub{position:absolute;width:7px;height:7px;border-radius:999px;border:1.5px solid var(--dive);z-index:4;pointer-events:none;animation:bub 1.1s ease-out forwards}
+@keyframes bub{from{opacity:.9;transform:scale(1)}to{opacity:0;transform:translateY(-10px) scale(.5)}}
+.ring{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:999px;border:2px solid var(--dive);z-index:4;pointer-events:none;animation:ring .7s ease-out forwards}
+@keyframes ring{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:scale(1.6)}}
 
 /* models */
-.models{padding:72px 0 8px;text-align:center;max-width:1240px}
-.models p{font-size:15px;color:var(--muted)}
-.names{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 36px;margin-top:18px;font-size:clamp(18px,2vw,22px);font-weight:600;letter-spacing:-.02em;color:color-mix(in srgb,var(--ink) 78%,transparent)}
-.names{gap:12px 14px}
-.brand-chip{display:inline-flex;align-items:center;gap:10px;padding:10px 16px 10px 12px;border-radius:999px;background:var(--tile);box-shadow:inset 0 0 0 1px var(--line);font-size:16px;letter-spacing:-.01em;transition:transform .25s cubic-bezier(.2,.7,.2,1),box-shadow .25s}
-.brand-chip:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1px var(--line),0 10px 24px -14px rgba(16,60,100,.45)}
-.brand-chip svg{width:22px;height:22px;fill:currentColor;flex:none}
-.brand-chip b{font-weight:600;color:var(--ink)}
-.brand-chip em{font-style:normal;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:var(--rose-soft);color:var(--rose)}
+.models{padding:24px 0 0}
+.models p{text-align:center;color:var(--muted);font-size:14px}
+.logos{display:flex;flex-wrap:wrap;justify-content:center;gap:18px 44px;margin-top:18px;color:var(--ink2)}
+.logos span{display:flex;align-items:center;gap:9px;font:600 18px var(--display);letter-spacing:-.01em}
+.logos svg{width:22px;height:22px;fill:currentColor}
 
-/* bento */
-section{padding-block:clamp(72px,10vw,140px)}
-.head{text-align:center;max-width:760px;margin:0 auto clamp(40px,5vw,64px)}
-.head p{margin-top:16px;font-size:clamp(19px,2vw,22px);color:var(--muted);letter-spacing:-.01em}
-.bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
-.tile{background:var(--tile);border-radius:28px;padding:clamp(26px,3vw,38px);display:flex;flex-direction:column;gap:10px;overflow:hidden;position:relative;min-height:330px}
-.tile p{color:var(--muted);font-size:17px;max-width:440px}
-.tile .eye{font-size:15px;font-weight:600;color:var(--blue)}
-.tile .eye.r{color:var(--rose)}
-.w3{grid-column:span 3}.w2{grid-column:span 2}.w4{grid-column:span 4}
-@media(max-width:900px){.bento{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.w3,.w2,.w4{grid-column:span 2}.tile{min-height:0}}
-.vis{margin-top:auto;padding-top:22px}
-.mini{font-size:14px;max-width:420px}
-.mini .win{position:static}
-.mask{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px}
-.mask div{height:58px;border-radius:9px;background:#1d2733}
-.mask div.app{grid-column:span 2;background:#fff;box-shadow:0 0 0 1px #e4ebf1;display:grid;place-items:center;color:#6b7785;font-size:13px}
-.keys{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.keys kbd{display:grid;place-items:center;min-width:76px;height:64px;border-radius:14px;background:var(--tile2);box-shadow:0 1px 0 var(--line),0 4px 0 var(--line),0 10px 24px -12px rgba(16,60,100,.35);font:600 18px inherit;font-family:inherit;color:var(--ink)}
-.keys span{margin-left:6px;padding:8px 14px;border-radius:999px;background:var(--rose-soft);color:var(--rose);font-weight:600;font-size:15px}
-.big{font-size:clamp(54px,7vw,84px);font-weight:700;letter-spacing:-.05em;line-height:1;color:var(--blue)}
-.big.r{color:var(--rose)}
-.list{display:grid;gap:8px;font-size:15px}
-.list div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:12px;background:var(--tile2)}
-.list em{font-style:normal;color:var(--blue);font-weight:600}
-.list em.sk{color:var(--muted);font-weight:500}
-.lock{width:64px;height:64px;color:var(--blue)}
+/* how it works: a line the drop travels along */
+.how h2{max-width:14ch}
+.track{list-style:none;padding:0;position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:36px;margin-top:64px}
+.track::before,.track::after{content:"";position:absolute;left:22px;right:22px;top:21px;height:2px;border-radius:2px;background:var(--line)}
+.track::after{background:var(--accent);transform-origin:left;transform:scaleX(0);transition:transform 1.8s var(--ease)}
+.track.in::after{transform:scaleX(1)}
+.step{position:relative}
+.step .ic{position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;background:var(--bg);border:2px solid var(--line);
+ color:var(--muted);transition:border-color .4s,color .4s,background .4s;transition-delay:calc(var(--i)*.42s)}
+.step .ic svg{width:20px;height:20px}
+.track.in .ic{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.step h3{margin-top:22px;font-size:22px}
+.step p{margin-top:8px;color:var(--muted);font-size:16px}
+@media(max-width:860px){.track{grid-template-columns:1fr;gap:34px;padding-left:64px}
+ .track::before,.track::after{left:21px;right:auto;top:22px;bottom:22px;width:2px;height:auto}
+ .track::after{transform:scaleY(0);transform-origin:top}.track.in::after{transform:scaleY(1)}
+ .step .ic{position:absolute;left:-64px;top:-4px}.step h3{margin-top:0}}
 
-/* companion */
-.comp img{display:block;width:100%;height:auto;border-radius:22px}
-.comp .notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
-@media(max-width:760px){.comp .notes{grid-template-columns:minmax(0,1fr)}}
-.comp .notes div{padding:20px 22px;border-radius:18px;background:var(--tile)}
-.comp .notes b{display:block;font-weight:600;margin-bottom:4px}.comp .notes span{color:var(--muted);font-size:16px}
+/* the drop's states */
+.dropsec{background:var(--bg2)}
+.dropsec .wrap{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,88px);align-items:center}
+.states{list-style:none;margin:36px 0 0;padding:0;display:grid;gap:4px}
+.states button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:28px 1fr;column-gap:14px;align-items:center;padding:10px 14px;border-radius:12px;cursor:pointer;
+ transition:background .25s}
+.states button:hover{background:color-mix(in srgb,var(--surface) 60%,transparent)}
+.states button[aria-selected=true]{background:var(--surface);box-shadow:var(--shadow)}
+.states button>span{grid-row:span 2;display:grid;place-items:center}.states svg.drop{width:24px;height:24px}
+.states b{font-weight:600;font-size:16px}
+.states small{color:var(--muted);font-size:14px}
+.pond{position:relative;aspect-ratio:1/1;max-height:560px;width:100%;border-radius:20px;background:var(--sky);box-shadow:var(--shadow);overflow:hidden;display:grid;place-items:center}
+.diver{position:relative;width:150px;height:150px}
+.diver .drop{width:150px;height:150px;filter:drop-shadow(0 14px 18px rgb(11 58 99/.28))}
+.pointer{position:absolute;left:-8px;top:-10px;width:34px;height:34px;color:var(--ink);opacity:.85}
+.pondtag{position:absolute;left:50%;bottom:12%;transform:translateX(-50%);height:34px;display:flex;align-items:center;padding:0 16px;border-radius:999px;
+ background:var(--surface);box-shadow:var(--shadow);font-size:14px;font-weight:600;white-space:nowrap}
+.fx{position:absolute;inset:0;pointer-events:none}
+.fx i{position:absolute;border-radius:999px;opacity:0}
+@media (prefers-reduced-motion:no-preference){
+ .pond[data-s=idle] .diver{animation:bob 3s ease-in-out infinite}
+ .pond[data-s=listening] .fx i{left:calc(50% + var(--dx));top:44%;width:var(--sz);height:var(--sz);border:2px solid var(--coral);animation:rise 1.8s ease-out infinite;animation-delay:var(--dl)}
+ .pond[data-s=thinking] .diver{--w:.25;animation:fill 2.6s ease-in-out infinite alternate}
+ .pond[data-s=working] .diver{animation:dive 2.6s var(--ease) infinite}
+ .pond[data-s=working] .fx i:first-child{left:calc(50% - 107px);top:calc(50% - 107px);width:60px;height:60px;margin:-30px;border:2px solid var(--dive);animation:ring 2.6s ease-out infinite .9s}
+ .pond[data-s=waiting] .drop .d-water{animation:drain 4s linear infinite}
+ .pond[data-s=error] .diver{animation:shake .5s 2 both}
+ .pond[data-s=error] .fx i:first-child{left:calc(50% + 14px);top:calc(50% + 52px);width:10px;height:13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:var(--cut);animation:drip 1.6s ease-in infinite .4s}
+ .pond[data-s=done] .diver{animation:surface .9s var(--ease) both}}
+@keyframes rise{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-120px) scale(1.1)}}
+@keyframes dive{0%,100%{transform:none}45%,60%{transform:translate(-28%,-28%) scale(.82)}}
+@keyframes drain{from{transform:translateY(5px)}to{transform:translateY(28px)}}
+@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes drip{0%{opacity:0;transform:none}15%{opacity:1}100%{opacity:0;transform:translateY(90px)}}
+@keyframes surface{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+@property --w{syntax:"<number>";inherits:true;initial-value:0}
+@keyframes fill{to{--w:.9}}
+@media(max-width:900px){.dropsec .wrap{grid-template-columns:1fr}.pond{max-height:420px;aspect-ratio:4/3}.diver{zoom:.66;margin-bottom:60px}}
 
-/* modes */
-.modes{background:var(--tile)}
-.switch{display:grid;grid-template-columns:repeat(4,1fr);max-width:640px;margin:0 auto;padding:4px;border-radius:14px;background:color-mix(in srgb,var(--muted) 16%,transparent)}
-.switch button{min-height:44px;padding:0 6px;border:0;border-radius:11px;background:transparent;color:var(--muted);font:600 16px inherit;font-family:inherit;cursor:pointer}
-.switch button[aria-selected=true]{background:var(--tile2);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
-.mode{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center;max-width:960px;margin:48px auto 0}
-@media(max-width:760px){.mode{grid-template-columns:minmax(0,1fr)}}
-.mode h3{font-size:clamp(28px,3.4vw,40px)}
-.mode p{margin-top:14px;color:var(--muted);font-size:19px}
-.mode ul{margin:20px 0 0;padding:0;list-style:none;display:grid;gap:10px}
-.mode li{display:flex;gap:10px}.mode li:before{content:"";flex:none;width:7px;height:7px;margin-top:10px;border-radius:50%;background:var(--blue)}
-.mode li.r:before{background:var(--rose)}
-.mode .art{aspect-ratio:4/3;border-radius:26px;background:linear-gradient(160deg,var(--sky) 0%,var(--sky2) 70%,var(--rose-soft) 100%);display:grid;place-items:center;padding:8%;font-size:clamp(10px,1.3vw,14px)}
-.mode .art .win{position:static;width:100%}
+/* modes: a comparison */
+.mtable{margin-top:48px;overflow-x:auto;border-radius:20px;background:var(--surface);box-shadow:var(--shadow)}
+.mtable table{width:100%;min-width:760px;border-collapse:collapse;text-align:left}
+.mtable th,.mtable td{padding:20px 22px;vertical-align:top}
+.mtable thead th{font:700 21px var(--display);letter-spacing:-.02em;padding-top:26px;padding-bottom:18px}
+.mtable thead th:first-child{width:18%}
+.mtable tbody tr{border-top:1px solid var(--line)}
+.mtable tbody th{font-size:15px;font-weight:600;color:var(--muted)}
+.mtable td{font-size:16px;color:var(--ink2)}
+.mtable td span{display:flex;gap:10px;align-items:flex-start}
+.mtable td svg{width:18px;height:18px;margin-top:3px;flex:none}
+.yes svg{color:var(--landed)}.nope svg{color:var(--muted)}
+.mtable .full{background:color-mix(in srgb,var(--accent-soft) 55%,transparent)}
+.tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:600 12px var(--sans);letter-spacing:.01em;vertical-align:4px}
+
+/* use cases */
+.cases .wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(32px,5vw,72px);align-items:start}
+.clist{list-style:none;margin:34px 0 0;padding:0}
+.clist li+li{border-top:1px solid var(--line)}
+.clist button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:22px 1fr;column-gap:14px;padding:16px 4px;cursor:pointer;color:var(--muted);transition:color .2s}
+.clist button svg{width:22px;height:22px;margin-top:2px;grid-row:span 2}
+.clist b{font-size:18px;font-weight:600;color:var(--ink2)}
+.clist small{font-size:15px;max-height:0;overflow:hidden;opacity:0;transition:max-height .4s var(--ease),opacity .3s}
+.clist button[aria-selected=true]{color:var(--accent)}
+.clist button[aria-selected=true] b{color:var(--ink)}
+.clist button[aria-selected=true] small{max-height:3em;opacity:1;color:var(--muted)}
+.cstage{position:sticky;top:96px;border-radius:20px;background:var(--sky);box-shadow:var(--shadow);padding:clamp(18px,3vw,34px);min-height:360px}
+.cstage .bar,.cstage .card{position:relative;left:auto;top:auto;width:100%;opacity:1;transform:none}
+.cstage .card{margin-top:10px;padding:16px 20px 18px}
+.slog{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.slog li{display:flex;gap:10px;align-items:center;font-size:14.5px;color:var(--ink2);opacity:0;transform:translateY(6px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.slog li.on{opacity:1;transform:none}
+.slog svg{width:17px;height:17px;flex:none;color:var(--landed)}
+.slog li.wait svg{color:var(--hold)}
+.slog li.point svg{color:var(--accent)}
+.cstage .reply{margin-top:12px;font-size:16px;opacity:0;transition:opacity .4s}
+.cstage .reply.on{opacity:1}
+@media(max-width:900px){.cases .wrap{grid-template-columns:1fr}.cstage{position:relative;top:0}}
+
+/* in charge */
+.ctl{text-align:center}
+.keys{display:flex;justify-content:center;gap:16px}
+.key{display:grid;place-items:center;width:96px;height:88px;border-radius:16px;background:var(--surface);border:1px solid var(--line);
+ box-shadow:0 5px 0 var(--line),var(--shadow);font:600 22px var(--sans);color:var(--ink2);transition:transform .12s,box-shadow .12s}
+.key.down{transform:translateY(4px);box-shadow:0 1px 0 var(--line),var(--shadow)}
+.ctl h2{margin:44px auto 0;max-width:18ch}
+.ctl .sub{margin:14px auto 0}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:40px 48px;margin:64px auto 0;max-width:1040px;text-align:left;list-style:none;padding:0}
+.facts li{display:grid;grid-template-columns:24px 1fr;gap:14px;font-size:17px;color:var(--ink2)}
+.facts svg{width:24px;height:24px;color:var(--accent);margin-top:1px}
+@media(max-width:860px){.facts{grid-template-columns:1fr;gap:22px}}
 
 /* privacy */
-.priv{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,6vw,96px);align-items:start}
-@media(max-width:860px){.priv{grid-template-columns:minmax(0,1fr)}}
-.priv h2{margin-top:20px}
-.priv>div>p{margin-top:18px;color:var(--muted);font-size:20px}
-.rows{border-top:1px solid var(--line)}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;padding:22px 0;border-bottom:1px solid var(--line)}
-.row b{font-weight:600;font-size:19px;letter-spacing:-.01em}
-.row span{grid-column:1;color:var(--muted)}
-.row em{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--sky);color:var(--blue)}
-.row em.no{background:var(--rose-soft);color:var(--rose)}
+.priv{background:var(--bg2)}
+.priv .wrap{max-width:1040px}
+.rows{margin-top:44px}
+.row{display:grid;grid-template-columns:220px 1fr auto;gap:24px;align-items:baseline;padding:22px 0;border-top:1px solid var(--line)}
+.row b{font-size:17px}
+.row p{color:var(--muted);font-size:16px}
+.pill{justify-self:end;white-space:nowrap;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;background:var(--surface);color:var(--ink2);border:1px solid var(--line)}
+.pill.stay{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+@media(max-width:760px){.row{grid-template-columns:1fr;gap:6px}.pill{justify-self:start;margin-top:6px}}
+
+/* faq */
+.faq .wrap{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:clamp(32px,6vw,96px);align-items:start}
+.faq h2{position:sticky;top:96px}
+.faq details{border-top:1px solid var(--line)}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;gap:20px;align-items:center;padding:22px 0;font-size:18px;font-weight:600;cursor:pointer}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary svg{width:20px;height:20px;flex:none;color:var(--muted);transition:transform .3s var(--ease)}
+.faq details[open] summary svg{transform:rotate(45deg);color:var(--accent)}
+.faq details p{padding:0 0 24px;color:var(--muted);max-width:62ch}
+@media(max-width:860px){.faq .wrap{grid-template-columns:1fr}.faq h2{position:static}}
 
 /* install */
-.install{background:linear-gradient(180deg,var(--bg),var(--sky) 100%)}
-.term{max-width:860px;margin:0 auto;border-radius:20px;overflow:hidden;background:#14202b;color:#e7eef5;box-shadow:0 40px 80px -30px rgba(16,60,100,.55)}
-.term .tb2{display:flex;align-items:center;gap:8px;height:42px;padding:0 16px;background:#1b2935;font-size:13px;color:#8fa0b0}
-.term .tb2 b{margin:0 auto;font-weight:500}
-.term pre{margin:0;padding:22px 24px 8px;font:14.5px/1.75 "SF Mono","Cascadia Mono",Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
-.term .c{color:#71879a}.term .p{color:#f0a39c}
-.term .bar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 24px 22px}
-.term .bar span{font-size:14px;color:#8fa0b0}
-.term button{min-height:40px;padding:0 18px;border-radius:999px;border:0;background:#e7eef5;color:#14202b;font:600 14px inherit;font-family:inherit;cursor:pointer}
-.req{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;max-width:860px;margin:28px auto 0}
-@media(max-width:700px){.req{grid-template-columns:minmax(0,1fr)}}
-.req div{padding:20px 22px;border-radius:18px;background:var(--tile2);box-shadow:0 0 0 1px var(--line)}
-.req b{display:block;font-weight:600}.req span{font-size:15px;color:var(--muted)}
+.install{text-align:center}
+.install .sub{margin:14px auto 0}
+.term{max-width:880px;margin:48px auto 0;border-radius:20px;background:#0d141c;color:#d9e2ec;text-align:left;box-shadow:var(--shadow);overflow:hidden;
+ border:1px solid #1f2a36}
+.thead{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 12px 22px;border-bottom:1px solid #1f2a36;font-size:13px;color:#8fa0b2}
+.thead button{all:unset;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:#1a2532;color:#e6edf4;font-size:13px;font-weight:600;cursor:pointer}
+.thead button:hover{background:#223142}.thead svg{width:15px;height:15px}
+.term pre{margin:0;padding:22px 24px;overflow-x:auto;font:14px/1.75 "Cascadia Code","Cascadia Mono",Consolas,ui-monospace,monospace}
+.term .c{color:#7d8fa3}.term .p{color:#62b4ea;user-select:none}
+.tfoot{padding:12px 22px;border-top:1px solid #1f2a36;font-size:13px;color:#8fa0b2}
+.req{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;margin-top:28px;font-size:15px;color:var(--muted)}
+.req b{color:var(--ink);margin-right:6px}
 
-footer{padding:36px 0 56px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
-footer .wrap{display:flex;gap:16px 32px;flex-wrap:wrap;align-items:center}
-footer .brand{font-size:15px;color:var(--ink)}footer .brand svg{width:22px;height:22px}
-footer p{margin-left:auto}
-footer p.tm{flex-basis:100%;margin:0;font-size:12px;opacity:.8}
+/* footer */
+footer{border-top:1px solid var(--line);padding:44px 0 56px;font-size:14px;color:var(--muted)}
+footer .top{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px}
+footer .top .lang{margin-left:auto}
+footer a{text-decoration:none}footer a:hover{color:var(--accent)}
+footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 
-/* scroll: things rise in as they come into view; the demo screen straightens up */
-nav{transition:background .3s,border-color .3s,box-shadow .3s}
-nav.scrolled{background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:0 8px 30px -18px rgba(16,60,100,.35)}
-.stage{perspective:1400px}
-.screen{transform-origin:50% 0;will-change:transform}
-.reveal{opacity:0;transform:translateY(34px) scale(.985);filter:blur(4px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1),filter .9s;transition-delay:var(--d,0s)}
-.reveal.in{opacity:1;transform:none;filter:none}
-@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;filter:none;transition:none}.screen{transform:none!important}}
-@media(prefers-reduced-motion:no-preference){
- .icon{animation:float 6s ease-in-out infinite}
- .cursor b{animation:ring 2s ease-out infinite}
- .dropx svg{animation:bob 3.2s ease-in-out infinite}
- .dropx .bub{animation:rise 2.6s ease-in infinite}
- .dropx .bub:nth-child(3){animation-delay:.9s}.dropx .bub:nth-child(4){animation-delay:1.7s}
- @keyframes bob{50%{transform:translateY(-.15em)}}
- @keyframes rise{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translateY(-2.6em) scale(1.1);opacity:0}}
- .typed{animation:caret 1.1s steps(2) infinite}
- @keyframes float{50%{transform:translateY(-8px)}}
- @keyframes ring{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.7);opacity:0}}
- @keyframes caret{50%{box-shadow:.14em 0 0 transparent}}
-}
+/* the hero comes in on load; the rest as it scrolls into view (only with JS) */
+@media (prefers-reduced-motion:no-preference){.up{animation:up .9s var(--ease) both;animation-delay:calc(var(--i,0)*90ms)}}
+@keyframes up{from{opacity:0;transform:translateY(22px)}}
+@media (prefers-reduced-motion:no-preference){
+ .js .rv{opacity:0;transform:translateY(22px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--i,0)*80ms)}
+ .js .rv.in{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
 <defs>
-          <linearGradient id="lg-sky" x1="0" y1="0" x2="1" y2="1">
+<linearGradient id="lg-sky" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#a6dbf7"/>
       <stop offset=".55" stop-color="#4aa3dc"/>
       <stop offset="1" stop-color="#2271b3"/>
@@ -301,187 +403,264 @@ nav.scrolled{background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:
  <symbol id="b-ollama" viewBox="0 0 24 24"><path d="M16.361 10.26a.894.894 0 0 0-.558.47l-.072.148.001.207c0 .193.004.217.059.353.076.193.152.312.291.448.24.238.51.3.872.205a.86.86 0 0 0 .517-.436.752.752 0 0 0 .08-.498c-.064-.453-.33-.782-.724-.897a1.06 1.06 0 0 0-.466 0zm-9.203.005c-.305.096-.533.32-.65.639a1.187 1.187 0 0 0-.06.52c.057.309.31.59.598.667.362.095.632.033.872-.205.14-.136.215-.255.291-.448.055-.136.059-.16.059-.353l.001-.207-.072-.148a.894.894 0 0 0-.565-.472 1.02 1.02 0 0 0-.474.007Zm4.184 2c-.131.071-.223.25-.195.383.031.143.157.288.353.407.105.063.112.072.117.136.004.038-.01.146-.029.243-.02.094-.036.194-.036.222.002.074.07.195.143.253.064.052.076.054.255.059.164.005.198.001.264-.03.169-.082.212-.234.15-.525-.052-.243-.042-.28.087-.355.137-.08.281-.219.324-.314a.365.365 0 0 0-.175-.48.394.394 0 0 0-.181-.033c-.126 0-.207.03-.355.124l-.085.053-.053-.032c-.219-.13-.259-.145-.391-.143a.396.396 0 0 0-.193.032zm.39-2.195c-.373.036-.475.05-.654.086-.291.06-.68.195-.951.328-.94.46-1.589 1.226-1.787 2.114-.04.176-.045.234-.045.53 0 .294.005.357.043.524.264 1.16 1.332 2.017 2.714 2.173.3.033 1.596.033 1.896 0 1.11-.125 2.064-.727 2.493-1.571.114-.226.169-.372.22-.602.039-.167.044-.23.044-.523 0-.297-.005-.355-.045-.531-.288-1.29-1.539-2.304-3.072-2.497a6.873 6.873 0 0 0-.855-.031zm.645.937a3.283 3.283 0 0 1 1.44.514c.223.148.537.458.671.662.166.251.26.508.303.82.02.143.01.251-.043.482-.08.345-.332.705-.672.957a3.115 3.115 0 0 1-.689.348c-.382.122-.632.144-1.525.138-.582-.006-.686-.01-.853-.042-.57-.107-1.022-.334-1.35-.68-.264-.28-.385-.535-.45-.946-.03-.192.025-.509.137-.776.136-.326.488-.73.836-.963.403-.269.934-.46 1.422-.512.187-.02.586-.02.773-.002zm-5.503-11a1.653 1.653 0 0 0-.683.298C5.617.74 5.173 1.666 4.985 2.819c-.07.436-.119 1.04-.119 1.503 0 .544.064 1.24.155 1.721.02.107.031.202.023.208a8.12 8.12 0 0 1-.187.152 5.324 5.324 0 0 0-.949 1.02 5.49 5.49 0 0 0-.94 2.339 6.625 6.625 0 0 0-.023 1.357c.091.78.325 1.438.727 2.04l.13.195-.037.064c-.269.452-.498 1.105-.605 1.732-.084.496-.095.629-.095 1.294 0 .67.009.803.088 1.266.095.555.288 1.143.503 1.534.071.128.243.393.264.407.007.003-.014.067-.046.141a7.405 7.405 0 0 0-.548 1.873c-.062.417-.071.552-.071.991 0 .56.031.832.148 1.279L3.42 24h1.478l-.05-.091c-.297-.552-.325-1.575-.068-2.597.117-.472.25-.819.498-1.296l.148-.29v-.177c0-.165-.003-.184-.057-.293a.915.915 0 0 0-.194-.25 1.74 1.74 0 0 1-.385-.543c-.424-.92-.506-2.286-.208-3.451.124-.486.329-.918.544-1.154a.787.787 0 0 0 .223-.531c0-.195-.07-.355-.224-.522a3.136 3.136 0 0 1-.817-1.729c-.14-.96.114-2.005.69-2.834.563-.814 1.353-1.336 2.237-1.475.199-.033.57-.028.776.01.226.04.367.028.512-.041.179-.085.268-.19.374-.431.093-.215.165-.333.36-.576.234-.29.46-.489.822-.729.413-.27.884-.467 1.352-.561.17-.035.25-.04.569-.04.319 0 .398.005.569.04a4.07 4.07 0 0 1 1.914.997c.117.109.398.457.488.602.034.057.095.177.132.267.105.241.195.346.374.43.14.068.286.082.503.045.343-.058.607-.053.943.016 1.144.23 2.14 1.173 2.581 2.437.385 1.108.276 2.267-.296 3.153-.097.15-.193.27-.333.419-.301.322-.301.722-.001 1.053.493.539.801 1.866.708 3.036-.062.772-.26 1.463-.533 1.854a2.096 2.096 0 0 1-.224.258.916.916 0 0 0-.194.25c-.054.109-.057.128-.057.293v.178l.148.29c.248.476.38.823.498 1.295.253 1.008.231 2.01-.059 2.581a.845.845 0 0 0-.044.098c0 .006.329.009.732.009h.73l.02-.074.036-.134c.019-.076.057-.3.088-.516.029-.217.029-1.016 0-1.258-.11-.875-.295-1.57-.597-2.226-.032-.074-.053-.138-.046-.141.008-.005.057-.074.108-.152.376-.569.607-1.284.724-2.228.031-.26.031-1.378 0-1.628-.083-.645-.182-1.082-.348-1.525a6.083 6.083 0 0 0-.329-.7l-.038-.064.131-.194c.402-.604.636-1.262.727-2.04a6.625 6.625 0 0 0-.024-1.358 5.512 5.512 0 0 0-.939-2.339 5.325 5.325 0 0 0-.95-1.02 8.097 8.097 0 0 1-.186-.152.692.692 0 0 1 .023-.208c.208-1.087.201-2.443-.017-3.503-.19-.924-.535-1.658-.98-2.082-.354-.338-.716-.482-1.15-.455-.996.059-1.8 1.205-2.116 3.01a6.805 6.805 0 0 0-.097.726c0 .036-.007.066-.015.066a.96.96 0 0 1-.149-.078A4.857 4.857 0 0 0 12 3.03c-.832 0-1.687.243-2.456.698a.958.958 0 0 1-.148.078c-.008 0-.015-.03-.015-.066a6.71 6.71 0 0 0-.097-.725C8.997 1.392 8.337.319 7.46.048a2.096 2.096 0 0 0-.585-.041Zm.293 1.402c.248.197.523.759.682 1.388.03.113.06.244.069.292.007.047.026.152.041.233.067.365.098.76.102 1.24l.002.475-.12.175-.118.178h-.278c-.324 0-.646.041-.954.124l-.238.06c-.033.007-.038-.003-.057-.144a8.438 8.438 0 0 1 .016-2.323c.124-.788.413-1.501.696-1.711.067-.05.079-.049.157.013zm9.825-.012c.17.126.358.46.498.888.28.854.36 2.028.212 3.145-.019.14-.024.151-.057.144l-.238-.06a3.693 3.693 0 0 0-.954-.124h-.278l-.119-.178-.119-.175.002-.474c.004-.669.066-1.19.214-1.772.157-.623.434-1.185.68-1.382.078-.062.09-.063.159-.012z"/></symbol>
  <symbol id="mic" viewBox="0 0 24 24"><path d="M12 3.5a3 3 0 0 0-3 3v5.5a3 3 0 0 0 6 0V6.5a3 3 0 0 0-3-3ZM6 11.5a6 6 0 0 0 12 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
  <symbol id="lock" viewBox="0 0 64 64"><rect x="12" y="28" width="40" height="30" rx="8" fill="currentColor" opacity=".16"/><rect x="12" y="28" width="40" height="30" rx="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M21 28v-7a11 11 0 0 1 22 0v7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="42" r="3.6" fill="currentColor"/></symbol>
+<clipPath id="dclip"><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/></clipPath>
+<linearGradient id="dshade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0b3a63" stop-opacity=".18"/></linearGradient>
+<symbol id="i-arrow-counter-clockwise" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z"/></symbol>
+<symbol id="i-arrow-right" viewBox="0 0 256 256" fill="currentColor"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
+<symbol id="i-caret-down" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="i-chat-circle-dots" viewBox="0 0 256 256" fill="currentColor"><path d="M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128ZM84,116a12,12,0,1,0,12,12A12,12,0,0,0,84,116Zm88,0a12,12,0,1,0,12,12A12,12,0,0,0,172,116Zm60,12A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"/></symbol>
+<symbol id="i-chat-circle-text" viewBox="0 0 256 256" fill="currentColor"><path d="M168,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,112Zm-8,24H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm72-8A104,104,0,0,1,79.12,219.82L45.07,231.17a16,16,0,0,1-20.24-20.24l11.35-34.05A104,104,0,1,1,232,128Zm-16,0A88,88,0,1,0,51.81,172.06a8,8,0,0,1,.66,6.54L40,216,77.4,203.53a7.85,7.85,0,0,1,2.53-.42,8,8,0,0,1,4,1.08A88,88,0,0,0,216,128Z"/></symbol>
+<symbol id="i-check" viewBox="0 0 256 256" fill="currentColor"><path d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+<symbol id="i-copy" viewBox="0 0 256 256" fill="currentColor"><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/></symbol>
+<symbol id="i-cursor-click" viewBox="0 0 256 256" fill="currentColor"><path d="M88,24V16a8,8,0,0,1,16,0v8a8,8,0,0,1-16,0ZM16,104h8a8,8,0,0,0,0-16H16a8,8,0,0,0,0,16ZM124.42,39.16a8,8,0,0,0,10.74-3.58l8-16a8,8,0,0,0-14.31-7.16l-8,16A8,8,0,0,0,124.42,39.16Zm-96,81.69-16,8a8,8,0,0,0,7.16,14.31l16-8a8,8,0,1,0-7.16-14.31ZM219.31,184a16,16,0,0,1,0,22.63l-12.68,12.68a16,16,0,0,1-22.63,0L132.7,168,115,214.09c0,.1-.08.21-.13.32a15.83,15.83,0,0,1-14.6,9.59l-.79,0a15.83,15.83,0,0,1-14.41-11L32.8,52.92A16,16,0,0,1,52.92,32.8L213,85.07a16,16,0,0,1,1.41,29.8l-.32.13L168,132.69ZM208,195.31,156.69,144h0a16,16,0,0,1,4.93-26l.32-.14,45.95-17.64L48,48l52.2,159.86,17.65-46c0-.11.08-.22.13-.33a16,16,0,0,1,11.69-9.34,16.72,16.72,0,0,1,3-.28,16,16,0,0,1,11.3,4.69L195.31,208Z"/></symbol>
+<symbol id="i-cursor" viewBox="0 0 256 256" fill="currentColor"><path d="M168,132.69,214.08,115l.33-.13A16,16,0,0,0,213,85.07L52.92,32.8A15.95,15.95,0,0,0,32.8,52.92L85.07,213a15.82,15.82,0,0,0,14.41,11l.78,0a15.84,15.84,0,0,0,14.61-9.59l.13-.33L132.69,168,184,219.31a16,16,0,0,0,22.63,0l12.68-12.68a16,16,0,0,0,0-22.63ZM195.31,208,144,156.69a16,16,0,0,0-26,4.93c0,.11-.09.22-.13.32l-17.65,46L48,48l159.85,52.2-45.95,17.64-.32.13a16,16,0,0,0-4.93,26h0L208,195.31Z"/></symbol>
+<symbol id="i-envelope-simple" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z"/></symbol>
+<symbol id="i-eye-slash" viewBox="0 0 256 256" fill="currentColor"><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z"/></symbol>
+<symbol id="i-eye" viewBox="0 0 256 256" fill="currentColor"><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/></symbol>
+<symbol id="i-folder-simple" viewBox="0 0 256 256" fill="currentColor"><path d="M216,72H130.67L102.93,51.2a16.12,16.12,0,0,0-9.6-3.2H40A16,16,0,0,0,24,64V200a16,16,0,0,0,16,16H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72Zm0,128H40V64H93.33L123.2,86.4A8,8,0,0,0,128,88h88Z"/></symbol>
+<symbol id="i-github-logo" viewBox="0 0 256 256" fill="currentColor"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></symbol>
+<symbol id="i-hand-palm" viewBox="0 0 256 256" fill="currentColor"><path d="M188,88a27.75,27.75,0,0,0-12,2.71V60a28,28,0,0,0-41.36-24.6A28,28,0,0,0,80,44v6.71A27.75,27.75,0,0,0,68,48,28,28,0,0,0,40,76v76a88,88,0,0,0,176,0V116A28,28,0,0,0,188,88Zm12,64a72,72,0,0,1-144,0V76a12,12,0,0,1,24,0v44a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V60a12,12,0,0,1,24,0v68.67A48.08,48.08,0,0,0,120,176a8,8,0,0,0,16,0,32,32,0,0,1,32-32,8,8,0,0,0,8-8V116a12,12,0,0,1,24,0Z"/></symbol>
+<symbol id="i-hand-pointing" viewBox="0 0 256 256" fill="currentColor"><path d="M196,88a27.86,27.86,0,0,0-13.35,3.39A28,28,0,0,0,144,74.7V44a28,28,0,0,0-56,0v80l-3.82-6.13A28,28,0,0,0,35.73,146l4.67,8.23C74.81,214.89,89.05,240,136,240a88.1,88.1,0,0,0,88-88V116A28,28,0,0,0,196,88Zm12,64a72.08,72.08,0,0,1-72,72c-37.63,0-47.84-18-81.68-77.68l-4.69-8.27,0-.05A12,12,0,0,1,54,121.61a11.88,11.88,0,0,1,6-1.6,12,12,0,0,1,10.41,6,1.76,1.76,0,0,0,.14.23l18.67,30A8,8,0,0,0,104,152V44a12,12,0,0,1,24,0v68a8,8,0,0,0,16,0V100a12,12,0,0,1,24,0v20a8,8,0,0,0,16,0v-4a12,12,0,0,1,24,0Z"/></symbol>
+<symbol id="i-hourglass-medium" viewBox="0 0 256 256" fill="currentColor"><path d="M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.6A16.05,16.05,0,0,0,200,75.64ZM72,40H184V75.64L178.23,80H77.33L72,76Zm56,78L98.67,96h58.4Zm56,98H72V180l48-36v24a8,8,0,0,0,16,0V144.08l48,36.28Z"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z"/></symbol>
+<symbol id="i-lock-key" viewBox="0 0 256 256" fill="currentColor"><path d="M128,112a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Zm80-72H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Z"/></symbol>
+<symbol id="i-microphone" viewBox="0 0 256 256" fill="currentColor"><path d="M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z"/></symbol>
+<symbol id="i-minus" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z"/></symbol>
+<symbol id="i-password" viewBox="0 0 256 256" fill="currentColor"><path d="M48,56V200a8,8,0,0,1-16,0V56a8,8,0,0,1,16,0Zm92,54.5L120,117V96a8,8,0,0,0-16,0v21L84,110.5a8,8,0,0,0-5,15.22l20,6.49-12.34,17a8,8,0,1,0,12.94,9.4l12.34-17,12.34,17a8,8,0,1,0,12.94-9.4l-12.34-17,20-6.49A8,8,0,0,0,140,110.5ZM246,115.64A8,8,0,0,0,236,110.5L216,117V96a8,8,0,0,0-16,0v21l-20-6.49a8,8,0,0,0-4.95,15.22l20,6.49-12.34,17a8,8,0,1,0,12.94,9.4l12.34-17,12.34,17a8,8,0,1,0,12.94-9.4l-12.34-17,20-6.49A8,8,0,0,0,246,115.64Z"/></symbol>
+<symbol id="i-plus" viewBox="0 0 256 256" fill="currentColor"><path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z"/></symbol>
+<symbol id="i-shield-check" viewBox="0 0 256 256" fill="currentColor"><path d="M208,40H48A16,16,0,0,0,32,56v56c0,52.72,25.52,84.67,46.93,102.19,23.06,18.86,46,25.26,47,25.53a8,8,0,0,0,4.2,0c1-.27,23.91-6.67,47-25.53C198.48,196.67,224,164.72,224,112V56A16,16,0,0,0,208,40Zm0,72c0,37.07-13.66,67.16-40.6,89.42A129.3,129.3,0,0,1,128,223.62a128.25,128.25,0,0,1-38.92-21.81C61.82,179.51,48,149.3,48,112l0-56,160,0ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z"/></symbol>
+<symbol id="i-square" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,176H48V48H208V208Z"/></symbol>
+<symbol id="i-stop" viewBox="0 0 256 256" fill="currentColor"><path d="M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,160H56V56H200V200Z"/></symbol>
+<symbol id="i-table" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM40,112H80v32H40Zm56,0H216v32H96ZM216,64V96H40V64ZM40,160H80v32H40Zm176,32H96V160H216v32Z"/></symbol>
+<symbol id="i-windows-logo" viewBox="0 0 256 256" fill="currentColor"><path d="M208,136H128a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l80,14.54A7.61,7.61,0,0,0,208,224a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Zm-8,70.41-64-11.63V152h64ZM96,136H32a8,8,0,0,0-8,8v40a8,8,0,0,0,6.57,7.87l64,11.64a8.54,8.54,0,0,0,1.43.13,8,8,0,0,0,8-8V144A8,8,0,0,0,96,136Zm-8,50.05-48-8.73V152H88ZM213.13,33.86a8,8,0,0,0-6.56-1.73l-80,14.55A8,8,0,0,0,120,54.55V112a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V40A8,8,0,0,0,213.13,33.86ZM200,104H136V61.22l64-11.63ZM101.13,54.22a8,8,0,0,0-6.56-1.73l-64,11.64A8,8,0,0,0,24,72v40a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V60.36A8,8,0,0,0,101.13,54.22ZM88,104H40V78.68L88,70Z"/></symbol>
+<symbol id="i-x" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
 </defs>
 </svg>
 
-<nav>
+<nav id="nav">
  <div class="wrap">
-  <a class="brand" href="#topo"><svg><use href="#logo"/></svg>Free Dive</a>
-  <div class="links"><a href="#recursos">Funciones</a><a href="#companheiro">La gota</a><a href="#modos">Modos</a><a href="#privacidade">Privacidad</a><a href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer">GitHub</a></div>
-  <div class="lang" role="navigation" aria-label="Language"><a href="/" hreflang="en" lang="en">EN</a><a href="/es/" hreflang="es" lang="es" aria-current="page">ES</a><a href="/pt/" hreflang="pt-BR" lang="pt-BR">PT</a></div>
-  <a class="btn" href="#instalar">Instalar</a>
+  <a class="brand" href="#topo" aria-label="Free Dive, inicio"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>Free Dive</a>
+  <div class="links"><a href="#recursos">Cómo funciona</a><a href="#companheiro">La gota</a><a href="#modos">Modos</a><a href="#privacidade">Privacidad</a></div>
+  <details class="lang"><summary aria-label="Language: Español"><img src="/flags/es.svg" alt="" width="20" height="15">ES<svg aria-hidden="true"><use href="#i-caret-down"/></svg></summary><ul><li><a href="/" hreflang="en" lang="en"><img src="/flags/us.svg" alt="" width="20" height="15">English</a></li><li><a href="/es/" hreflang="es" lang="es" aria-current="page"><img src="/flags/es.svg" alt="" width="20" height="15">Español</a></li><li><a href="/pt/" hreflang="pt-BR" lang="pt-BR"><img src="/flags/br.svg" alt="" width="20" height="15">Português</a></li></ul></details>
+  <a class="gh" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer" aria-label="GitHub"><svg aria-hidden="true"><use href="#i-github-logo"/></svg></a>
+  <a class="btn sm" href="#instalar">Instalar</a>
  </div>
 </nav>
 
 <header class="hero" id="topo">
  <div class="wrap">
-  <svg class="icon" viewBox="0 0 120 120" role="img" aria-label="Icono de Free Dive"><use href="#logo"/></svg>
-  <h1>Dilo. Se sumerge.</h1>
-  <p class="lede">Pulsa <b>Ctrl+Espacio</b>, habla o escribe, y hace clic, escribe y desplaza la pantalla por ti. <b>Gratis y de código abierto</b>, y usa <b>tu suscripción</b> de ChatGPT o Claude, sin clave de API.</p>
-  <div class="cta"><a class="btn" href="#instalar">Instalar en Windows</a><a class="link" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer">Ver en GitHub ›</a></div>
- </div>
-
- <div class="stage">
-  <div class="screen" role="img" aria-label="Un escritorio con la barra de Free Dive arriba y la gota azul escribiendo un artículo en una lista de compras en el Bloc de notas">
-   <svg class="wall" viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <defs>
-     <linearGradient id="w-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dff0fb"/><stop offset=".55" stop-color="#bfe0f5"/><stop offset="1" stop-color="#8ec6ea"/></linearGradient>
-     <radialGradient id="w-sun" cx=".72" cy=".32" r=".45"><stop offset="0" stop-color="#fde3df" stop-opacity=".95"/><stop offset="1" stop-color="#fde3df" stop-opacity="0"/></radialGradient>
-     <linearGradient id="w-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9d6f2"/><stop offset="1" stop-color="#6fb2e0"/></linearGradient>
-     <linearGradient id="w-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fbde6"/><stop offset="1" stop-color="#4a98d0"/></linearGradient>
-     <linearGradient id="w-c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa4d8"/><stop offset="1" stop-color="#2f7fbe"/></linearGradient>
-    </defs>
-    <rect width="1600" height="960" fill="url(#w-sky)"/>
-    <rect width="1600" height="960" fill="url(#w-sun)"/>
-    <path d="M0 520 C 260 440, 520 600, 820 520 S 1360 440, 1600 500 V960 H0Z" fill="url(#w-a)" opacity=".85"/>
-    <path d="M0 520 C 260 440, 520 600, 820 520 S 1360 440, 1600 500" fill="none" stroke="#fff" stroke-width="3" opacity=".55"/>
-    <path d="M0 660 C 300 590, 620 730, 940 650 S 1420 600, 1600 640 V960 H0Z" fill="url(#w-b)" opacity=".9"/>
-    <path d="M0 660 C 300 590, 620 730, 940 650 S 1420 600, 1600 640" fill="none" stroke="#fff" stroke-width="2.5" opacity=".4"/>
-    <path d="M0 800 C 340 740, 700 860, 1040 790 S 1480 760, 1600 790 V960 H0Z" fill="url(#w-c)"/>
-    <path d="M0 800 C 340 740, 700 860, 1040 790 S 1480 760, 1600 790" fill="none" stroke="#fcecea" stroke-width="2.5" opacity=".5"/>
-   </svg>
-
-   <div class="win note">
-    <div class="tb">Lista de compras.txt – Bloc de notas<span class="ctl"><i></i><i></i><i></i></span></div>
-    <div class="tabs"><span>Archivo</span><span>Edición</span><span>Ver</span></div>
-    <div class="doc">Mercado del sábado<br>· pan integral<br>· café<br>· fruta para la semana<br><span class="typed">· leche de avena</span><span class="dropx" aria-hidden="true"><svg viewBox="0 0 28 28"><use href="#drop"/></svg><span class="bub" style="left:1.3em;top:-.2em;width:.45em;height:.45em"></span><span class="bub" style="left:1.7em;top:-.1em;width:.3em;height:.3em"></span><span class="bub" style="left:1.1em;top:0;width:.35em;height:.35em"></span><span class="tagx">Escribiendo “leche de avena”<i></i></span></span></div>
+  <div>
+   <h1 class="up">Dilo. Se sumerge.</h1>
+   <p class="lede up" style="--i:1">Pulsa Ctrl+Espacio, habla o escribe. Free Dive hace clic, escribe y desplaza en Windows por ti, gratis.</p>
+   <div class="cta up" style="--i:2">
+    <a class="btn" href="#instalar"><svg class="i" aria-hidden="true"><use href="#i-windows-logo"/></svg>Instalar</a>
+    <a class="btn ghost" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-github-logo"/></svg>Ver en GitHub</a>
    </div>
-
-   <div class="fbar" aria-hidden="true"><span class="dot"></span><span class="q">Añade leche de avena a la lista de compras</span><span class="chip">En la app ▾</span><span class="st"></span><span class="mic"><svg><use href="#mic"/></svg></span></div>
-
-   <div class="dock" aria-hidden="true"><i></i><i></i><i class="np run"></i><i></i><svg class="run" viewBox="0 0 120 120"><use href="#logo"/></svg></div>
   </div>
-  <p class="caption">Ilustración: la barra de Ctrl+Espacio arriba y la gota trabajando en el Bloc de notas, en el modo En la app.</p>
+  <figure class="stagebox up" style="--i:3;margin:0">
+   <div class="stage" id="demo" role="img" aria-label="Demostración: la barra de Free Dive recibe un pedido, la gota bucea hasta la búsqueda, escribe y muestra el resultado."
+    data-req="¿a cuánto está el euro hoy?" data-query="euro a real" data-think="Pensando" data-click="Haciendo clic en la búsqueda"
+    data-type="Escribiendo" data-read="Leyendo el resultado" data-done="Listo" data-reply="El euro está a R$ 6,16 hoy.">
+    <div class="scene" aria-hidden="true">
+     <div class="bar"><svg class="dropmark" viewBox="0 0 28 28"><use href="#drop"/></svg>
+      <span class="field"><span class="typed"></span><span class="caret"></span><span class="ph">Di o escribe lo que Free Dive debe hacer…</span></span>
+      <span class="chip">Pantalla completa<svg><use href="#i-caret-down"/></svg></span>
+      <span class="round stop"><svg><use href="#i-stop"/></svg></span>
+      <span class="round"><svg><use href="#i-microphone"/></svg></span>
+      <span class="xbtn"><svg><use href="#i-x"/></svg></span>
+     </div>
+     <div class="card"><div class="heard"></div><div class="status"><span class="dots"><i></i><i></i><i></i></span><span class="stext"></span></div><div class="reply"></div></div>
+     <div class="win">
+      <div class="tbar"><span class="tab"><b></b>Cotización</span>
+       <span class="wc"><span><svg><use href="#i-minus"/></svg></span><span><svg><use href="#i-square"/></svg></span><span><svg><use href="#i-x"/></svg></span></span></div>
+      <div class="addr"><span>www.ejemplo.com/buscar</span></div>
+      <div class="page"><h4>Buscar</h4>
+       <div class="search"><span class="q"></span></div>
+       <div class="result"><small>1 Euro equivale a</small><strong>6,16 Real brasileño</strong><div class="skel"></div><div class="skel s2"></div></div>
+      </div>
+     </div>
+     <div class="pilot idle"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg><span class="ptag"></span></div>
+    </div>
+   </div>
+   <figcaption>Ejemplo con datos ilustrativos.</figcaption>
+  </figure>
  </div>
 </header>
 
-<div class="models wrap">
- <p>Con tu suscripción, sin clave, o con la clave que prefieras</p>
- <div class="names"><span class="brand-chip"><svg style="color:var(--ink)" aria-hidden="true"><use href="#b-openai"/></svg><b>OpenAI</b></span><span class="brand-chip"><svg style="color:var(--ink)" aria-hidden="true"><use href="#b-anthropic"/></svg><b>Anthropic</b></span><span class="brand-chip"><svg style="color:#8E75B2" aria-hidden="true"><use href="#b-googlegemini"/></svg><b>Gemini</b></span><span class="brand-chip"><svg style="color:var(--ink)" aria-hidden="true"><use href="#b-openrouter"/></svg><b>OpenRouter</b></span><span class="brand-chip"><svg style="color:var(--ink)" aria-hidden="true"><use href="#b-ollama"/></svg><b>Ollama</b><em>local</em></span></div>
+<div class="models">
+ <div class="wrap">
+  <p>Funciona con el modelo que elijas</p>
+  <div class="logos">
+   <span><svg aria-hidden="true"><use href="#b-openai"/></svg>OpenAI</span>
+   <span><svg aria-hidden="true"><use href="#b-anthropic"/></svg>Anthropic</span>
+   <span><svg aria-hidden="true"><use href="#b-googlegemini"/></svg>Gemini</span>
+   <span><svg aria-hidden="true"><use href="#b-openrouter"/></svg>OpenRouter</span>
+   <span><svg aria-hidden="true"><use href="#b-ollama"/></svg>Ollama</span>
+  </div>
+ </div>
 </div>
 
-<section id="recursos">
+<section class="how" id="recursos">
  <div class="wrap">
-  <div class="head"><h2>Tú pides.<br>Él lo resuelve en pantalla.</h2><p>Sin guiones ni macros. Di lo que quieres con tus palabras, y Free Dive ve la pantalla, planifica y actúa.</p></div>
-  <div class="bento">
-   <article class="tile w4">
-    <span class="eye">Habla o escribe</span>
-    <h3>Ctrl+Espacio abre la barra,<br>desde cualquier lugar.</h3>
-    <p>Una barra arriba de la pantalla. Escucha tu voz en tu propio PC, entiende tu idioma y recuerda la conversación: “abre ese correo” funciona después de “¿cuál es mi último correo?”.</p>
-    <div class="vis mini"><div class="win" style="position:static;border-radius:999px"><div class="field" style="border-radius:999px"><span class="mic"><svg><use href="#mic"/></svg></span>Abre el Bloc de notas y haz mi lista<span class="key">Ctrl Espacio</span></div></div></div>
-   </article>
-   <article class="tile w2">
-    <span class="eye r">Se detiene al instante</span>
-    <h3>Esc dos veces lo detiene todo.</h3>
-    <p>En cualquier modo, en menos de un segundo.</p>
-    <div class="vis keys"><kbd>Esc</kbd><kbd>Esc</kbd></div>
-   </article>
-   <article class="tile w2">
-    <span class="eye">Revisa antes</span>
-    <div class="big">4 s</div>
-    <h3>antes de enviar o borrar.</h3>
-    <p>Mueve el ratón y se cancela. Pagos, tarjetas y contraseñas esperan tu Sí.</p>
-   </article>
-   <article class="tile w4">
-    <span class="eye">Solo en esta app</span>
-    <h3>Solo ve lo que tú permites.</h3>
-    <p>Elige una app y solo sus ventanas se capturan y se leen. El resto de la pantalla queda en negro, y los campos de contraseña nunca se leen.</p>
-    <div class="vis mini"><div class="win"><div class="mask"><div></div><div class="app">Bloc de notas</div><div></div><div></div><div></div></div></div></div>
-   </article>
-   <article class="tile w3">
-    <span class="eye">Paso a paso</span>
-    <h3>Cada acción, registrada.</h3>
-    <p>Hace clic, escribe y desplaza con UI Automation de Windows, y muestra cada paso.</p>
-    <div class="vis list"><div>Hizo clic en “Archivo”<em>hecho</em></div><div>Escribió la lista<em>hecho</em></div><div>Pantalla sin cambios<em class="sk">omitido</em></div></div>
-   </article>
-   <article class="tile w3">
-    <span class="eye r">Gratis</span>
-    <div class="big r">0 €</div>
-    <h3>Usa la suscripción que ya tienes.</h3>
-    <p>ChatGPT o Claude con el CLI que ya usas, sin clave de API. O un modelo local con Ollama. Código abierto, sin cuenta.</p>
-   </article>
-  </div>
+  <h2 class="rv">Cómo funciona.</h2>
+  <ol class="track" id="track">
+   <li class="step rv" style="--i:0"><span class="ic"><svg aria-hidden="true"><use href="#i-microphone"/></svg></span><h3>Tú hablas</h3><p>Ctrl+Espacio abre la barra sobre cualquier app. Habla o escribe a tu manera; la voz se transcribe en el PC.</p></li>
+   <li class="step rv" style="--i:1"><span class="ic"><svg aria-hidden="true"><use href="#i-eye"/></svg></span><h3>Ve</h3><p>Una imagen de la pantalla, o solo de la app que elegiste, va al modelo que usas.</p></li>
+   <li class="step rv" style="--i:2"><span class="ic"><svg aria-hidden="true"><use href="#i-cursor-click"/></svg></span><h3>Se sumerge</h3><p>Hace clic, escribe y desplaza un paso a la vez, y revisa la pantalla después de cada uno.</p></li>
+   <li class="step rv" style="--i:3"><span class="ic"><svg aria-hidden="true"><use href="#i-hand-palm"/></svg></span><h3>Tú decides</h3><p>Antes de enviar o borrar, tienes 4 segundos para cancelar. Pagos y contraseñas esperan tu Sí.</p></li>
+  </ol>
  </div>
 </section>
 
-<section class="comp" id="companheiro">
+<section class="dropsec" id="companheiro">
  <div class="wrap">
-  <div class="head"><h2>La gota muestra lo que está haciendo.</h2><p>Una gota de buceo junto a tu puntero, siempre a la vista, con una etiqueta que dice el paso y un botón para detenerla.</p></div>
-  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="/companion-states-es-dark.png">
-   <img src="/companion-states-es-light.png" alt="La gota de Free Dive en ocho estados: en reposo, flota junto al puntero; escuchando, suben burbujas con tu voz; pensando, se llena de agua; buceando hasta el objetivo, deja burbujas; clic, una salpicadura; esperando, ámbar, el agua se vacía con la cuenta atrás; error, gotea una vez y dice por qué; listo, sale a la superficie con un check." loading="lazy" width="2804" height="868">
-  </picture>
-  <div class="notes">
-   <div><b>Bucea antes del clic</b><span>En Pantalla completa va hasta el punto, y solo entonces hace clic. Tu puntero vuelve a donde estaba.</span></div>
-   <div><b>Burbujas y agua</b><span>Las burbujas suben con tu voz; el agua sube mientras piensa y se vacía con la cuenta atrás antes de enviar.</span></div>
-   <div><b>Invisible para la IA</b><span>La gota, la barra y los dibujos quedan fuera de la captura de pantalla: el modelo nunca los ve ni hace clic en ellos.</span></div>
+  <div>
+   <span class="eye rv">La gota</span>
+   <h2 class="rv">Siempre a la vista, siempre diciendo qué hace.</h2>
+   <p class="sub rv" style="--i:1">Está junto a tu puntero, cambia de forma y color en cada paso, y nunca aparece en las capturas que van a la IA.</p>
+   <ul class="states" role="tablist" aria-orientation="vertical" aria-label="Estados de la gota" id="states">
+    <li><button role="tab" aria-selected="true" data-s="idle" data-label="En reposo"><span data-s="idle"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></span><b>En reposo</b><small>Flota junto al puntero</small></button></li>
+    <li><button role="tab" aria-selected="false" data-s="listening" data-label="Escuchando"><span data-s="listening"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></span><b>Escuchando</b><small>Las burbujas suben con tu voz</small></button></li>
+    <li><button role="tab" aria-selected="false" data-s="thinking" data-label="Pensando"><span data-s="thinking"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></span><b>Pensando</b><small>Se llena de agua mientras planifica</small></button></li>
+    <li><button role="tab" aria-selected="false" data-s="working" data-label="Buceando"><span data-s="working"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></span><b>Buceando</b><small>Va al punto y hace clic</small></button></li>
+    <li><button role="tab" aria-selected="false" data-s="waiting" data-label="Esperándote"><span data-s="waiting"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></span><b>Esperándote</b><small>Ámbar; el agua se vacía con la cuenta atrás</small></button></li>
+    <li><button role="tab" aria-selected="false" data-s="error" data-label="Error"><span data-s="error"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></span><b>Error</b><small>Gotea una vez y dice por qué</small></button></li>
+    <li><button role="tab" aria-selected="false" data-s="done" data-label="Listo"><span data-s="done"><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></span><b>Listo</b><small>Sale a la superficie con un check</small></button></li>
+   </ul>
+  </div>
+  <div class="pond rv" id="pond" data-s="idle" role="tabpanel" aria-live="polite">
+   <div class="fx" aria-hidden="true"><i style="--dx:-40px;--sz:18px;--dl:0s"></i><i style="--dx:4px;--sz:13px;--dl:.45s"></i><i style="--dx:34px;--sz:22px;--dl:.9s"></i><i style="--dx:-14px;--sz:11px;--dl:1.3s"></i></div>
+   <div class="diver"><svg class="pointer" aria-hidden="true"><use href="#i-cursor"/></svg><svg class="drop" viewBox="0 0 28 28" aria-hidden="true"><path class="d-body" d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z"/><g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g><path d="M2.00 2.00 L3.73 2.96 L5.49 3.88 L7.28 4.78 L9.11 5.64 L10.96 6.47 L12.85 7.27 L14.76 8.04 L16.71 8.78 L18.69 9.49 L20.70 10.17 L21.40 10.51 L22.06 10.93 L22.67 11.40 L23.24 11.93 L23.76 12.51 L24.21 13.14 L24.60 13.82 L24.93 14.52 L25.18 15.26 L25.36 16.01 L25.47 16.78 L25.50 17.56 L25.46 18.34 L25.34 19.11 L25.14 19.86 L24.88 20.59 L24.54 21.29 L24.14 21.96 L23.68 22.58 L23.16 23.16 L22.58 23.68 L21.96 24.14 L21.29 24.54 L20.59 24.88 L19.86 25.14 L19.11 25.34 L18.34 25.46 L17.56 25.50 L16.78 25.47 L16.01 25.36 L15.26 25.18 L14.52 24.93 L13.82 24.60 L13.14 24.21 L12.51 23.76 L11.93 23.24 L11.40 22.67 L10.93 22.06 L10.51 21.40 L10.17 20.70 L9.49 18.69 L8.78 16.71 L8.04 14.76 L7.27 12.85 L6.47 10.96 L5.64 9.11 L4.78 7.28 L3.88 5.49 L2.96 3.73 Z" fill="url(#dshade)"/><ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/><path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg></div>
+   <span class="pondtag" id="pondtag">En reposo</span>
   </div>
  </div>
 </section>
 
 <section class="modes" id="modos">
  <div class="wrap">
-  <div class="head"><h2>Cuatro formas de bucear.</h2><p>Elige cuánto puede hacer Free Dive, en cada pedido.</p></div>
-  <div class="switch" role="tablist" aria-label="Modos">
-   <button role="tab" id="t-sim" aria-selected="true" data-m="0">Simulación</button>
-   <button role="tab" id="t-bg" aria-selected="false" data-m="1">En la app</button>
-   <button role="tab" id="t-tela" aria-selected="false" data-m="2">Pantalla completa</button>
-   <button role="tab" id="t-guia" aria-selected="false" data-m="3">Guía</button>
-  </div>
-  <div class="mode" role="tabpanel" aria-live="polite">
-   <div><h3 id="m-t">Simulación</h3><p id="m-p">Planifica cada clic y cada tecla y lo muestra todo, sin tocar nada.</p><ul id="m-l"></ul></div>
-   <div class="art"><div class="win panel" style="width:100%"><div class="ph"><svg viewBox="0 0 120 120"><use href="#logo"/></svg>Free Dive<span class="badge" id="m-b">Simulando</span></div><div class="seg" id="m-seg"><span class="on">Simulación</span><span>En la app</span><span>Pantalla completa</span><span>Guía</span></div><div class="steps" id="m-s"></div></div></div>
+  <h2 class="rv">Tú eliges cuánto puede hacer.</h2>
+  <p class="sub rv" style="--i:1">Cuatro modos, que cambias en la barra en cada pedido.</p>
+  <div class="mtable rv" style="--i:2" role="region" aria-label="Modos" tabindex="0">
+   <table>
+    <thead><tr><th scope="col"><span class="sr">Modo</span></th><th scope="col">Simulación<span class="tag">por defecto</span></th><th scope="col">En la app</th><th scope="col" class="full">Pantalla completa</th><th scope="col">Guía</th></tr></thead>
+    <tbody>
+     <tr><th scope="row">Hace clic y escribe</th>
+      <td class="nope"><span><svg aria-hidden="true"><use href="#i-x"/></svg>No, solo muestra el plan</span></td>
+      <td class="yes"><span><svg aria-hidden="true"><use href="#i-check"/></svg>Sí, dentro de la app elegida</span></td>
+      <td class="yes full"><span><svg aria-hidden="true"><use href="#i-check"/></svg>Sí, en cualquier app y monitor</span></td>
+      <td class="nope"><span><svg aria-hidden="true"><use href="#i-x"/></svg>No, señala el camino</span></td></tr>
+     <tr><th scope="row">Usa tu ratón</th>
+      <td class="nope"><span><svg aria-hidden="true"><use href="#i-x"/></svg>No</span></td>
+      <td class="nope"><span><svg aria-hidden="true"><use href="#i-x"/></svg>No</span></td>
+      <td class="yes full"><span><svg aria-hidden="true"><use href="#i-check"/></svg>Sí, y devuelve el puntero</span></td>
+      <td class="nope"><span><svg aria-hidden="true"><use href="#i-x"/></svg>No</span></td></tr>
+     <tr><th scope="row">Ideal para</th><td>Revisar antes de soltarlo</td><td>Trabajar mientras actúa</td><td class="full">Abrir apps y pasar de una a otra</td><td>Aprender dónde está algo</td></tr>
+    </tbody>
+   </table>
   </div>
  </div>
 </section>
 
-<section id="privacidade">
- <div class="wrap priv">
+<section class="cases" id="casos">
+ <div class="wrap">
   <div>
-   <svg class="lock"><use href="#lock"/></svg>
-   <h2>Lo que sale de tu computadora.</h2>
-   <p>Solo lo necesario, solo al proveedor que elegiste. Sin telemetría.</p>
+   <h2 class="rv">Qué puedes pedir.</h2>
+   <p class="sub rv" style="--i:1">Tareas reales, en las apps que ya usas.</p>
+   <ul class="clist" role="tablist" aria-orientation="vertical" aria-label="Ejemplos de pedidos" id="clist">
+    <li><button role="tab" aria-selected="true" data-req="mándale buenos días a Ana por WhatsApp" data-steps="Trajo al frente el Chrome ya abierto|Abrió el chat con Ana|Escribió “buenos días”|Enviar en 4 s" data-reply="Escribí “buenos días” a Ana. Lo envío en 4 segundos, o cancela." data-mode="Pantalla completa" data-wait="3"><svg aria-hidden="true"><use href="#i-chat-circle-dots"/></svg><b>Enviar un mensaje</b><small>Lo escribe y espera 4 s antes de enviar.</small></button></li>
+    <li><button role="tab" aria-selected="false" data-req="responde el último correo de Rafael diciendo que confirmo" data-steps="Usó la pestaña de Gmail ya abierta|Abrió el correo de Rafael|Escribió la respuesta|Enviar en 4 s" data-reply="Respondí a Rafael confirmando. Lo envío en 4 segundos, o cancela." data-mode="Pantalla completa" data-wait="3"><svg aria-hidden="true"><use href="#i-envelope-simple"/></svg><b>Responder correos</b><small>Lee, responde y pregunta antes de enviar.</small></button></li>
+    <li><button role="tab" aria-selected="false" data-req="suma la columna de importes de la hoja" data-steps="Trajo Excel al frente|Hizo clic en la celda debajo de la columna|Escribió =SUMA(C2:C31)|Revisó el total" data-reply="Listo: el total de la columna C está en la celda C32." data-mode="Pantalla completa"><svg aria-hidden="true"><use href="#i-table"/></svg><b>Hojas de cálculo</b><small>Fórmulas y relleno en Excel.</small></button></li>
+    <li><button role="tab" aria-selected="false" data-req="mueve los PDF de Descargas a Documentos" data-steps="Abrió el Explorador de archivos|Filtró Descargas por PDF|Seleccionó los archivos|Los arrastró a Documentos" data-reply="Moví los PDF a Documentos." data-mode="Pantalla completa"><svg aria-hidden="true"><use href="#i-folder-simple"/></svg><b>Ordenar archivos</b><small>Mueve, renombra y ordena carpetas.</small></button></li>
+    <li><button role="tab" aria-selected="false" data-req="¿qué te parece este texto?" data-steps="Leyó la pantalla" data-reply="Se entiende bien, pero quitaría el segundo párrafo: repite la idea del primero." data-mode="Pantalla completa"><svg aria-hidden="true"><use href="#i-chat-circle-text"/></svg><b>Preguntar por el camino</b><small>Habla con él mientras trabaja.</small></button></li>
+    <li><button role="tab" aria-selected="false" data-req="¿dónde activo el modo oscuro?" data-steps="Señaló Configuración|Señaló Personalización|Señaló Colores|No se hizo clic en nada" data-reply="En Configuración, Personalización, Colores, elige Oscuro." data-mode="Guía" data-point="1"><svg aria-hidden="true"><use href="#i-hand-pointing"/></svg><b>Aprender dónde está</b><small>En el modo Guía señala y explica, sin hacer clic.</small></button></li>
+   </ul>
   </div>
+  <div class="cstage rv" role="tabpanel" aria-live="polite" id="cstage">
+   <div class="bar"><svg class="dropmark" viewBox="0 0 28 28" aria-hidden="true"><use href="#drop"/></svg>
+    <span class="field"><span class="typed"></span><span class="caret" aria-hidden="true"></span></span>
+    <span class="chip"><span class="cmode">Pantalla completa</span><svg aria-hidden="true"><use href="#i-caret-down"/></svg></span>
+    <span class="round" aria-hidden="true"><svg><use href="#i-microphone"/></svg></span>
+   </div>
+   <div class="card"><ul class="slog"></ul><div class="reply"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="ctl" id="controle">
+ <div class="wrap">
+  <div class="keys" id="keys" aria-hidden="true"><span class="key">Esc</span><span class="key">Esc</span></div>
+  <h2 class="rv">Tú sigues al mando.</h2>
+  <p class="sub rv" style="--i:1">Dos teclas lo detienen todo, y nada delicado pasa sin ti.</p>
+  <ul class="facts">
+   <li class="rv" style="--i:0"><svg aria-hidden="true"><use href="#i-keyboard"/></svg>Esc dos veces lo detiene todo, en menos de un segundo.</li>
+   <li class="rv" style="--i:1"><svg aria-hidden="true"><use href="#i-cursor"/></svg>En Pantalla completa, mover el ratón te devuelve el control.</li>
+   <li class="rv" style="--i:2"><svg aria-hidden="true"><use href="#i-hourglass-medium"/></svg>Antes de enviar o borrar, 4 segundos para cancelar.</li>
+   <li class="rv" style="--i:3"><svg aria-hidden="true"><use href="#i-lock-key"/></svg>Pagos, tarjetas y contraseñas esperan tu Sí.</li>
+   <li class="rv" style="--i:4"><svg aria-hidden="true"><use href="#i-password"/></svg>Los campos de contraseña nunca se leen.</li>
+   <li class="rv" style="--i:5"><svg aria-hidden="true"><use href="#i-eye-slash"/></svg>La gota y la barra quedan fuera de las capturas: la IA no las ve ni hace clic en ellas.</li>
+  </ul>
+ </div>
+</section>
+
+<section class="priv" id="privacidade">
+ <div class="wrap">
+  <span class="eye rv">Privacidad</span>
+  <h2 class="rv">Lo que sale de tu computadora.</h2>
+  <p class="sub rv" style="--i:1">Solo lo necesario, solo al proveedor que elegiste. Sin telemetría.</p>
   <div class="rows">
-   <div class="row"><b>Imagen de la pantalla</b><span>La pantalla completa, o solo las ventanas de la app elegida, a tu suscripción o clave.</span><em>va al proveedor</em></div>
-   <div class="row"><b>Tu pedido</b><span>El texto que escribiste o dictaste, y la conversación de los últimos 15 minutos.</span><em>va al proveedor</em></div>
-   <div class="row"><b>Tu voz</b><span>Por defecto, se transcribe en tu propio PC con un modelo abierto. Si eliges la transcripción de OpenAI o el modo En vivo con clave, el audio va a ese proveedor.</span><em class="no">se queda en el PC por defecto</em></div>
-   <div class="row"><b>Claves de API</b><span>Guardadas en el Administrador de credenciales de Windows.</span><em class="no">se quedan en el PC</em></div>
-   <div class="row"><b>Clave de OpenAI guardada</b><span>Las comprobaciones de seguridad envían la acción y la imagen de la pantalla a OpenAI, antes de clics y textos. Con Ollama o Demo, la comprobación se queda en el PC.</span><em>va a OpenAI</em></div>
+   <div class="row rv"><b>Imagen de la pantalla</b><p>La pantalla completa, o solo las ventanas de la app elegida, a tu suscripción o clave.</p><span class="pill">va al proveedor</span></div>
+   <div class="row rv"><b>Tu pedido</b><p>El texto que escribiste o dictaste, y la conversación de los últimos 15 minutos.</p><span class="pill">va al proveedor</span></div>
+   <div class="row rv"><b>Tu voz</b><p>Por defecto, se transcribe en tu propio PC con un modelo abierto. Si eliges la transcripción de OpenAI o el modo En vivo con clave, el audio va a ese proveedor.</p><span class="pill stay">se queda en el PC por defecto</span></div>
+   <div class="row rv"><b>Claves de API</b><p>Guardadas en el Administrador de credenciales de Windows.</p><span class="pill stay">se quedan en el PC</span></div>
+   <div class="row rv"><b>Clave de OpenAI guardada</b><p>Las comprobaciones de seguridad envían la acción y la imagen de la pantalla a OpenAI, antes de clics y textos. Con Ollama o Demo, la comprobación se queda en el PC.</p><span class="pill">va a OpenAI</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="faq" id="faq">
+ <div class="wrap">
+  <h2 class="rv">Preguntas frecuentes.</h2>
+  <div class="rv">
+   <details><summary>¿De verdad es gratis?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Sí. El código es abierto, con licencia MIT, y usa la suscripción de ChatGPT o Claude que ya tienes, o un modelo en tu propio PC.</p></details>
+   <details><summary>¿Necesito una clave de API?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>No. Si el Codex CLI (ChatGPT) o Claude Code tiene la sesión iniciada en tu PC, Free Dive usa tu suscripción. Sin ellos, Demo funciona sin conexión, y Ollama ejecuta un modelo en el PC.</p></details>
+   <details><summary>¿Se va a adueñar de mi ratón?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Solo en Pantalla completa, que te pide aceptar una vez. Incluso ahí, la gota bucea hasta cada punto y tu puntero vuelve después de cada clic. La Simulación no toca nada, y En la app actúa con los controles de la propia app mientras tu puntero se queda quieto.</p></details>
+   <details><summary>Se detuvo en cuanto toqué el ratón.<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Es Pantalla completa devolviéndote el control: tu movimiento gana. Deja las manos libres hasta que termine, o usa En la app, donde puedes seguir trabajando.</p></details>
+   <details><summary>¿Puede ver mis contraseñas?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>El valor de los campos de contraseña nunca se lee. La pantalla va al modelo que elegiste mientras corre un pedido, y a OpenAI en la comprobación de seguridad cuando su clave está guardada. Usa En la app para mostrar una sola app.</p></details>
+   <details><summary>¿Funciona con varios monitores?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Sí. Ve el monitor de la ventana activa, y cuando trae una app al frente en otro monitor, la siguiente captura la sigue.</p></details>
+   <details><summary>¿Por qué la ventana parece Edge?<svg aria-hidden="true"><use href="#i-plus"/></svg></summary><p>Es una ventana de app de Edge, sin barra de direcciones ni pestañas, que todo Windows 11 tiene. Por eso el permiso del micrófono es el de Edge, y se pide una vez.</p></details>
   </div>
  </div>
 </section>
 
 <section class="install" id="instalar">
  <div class="wrap">
-  <div class="head"><h2>Instálalo en minutos.</h2><p>Sin administrador. Acceso directo en el menú Inicio y en el escritorio.</p></div>
-  <div class="term">
-   <div class="tb2"><b>PowerShell</b></div>
+  <h2 class="rv">Instálalo en minutos.</h2>
+  <p class="sub rv" style="--i:1">Sin administrador. Acceso directo en el menú Inicio y en el escritorio.</p>
+  <div class="term rv" style="--i:2">
+   <div class="thead"><span>PowerShell</span><button id="copy" type="button" data-copy="Copiar comandos" data-copied="Copiado" data-fail="Selecciona y copia arriba"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar comandos</span></button></div>
 <pre id="cmd"><span class="c"># herramientas, una sola vez</span>
-<span class="p">›</span> winget install Rustlang.Rustup astral-sh.uv
-<span class="p">›</span> winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+<span class="p">› </span>winget install Rustlang.Rustup astral-sh.uv
+<span class="p">› </span>winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
 
 <span class="c"># Free Dive</span>
-<span class="p">›</span> git clone https://github.com/dev-lucccaslp/freedive
-<span class="p">›</span> cd freedive
-<span class="p">›</span> powershell -ExecutionPolicy Bypass -File freedive\install.ps1</pre>
-   <div class="bar"><span>Se instala en %USERPROFILE%\FreeDive</span><button id="copy" type="button">Copiar comandos</button></div>
+<span class="p">› </span>git clone https://github.com/dev-lucccaslp/freedive
+<span class="p">› </span>cd freedive
+<span class="p">› </span>powershell -ExecutionPolicy Bypass -File freedive\install.ps1</pre>
+   <div class="tfoot">Se instala en %USERPROFILE%\FreeDive</div>
   </div>
-  <div class="req">
-   <div><b>Rust</b><span>compila el cliente nativo</span></div>
-   <div><b>Build Tools con C++</b><span>el linker de Microsoft</span></div>
-   <div><b>uv</b><span>el Python del cerebro</span></div>
-  </div>
+  <div class="req rv" style="--i:3"><span><b>Rust</b>compila el cliente nativo</span><span><b>Build Tools con C++</b>el linker de Microsoft</span><span><b>uv</b>el Python del cerebro</span></div>
  </div>
 </section>
 
 <footer>
  <div class="wrap">
-  <a class="brand" href="#topo"><svg viewBox="0 0 120 120"><use href="#logo"/></svg>Free Dive</a>
-  <span>Windows 10 y 11</span>
-  <a class="link" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer">GitHub</a>
-  <p>Código abierto, licencia MIT · freedive.run</p>
-  <p class="tm">OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter y Ollama son marcas de sus dueños. Free Dive no está afiliado a ellos.</p>
+  <div class="top">
+   <a class="brand" href="#topo" aria-label="Free Dive, inicio"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>Free Dive</a>
+   <a href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer">GitHub</a>
+   <details class="lang"><summary aria-label="Language: Español"><img src="/flags/es.svg" alt="" width="20" height="15">ES<svg aria-hidden="true"><use href="#i-caret-down"/></svg></summary><ul><li><a href="/" hreflang="en" lang="en"><img src="/flags/us.svg" alt="" width="20" height="15">English</a></li><li><a href="/es/" hreflang="es" lang="es" aria-current="page"><img src="/flags/es.svg" alt="" width="20" height="15">Español</a></li><li><a href="/pt/" hreflang="pt-BR" lang="pt-BR"><img src="/flags/br.svg" alt="" width="20" height="15">Português</a></li></ul></details>
+  </div>
+  <p class="fine">Código abierto, licencia MIT. Iconos: Phosphor (MIT).</p>
+  <p class="fine">OpenAI, ChatGPT, Anthropic, Claude, Gemini, OpenRouter, Ollama, WhatsApp, Gmail y Excel son marcas de sus dueños. Free Dive no está afiliado a ellos.</p>
  </div>
 </footer>
 

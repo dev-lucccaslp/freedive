@@ -1,116 +1,213 @@
-// The modes switcher and the copy button. No tracking, no third parties.
-{
- const lang = (document.documentElement.lang || 'en').slice(0, 2);
- const MODES = {
-  pt: [
-   {t:'Simulação', b:'Simulando', p:'Planeja cada clique e cada tecla e mostra tudo, sem tocar em nada.',
-    l:[['O modo padrão, para conferir antes de soltar',''],['Nenhum clique e nenhuma tecla chegam aos seus apps','r']],
-    s:[['Clicaria em “Arquivo”','plano'],['Digitaria a lista','plano'],['Salvaria com Ctrl+S','plano']]},
-   {t:'No app', b:'Trabalhando', p:'Age só dentro do app que você escolheu. O ponteiro do mouse fica onde está.',
-    l:[['Usa o UI Automation do Windows, sem mexer no seu mouse',''],['Só as janelas do app escolhido são vistas','r']],
-    s:[['Focou o texto','feito'],['Foi até o fim','feito'],['Digitando a lista','agora',1]]},
-   {t:'Tela toda', b:'Trabalhando', p:'Usa o seu teclado e o seu mouse de verdade, na tela inteira e em qualquer monitor, para abrir apps e ir de um ao outro.',
-    l:[['A gota mergulha até o ponto antes do clique; o seu ponteiro volta',''],['Mexer no mouse assume o controle; Esc duas vezes para tudo','r'],['Antes de enviar ou apagar, 4 s para você cancelar; pagamento e senha pedem Sim','']],
-    s:[['Trouxe o Chrome que já estava aberto','feito'],['Digitou “cotação do euro”','feito'],['Lendo o resultado','agora',1]]},
-   {t:'Guia', b:'Explicando', p:'Explica e aponta o caminho na tela, mas nunca clica nem digita.',
-    l:[['A gota mergulha até o lugar certo e mostra o caminho',''],['Desenha círculos, setas e caixas; recusa qualquer ação','r']],
-    s:[['O modo escuro fica em Exibir','aponta'],['Depois em Tema','aponta'],['Nada foi clicado','']]}
-  ],
-  en: [
-   {t:'Dry run', b:'Simulating', p:'Plans every click and key and shows it all, touching nothing.',
-    l:[['The default mode, to check before you let it act',''],['No click and no key reaches your apps','r']],
-    s:[['Would click “File”','plan'],['Would type the list','plan'],['Would save with Ctrl+S','plan']]},
-   {t:'In app', b:'Working', p:'Acts only inside the app you chose. Your mouse pointer stays where it is.',
-    l:[['Uses Windows UI Automation, without moving your mouse',''],['Only the chosen app’s windows are seen','r']],
-    s:[['Focused the text','done'],['Went to the end','done'],['Typing the list','now',1]]},
-   {t:'Whole screen', b:'Working', p:'Uses your real keyboard and mouse, on the whole screen and any monitor, to open apps and move between them.',
-    l:[['The drop dives to the spot before the click; your pointer comes back',''],['Moving the mouse takes over; Esc twice stops everything','r'],['Before sending or deleting, 4 s for you to cancel; payments and passwords ask for Yes','']],
-    s:[['Brought forward the Chrome already open','done'],['Typed “euro exchange rate”','done'],['Reading the result','now',1]]},
-   {t:'Guide', b:'Explaining', p:'Explains and points the way on screen, but never clicks or types.',
-    l:[['The drop dives to the right place and shows the way',''],['Draws circles, arrows and boxes; refuses any action','r']],
-    s:[['Dark mode is under View','points'],['Then under Theme','points'],['Nothing was clicked','']]}
-  ],
-  es: [
-   {t:'Simulación', b:'Simulando', p:'Planifica cada clic y cada tecla y lo muestra todo, sin tocar nada.',
-    l:[['El modo por defecto, para revisar antes de soltarlo',''],['Ningún clic ni tecla llega a tus apps','r']],
-    s:[['Haría clic en “Archivo”','plan'],['Escribiría la lista','plan'],['Guardaría con Ctrl+S','plan']]},
-   {t:'En la app', b:'Trabajando', p:'Actúa solo dentro de la app que elegiste. El puntero del ratón se queda donde está.',
-    l:[['Usa UI Automation de Windows, sin mover tu ratón',''],['Solo se ven las ventanas de la app elegida','r']],
-    s:[['Enfocó el texto','hecho'],['Fue hasta el final','hecho'],['Escribiendo la lista','ahora',1]]},
-   {t:'Pantalla completa', b:'Trabajando', p:'Usa tu teclado y tu ratón de verdad, en toda la pantalla y en cualquier monitor, para abrir apps y pasar de una a otra.',
-    l:[['La gota bucea hasta el punto antes del clic; tu puntero vuelve',''],['Mover el ratón toma el control; Esc dos veces lo detiene todo','r'],['Antes de enviar o borrar, 4 s para que canceles; pagos y contraseñas piden Sí','']],
-    s:[['Trajo al frente el Chrome ya abierto','hecho'],['Escribió “cotización del euro”','hecho'],['Leyendo el resultado','ahora',1]]},
-   {t:'Guía', b:'Explicando', p:'Explica y señala el camino en la pantalla, pero nunca hace clic ni escribe.',
-    l:[['La gota bucea hasta el lugar correcto y muestra el camino',''],['Dibuja círculos, flechas y cuadros; rechaza cualquier acción','r']],
-    s:[['El modo oscuro está en Ver','señala'],['Después en Tema','señala'],['No se hizo clic en nada','']]}
-  ]
+// freedive.run: the live demo, the drop's states, the use cases, the copy
+// button and the scroll reveals. No tracking, no third parties, nothing leaves
+// the page. Every word comes from the page itself (data-* attributes), so this
+// file is the same in every language.
+(() => {
+ 'use strict';
+ document.documentElement.classList.add('js');
+ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const $ = (s, r = document) => r.querySelector(s);
+ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+ const sleep = ms => new Promise(r => setTimeout(r, ms));
+ const SVG = 'http://www.w3.org/2000/svg';
+ const icon = name => {
+  const s = document.createElementNS(SVG, 'svg'), u = document.createElementNS(SVG, 'use');
+  s.setAttribute('aria-hidden', 'true'); u.setAttribute('href', '#i-' + name); s.append(u); return s;
  };
- const COPY = {pt: ['Copiar comandos', 'Copiado', 'Selecione e copie acima'],
-               en: ['Copy commands', 'Copied', 'Select and copy above'],
-               es: ['Copiar comandos', 'Copiado', 'Selecciona y copia arriba']}[lang] || ['Copy commands', 'Copied', 'Select and copy above'];
- const modes = MODES[lang] || MODES.en;
- const tabs = [...document.querySelectorAll('.switch button')];
- const $ = id => document.getElementById(id);
- const show = i => {
-  const m = modes[i];
-  tabs.forEach((b, j) => b.setAttribute('aria-selected', String(i === j)));
-  $('m-t').textContent = m.t; $('m-p').textContent = m.p; $('m-b').textContent = m.b;
-  $('m-l').innerHTML = m.l.map(([x, c]) => `<li class="${c}">${x}</li>`).join('');
-  $('m-s').innerHTML = m.s.map(([x, e, now]) => `<div class="${now ? 'now' : ''}">${x}<em>${e}</em></div>`).join('');
-  [...$('m-seg').children].forEach((s, j) => s.classList.toggle('on', i === j));
+ const seen = (el, fn, threshold = 0.25) => {
+  if (!el) return;
+  new IntersectionObserver(([e]) => fn(e.isIntersecting), {threshold}).observe(el);
  };
- tabs.forEach((b, i) => b.addEventListener('click', () => show(i)));
- document.querySelector('.switch').addEventListener('keydown', e => {
-  const i = tabs.findIndex(b => b.getAttribute('aria-selected') === 'true');
-  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-   const n = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length; show(n); tabs[n].focus();
-  }
- });
- show(0);
- const b = $('copy');
- b.addEventListener('click', async () => {
-  const text = $('cmd').innerText.replace(/^› /gm, '');
-  try { await navigator.clipboard.writeText(text); b.textContent = COPY[1]; }
-  catch { b.textContent = COPY[2]; }
-  setTimeout(() => { b.textContent = COPY[0]; }, 2200);
- });
-}
 
-// Scroll effects: no tracking, nothing leaves the page.
-{
- const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
- const nav = document.querySelector('nav');
- const screen = document.querySelector('.screen');
- const groups = ['.models .names', '.head', '.bento', '.comp picture', '.comp .notes', '.switch', '.mode', '.priv > div', '.rows', '.term', '.req'];
- const items = [];
- for (const sel of groups) {
-  for (const el of document.querySelectorAll(sel)) {
-   // A group's children come in one after the other.
-   const kids = ['.bento', '.comp .notes', '.rows', '.req', '.models .names'].includes(sel) ? [...el.children] : [el];
-   kids.forEach((k, i) => { k.classList.add('reveal'); k.style.setProperty('--d', (i * 0.07).toFixed(2) + 's'); items.push(k); });
+ // ---- the nav gets its line once the page has moved
+ const nav = $('#nav'), top = document.createElement('div');
+ top.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:8px;pointer-events:none';
+ document.body.prepend(top);
+ seen(top, on => nav.classList.toggle('scrolled', !on), 0);
+
+ // ---- reveal as things scroll in
+ const io = new IntersectionObserver(es => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+ }), {rootMargin: '0px 0px -8% 0px'});
+ $$('.rv, #track').forEach(el => io.observe(el));
+
+ // ---- the hero: a request, from the bar to the answer
+ const demo = $('#demo');
+ if (demo) {
+  const D = demo.dataset, scene = $('.scene', demo);
+  let W = 640;  // the scene's own width: 640, or 440 on phones
+  const fit = () => {
+   W = demo.clientWidth < 560 ? 440 : 640;
+   demo.classList.toggle('narrow', W === 440);
+   scene.style.setProperty('--k', demo.clientWidth / W);
+  };
+  new ResizeObserver(fit).observe(demo); fit();
+  const bar = $('.bar', scene), typed = $('.typed', bar), ph = $('.ph', bar);
+  const card = $('.card', scene), heard = $('.heard', card), status = $('.status', card), stext = $('.stext', card), reply = $('.reply', card);
+  const search = $('.search', scene), q = $('.q', scene), result = $('.result', scene);
+  const pilot = $('.pilot', scene), tag = $('.ptag', pilot);
+  let run = 0, visible = false, x = 470, y = 400;
+  const halt = id => { if (id !== run) throw 0; };
+  const wait = async (ms, id) => { await sleep(ms); halt(id); };
+  const place = (nx, ny) => { x = nx; y = ny; pilot.style.setProperty('--x', nx + 'px'); pilot.style.setProperty('--y', ny + 'px'); };
+  const box = el => {
+   const s = scene.getBoundingClientRect(), r = el.getBoundingClientRect(), k = s.width / W;
+   return {x: (r.left - s.left) / k, y: (r.top - s.top) / k, w: r.width / k, h: r.height / k};
+  };
+  const say = t => {
+   tag.textContent = t || '';
+   if (t) tag.append(document.createElement('i'));
+   stext.textContent = t || '';
+  };
+  const state = s => { pilot.dataset.s = s; pilot.classList.toggle('idle', s === 'idle'); };
+  const type = async (el, text, ms, id) => {
+   for (let i = 1; i <= text.length; i++) { el.textContent = text.slice(0, i); await wait(ms, id); }
+  };
+  const spawn = (cls, px, py) => {
+   const b = document.createElement('span'); b.className = cls;
+   b.style.left = px + 'px'; b.style.top = py + 'px'; scene.append(b);
+   setTimeout(() => b.remove(), 1200);
+  };
+  const fly = async (tx, ty, id) => {
+   const fx = x, fy = y, mx = (fx + tx) / 2, my = Math.min(fy, ty) - 70, ms = 950;
+   const at = t => [(1 - t) ** 2 * fx + 2 * (1 - t) * t * mx + t * t * tx, (1 - t) ** 2 * fy + 2 * (1 - t) * t * my + t * t * ty];
+   const frames = [0, .25, .5, .75, 1].map(t => { const [px, py] = at(t); return {transform: `translate(${px}px,${py}px)`}; });
+   pilot.animate(frames, {duration: ms, easing: 'cubic-bezier(.45,0,.2,1)'});
+   for (const t of [.2, .35, .5, .65, .8]) setTimeout(() => { if (id === run) { const [px, py] = at(t); spawn('bub', px - 3, py + 8); } }, ms * t);
+   place(tx, ty);
+   await wait(ms, id);
+  };
+  const reset = () => {
+   typed.textContent = ''; ph.hidden = false; heard.textContent = ''; reply.textContent = ''; status.hidden = false;
+   card.classList.remove('on'); bar.classList.remove('working'); search.classList.remove('focus'); q.textContent = '';
+   result.classList.remove('on'); state('idle'); say(''); if (W === 440) place(330, 380); else place(470, 400);
+  };
+  const play = async id => {
+   reset();
+   await wait(900, id);
+   ph.hidden = true;
+   await type(typed, D.req, 45, id);
+   await wait(450, id);
+   typed.textContent = ''; ph.hidden = false;
+   heard.textContent = `“${D.req}”`; card.classList.add('on'); bar.classList.add('working');
+   state('thinking'); say(D.think);
+   await wait(1600, id);
+   state('working'); say(D.click);
+   const s = box(search);
+   await fly(s.x + 24, s.y + s.h / 2 - 2, id);
+   spawn('ring', s.x + 26, s.y + s.h / 2); search.classList.add('focus');
+   await wait(380, id);
+   say(D.type);
+   await type(q, D.query, 75, id);
+   await wait(350, id);
+   result.classList.add('on'); say(D.read);
+   const r = box($('strong', result));
+   await fly(Math.min(r.x + r.w + 8, W - 170), r.y + 4, id);
+   await wait(1100, id);
+   state('done'); say(D.done); status.hidden = true; reply.textContent = D.reply; bar.classList.remove('working');
+   await wait(3600, id);
+  };
+  const loop = async () => {
+   const id = ++run;
+   try { while (id === run) await play(id); } catch { /* stopped: off screen or hidden */ }
+  };
+  const still = () => {  // reduced motion: the finished request, no movement
+   reset(); heard.textContent = `“${D.req}”`; card.classList.add('on'); status.hidden = true; reply.textContent = D.reply;
+   q.textContent = D.query; search.classList.add('focus'); result.classList.add('on');
+   const r = box($('strong', result)); state('done'); say(D.done); place(Math.min(r.x + r.w + 8, W - 170), r.y + 4);
+  };
+  if (reduce) requestAnimationFrame(still);
+  else {
+   seen(demo, on => { visible = on; if (on) loop(); else run++; });
+   document.addEventListener('visibilitychange', () => { if (document.hidden) run++; else if (visible) loop(); });
   }
  }
- if (still || !('IntersectionObserver' in window)) {
-  items.forEach(el => el.classList.add('in'));
- } else {
-  const io = new IntersectionObserver(entries => {
-   for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }, {rootMargin: '0px 0px -8% 0px', threshold: 0.12});
-  items.forEach(el => io.observe(el));
+
+ // ---- the drop's states: pick one, or watch them go by
+ const pond = $('#pond'), ptag = $('#pondtag'), sbtns = $$('#states button');
+ if (pond && sbtns.length) {
+  let current = 0, auto = !reduce, onScreen = false;
+  const pick = (i, byUser) => {
+   current = i;
+   sbtns.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; });
+   pond.dataset.s = 'none'; void pond.offsetWidth;  // restart the state's animation
+   pond.dataset.s = sbtns[i].dataset.s; ptag.textContent = sbtns[i].dataset.label;
+   if (byUser) auto = false;
+  };
+  sbtns.forEach((b, i) => b.addEventListener('click', () => pick(i, true)));
+  $('#states').addEventListener('keydown', e => {
+   const d = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key];
+   if (!d) return;
+   e.preventDefault();
+   const n = (current + d + sbtns.length) % sbtns.length; pick(n, true); sbtns[n].focus();
+  });
+  pick(0);
+  seen(pond, on => { onScreen = on; });
+  setInterval(() => { if (auto && onScreen && !document.hidden) pick((current + 1) % sbtns.length); }, 3400);
  }
- let ticking = false;
- const onScroll = () => {
-  ticking = false;
-  const y = scrollY;
-  nav.classList.toggle('scrolled', y > 8);
-  if (still || !screen) return;
-  // The demo screen starts tilted back and straightens up as you scroll to it.
-  const r = screen.getBoundingClientRect();
-  const p = Math.min(1, Math.max(0, 1 - (r.top - innerHeight * 0.18) / (innerHeight * 0.7)));
-  const e = 1 - Math.pow(1 - p, 3);
-  screen.style.transform = `rotateX(${(1 - e) * 14}deg) scale(${0.92 + 0.08 * e})`;
-  document.querySelector('.hero').style.setProperty('--par', (y * 0.25).toFixed(1) + 'px');
- };
- addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, {passive: true});
- onScroll();
-}
+
+ // ---- use cases: the request, its steps, the answer
+ const cbtns = $$('#clist button'), cs = $('#cstage');
+ if (cs && cbtns.length) {
+  const ctyped = $('.typed', cs), cmode = $('.cmode', cs), slog = $('.slog', cs), creply = $('.reply', cs);
+  let crun = 0, cur = 0;
+  const show = async i => {
+   const id = ++crun, d = cbtns[i].dataset; cur = i;
+   cbtns.forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1; });
+   cmode.textContent = d.mode; slog.textContent = ''; creply.classList.remove('on'); creply.textContent = d.reply;
+   const steps = d.steps.split('|'), waitAt = d.wait === undefined ? -1 : +d.wait, point = !!d.point;
+   const items = steps.map((t, k) => {
+    const li = document.createElement('li');
+    const kind = k === waitAt ? 'wait' : point && k < steps.length - 1 ? 'point' : 'ok';
+    li.className = kind === 'ok' ? '' : kind;
+    li.append(icon({ok: 'check', wait: 'hourglass-medium', point: 'hand-pointing'}[kind]), document.createTextNode(t));
+    slog.append(li); return li;
+   });
+   if (reduce) { ctyped.textContent = d.req; items.forEach(li => li.classList.add('on')); creply.classList.add('on'); return; }
+   ctyped.textContent = '';
+   for (let n = 1; n <= d.req.length; n++) { if (id !== crun) return; ctyped.textContent = d.req.slice(0, n); await sleep(24); }
+   for (const li of items) { await sleep(430); if (id !== crun) return; li.classList.add('on'); }
+   await sleep(450); if (id === crun) creply.classList.add('on');
+  };
+  cbtns.forEach((b, i) => b.addEventListener('click', () => show(i)));
+  $('#clist').addEventListener('keydown', e => {
+   const d = {ArrowDown: 1, ArrowUp: -1}[e.key];
+   if (!d) return;
+   e.preventDefault();
+   const n = (cur + d + cbtns.length) % cbtns.length; show(n); cbtns[n].focus();
+  });
+  let started = false;
+  seen(cs, on => { if (on && !started) { started = true; show(0); } });
+ }
+
+ // ---- Esc, Esc: pressed when the section comes into view
+ const keys = $$('#keys .key');
+ if (keys.length && !reduce) {
+  let pressing = false;
+  const press = async () => {
+   if (pressing) return; pressing = true;
+   for (const k of keys) { k.classList.add('down'); await sleep(140); k.classList.remove('down'); await sleep(160); }
+   pressing = false;
+  };
+  seen($('#keys'), on => { if (on) press(); }, 0.6);
+ }
+
+ // ---- the language menu closes on a click elsewhere or on Esc
+ const menus = $$('details.lang');
+ document.addEventListener('click', e => menus.forEach(m => { if (m.open && !m.contains(e.target)) m.open = false; }));
+ document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') menus.forEach(m => { if (m.open) { m.open = false; $('summary', m).focus(); } });
+ });
+
+ // ---- copy the install commands
+ const cb = $('#copy');
+ if (cb) {
+  const label = $('span', cb);
+  cb.addEventListener('click', async () => {
+   const text = $('#cmd').innerText.replace(/^› /gm, '');
+   try { await navigator.clipboard.writeText(text); label.textContent = cb.dataset.copied; }
+   catch { label.textContent = cb.dataset.fail; }
+   setTimeout(() => { label.textContent = cb.dataset.copy; }, 2200);
+  });
+ }
+})();

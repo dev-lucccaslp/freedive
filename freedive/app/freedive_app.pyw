@@ -329,6 +329,7 @@ class LocalLive:
         self.mic: winapi.Mic | None = None  # the bar listens here; the window streams its own instead
         self.turn_off = lambda: None  # "desliga": set by FreeDive
         self.chat = lambda text: None  # a question while a request runs: set by FreeDive
+        self.language = lambda: "pt-BR"  # the user's language: set by FreeDive
         self.reset()
 
     def reset(self, error: str = "") -> None:
@@ -408,6 +409,9 @@ class LocalLive:
                 if self.busy():
                     self.stop_run()
                     self._note("act", "Parei o pedido.")
+            elif core.misheard(text, self.language()):
+                self._note("act", f"Não entendi “{text}”.")
+                self.bubble.agent(f"Não entendi “{text}”. Diga de novo, ou “desliga” para parar de ouvir.")
             elif self.busy() and core.is_chat(text):
                 self.chat(text)  # answered on the side; the request goes on
             elif self.busy():
@@ -573,6 +577,7 @@ class FreeDive:
         self.bubble.bar_actions = BarActions(self)
         self.bubble.on_stop = self.stop_run  # the companion's stop button
         self.local_live.turn_off = self.turn_off
+        self.local_live.language = lambda: self.settings.language
         self.local_live.chat = self.chat
         self.chat_busy = False
         self.voice_hotkey: winapi.Hotkey | None = None

@@ -497,3 +497,21 @@ def test_a_question_is_talk_and_an_order_is_an_order():
     for order in ("abre o WhatsApp", "agora manda pra Ana", "pesquisa a cotação do euro", "fecha essa aba",
                   "clica em enviar", ""):
         assert not core.is_chat(order), order
+
+
+def test_stop_listening_in_any_words():
+    for said in ("Para de me ouvir agora.", "Free Dive, pode parar de ouvir.", "desliga o microfone por favor",
+                 "chega de escutar", "Stop listening, please.", "para de ouvir"):
+        assert core.voice_command(said) == "off", said
+    for said in ("para a música", "abre o Spotify e para a música", "desliga o wifi",
+                 "abre o gravador e liga o microfone e grava um áudio de dois minutos"):
+        assert core.voice_command(said) != "off", said
+
+
+def test_english_filler_from_a_portuguese_speaker_is_not_run():
+    assert core.misheard("Just yeah.", "pt-BR")
+    assert core.misheard("Okay, thank you.", "pt-BR")
+    assert core.misheard("Yeah", "es-ES")
+    assert not core.misheard("Just yeah.", "en-US")
+    assert not core.misheard("abre o WhatsApp", "pt-BR")
+    assert not core.misheard("open the Chrome window and search", "pt-BR")
