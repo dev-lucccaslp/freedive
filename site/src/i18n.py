@@ -10,15 +10,15 @@ T = {
     "title": ("FreeDive: o agente de IA que mergulha na sua tela",
               "FreeDive: the AI agent that dives into your screen",
               "FreeDive: el agente de IA que se sumerge en tu pantalla"),
-    "desc": ("FreeDive é um agente de IA gratuito e de código aberto para Windows: aperte Ctrl+Espaço, fale ou escreva, "
+    "desc": ("FreeDive é um agente de IA gratuito e de código aberto para Windows e Linux: aperte Ctrl+Espaço, fale ou escreva, "
              "e ele clica, digita e rola na tela por você, com a sua assinatura do ChatGPT ou do Claude.",
-             "FreeDive is a free, open-source AI agent for Windows: press Ctrl+Space, speak or type, and it clicks, types "
+             "FreeDive is a free, open-source AI agent for Windows and Linux: press Ctrl+Space, speak or type, and it clicks, types "
              "and scrolls on your screen for you, on your own ChatGPT or Claude plan.",
-             "FreeDive es un agente de IA gratuito y de código abierto para Windows: pulsa Ctrl+Espacio, habla o escribe, "
+             "FreeDive es un agente de IA gratuito y de código abierto para Windows y Linux: pulsa Ctrl+Espacio, habla o escribe, "
              "y hace clic, escribe y desplaza la pantalla por ti, con tu suscripción de ChatGPT o Claude."),
-    "og_desc": ("Aperte Ctrl+Espaço, fale ou escreva. Ele clica, digita e rola por você, no Windows.",
-                "Press Ctrl+Space, speak or type. It clicks, types and scrolls for you, on Windows.",
-                "Pulsa Ctrl+Espacio, habla o escribe. Hace clic, escribe y desplaza por ti, en Windows."),
+    "og_desc": ("Aperte Ctrl+Espaço, fale ou escreva. Ele clica, digita e rola por você, no Windows e no Linux.",
+                "Press Ctrl+Space, speak or type. It clicks, types and scrolls for you, on Windows and Linux.",
+                "Pulsa Ctrl+Espacio, habla o escribe. Hace clic, escribe y desplaza por ti, en Windows y Linux."),
     # ---- nav
     "nav_how": ("Como funciona", "How it works", "Cómo funciona"),
     "nav_drop": ("A gota", "The drop", "La gota"),
@@ -29,9 +29,9 @@ T = {
     "home": ("FreeDive, início", "FreeDive, home", "FreeDive, inicio"),
     # ---- hero
     "h1": ("Fale. Ele mergulha.", "Say it. It dives in.", "Dilo. Se sumerge."),
-    "lede": ("Aperte Ctrl+Espaço, fale ou escreva. O FreeDive clica, digita e rola no Windows por você, de graça.",
-             "Press Ctrl+Space, speak or type. FreeDive clicks, types and scrolls on Windows for you, for free.",
-             "Pulsa Ctrl+Espacio, habla o escribe. FreeDive hace clic, escribe y desplaza en Windows por ti, gratis."),
+    "lede": ("Aperte Ctrl+Espaço, fale ou escreva. O FreeDive clica, digita e rola no Windows e no Linux por você, de graça.",
+             "Press Ctrl+Space, speak or type. FreeDive clicks, types and scrolls on Windows and Linux for you, for free.",
+             "Pulsa Ctrl+Espacio, habla o escribe. FreeDive hace clic, escribe y desplaza en Windows y Linux por ti, gratis."),
     "demo_alt": ("Demonstração: a barra do FreeDive recebe um pedido, a gota mergulha até a busca, digita e mostra o resultado.",
                  "Demo: the FreeDive bar takes a request, the drop dives to the search box, types and shows the result.",
                  "Demostración: la barra de FreeDive recibe un pedido, la gota bucea hasta la búsqueda, escribe y muestra el resultado."),

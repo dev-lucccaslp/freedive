@@ -13,7 +13,7 @@
   <a href="https://x.com/_freedrive"><img src="https://img.shields.io/badge/follow-%40__freedrive-0F1720?logo=x&logoColor=white" alt="Follow FreeDive on X"></a>
 </p>
 
-<p align="center"><b>A Skydive-style screen agent for Windows. Say it, it dives in.</b><br>
+<p align="center"><b>A Skydive-style screen agent for Windows and Linux. Say it, it dives in.</b><br>
 <a href="https://freedive.run">freedive.run</a></p>
 
 <p align="center">
@@ -24,7 +24,7 @@
   </picture>
 </p>
 
-FreeDive is a voice and screen agent for Windows 10 and 11. Press **Ctrl+Space**, say or type
+FreeDive is a voice and screen agent for Windows 10 and 11, and for Linux (beta). Press **Ctrl+Space**, say or type
 what you want, and it looks at the screen, plans the steps and does them: in one app without
 touching your mouse, or on the whole screen with a companion that dives to each spot before it
 clicks. It runs on **the ChatGPT or Claude plan you already pay for**, through the Codex or Claude
