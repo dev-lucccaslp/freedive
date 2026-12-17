@@ -12,15 +12,16 @@ use freedive_client_core::backend::Input;
 use freedive_client_core::plan::{Held, PlannedEvent};
 use freedive_client_core::privacy::TargetBinding;
 use freedive_client_core::protocol::Mode;
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyboardLayout, HKL, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS,
     KEYBDINPUT, MAPVK_VK_TO_VSC, MOUSE_EVENT_FLAGS, MOUSEINPUT, MapVirtualKeyW, SendInput, VIRTUAL_KEY, VkKeyScanExW,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GUITHREADINFO, GetCursorPos, GetForegroundWindow, GetGUIThreadInfo, GetSystemMetrics, GetWindowThreadProcessId,
-    PostMessageW, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, WindowFromPoint,
+    CWP_SKIPDISABLED, CWP_SKIPINVISIBLE, CWP_SKIPTRANSPARENT, ChildWindowFromPointEx, GUITHREADINFO, GetCursorPos,
+    GetForegroundWindow, GetGUIThreadInfo, GetSystemMetrics, GetWindowRect, GetWindowThreadProcessId, PostMessageW,
+    SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN, WindowFromPoint,
 };
 
 use super::probe;
@@ -87,6 +88,48 @@ fn focus_window(target: TargetBinding) -> Result<HWND, String> {
     }
 }
 
+/// The bound target's window under a screen point. Background messages go to
+/// that window directly, so another app's window on top of the spot (FreeDive's
+/// own bar at the top of the screen, a notification) does not matter: when the
+/// window under the point is not the target's, the target's own top-level
+/// windows are searched, topmost first, down to their deepest child there.
+/// Only the target's windows are ever returned.
+fn target_window_at(screen: POINT, target: TargetBinding) -> Option<HWND> {
+    // SAFETY: plain queries; every result is checked against the target.
+    let h = unsafe { WindowFromPoint(screen) };
+    if owned_by(h, target) {
+        return Some(h);
+    }
+    let windows = probe::windows();
+    for (top, _) in winlist::paint_order(&windows, target).into_iter().rev() {
+        let top = probe::hwnd(top);
+        let mut r = RECT::default();
+        // SAFETY: a window of the target and an out pointer.
+        if unsafe { GetWindowRect(top, &mut r) }.is_err()
+            || !(r.left <= screen.x && screen.x < r.right && r.top <= screen.y && screen.y < r.bottom)
+        {
+            continue;
+        }
+        let mut cur = top;
+        for _ in 0..32 {
+            let mut pt = screen;
+            // SAFETY: valid window and point; ChildWindowFromPointEx only reads.
+            let child = unsafe {
+                let _ = ScreenToClient(cur, &mut pt);
+                ChildWindowFromPointEx(cur, pt, CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT)
+            };
+            if child.0.is_null() || child == cur {
+                break;
+            }
+            cur = child;
+        }
+        if owned_by(cur, target) {
+            return Some(cur);
+        }
+    }
+    None
+}
+
 fn post(h: HWND, msg: u32, wparam: usize, lparam: isize) -> Result<(), String> {
     // SAFETY: PostMessageW copies the values; the window was checked to be the target's.
     unsafe { PostMessageW(Some(h), msg, WPARAM(wparam), LPARAM(lparam)) }.map_err(err("post"))
@@ -102,11 +145,7 @@ fn background(events: &[PlannedEvent], target: TargetBinding) -> Result<&'static
                     x: x.floor() as i32,
                     y: y.floor() as i32,
                 };
-                // SAFETY: plain queries; the result is checked before use.
-                let h = unsafe { WindowFromPoint(screen) };
-                if !owned_by(h, target) {
-                    return Err("off_target_window".into());
-                }
+                let h = target_window_at(screen, target).ok_or("off_target_window")?;
                 let mut client = screen;
                 // SAFETY: valid window and out pointer.
                 unsafe {
@@ -119,11 +158,7 @@ fn background(events: &[PlannedEvent], target: TargetBinding) -> Result<&'static
                     x: x.floor() as i32,
                     y: y.floor() as i32,
                 };
-                // SAFETY: as above.
-                let h = unsafe { WindowFromPoint(screen) };
-                if !owned_by(h, target) {
-                    return Err("off_target_window".into());
-                }
+                let h = target_window_at(screen, target).ok_or("off_target_window")?;
                 post(
                     h,
                     msg,
