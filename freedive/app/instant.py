@@ -278,6 +278,35 @@ def _app(m):
     return Action("open", f"Abrir {name}", target="app:" + target)
 
 
+_MORE_NUM = {"nove": 9, "nine": 9, "nueve": 9, "dez": 10, "ten": 10, "diez": 10, "onze": 11, "eleven": 11, "once": 11,
+             "doze": 12, "twelve": 12, "doce": 12, "treze": 13, "thirteen": 13, "trece": 13, "quatorze": 14,
+             "catorze": 14, "fourteen": 14, "catorce": 14, "quinze": 15, "fifteen": 15, "quince": 15,
+             "dezesseis": 16, "sixteen": 16, "dieciseis": 16, "dezessete": 17, "seventeen": 17, "diecisiete": 17,
+             "dezoito": 18, "eighteen": 18, "dieciocho": 18, "dezenove": 19, "nineteen": 19, "diecinueve": 19,
+             "vinte": 20, "twenty": 20, "veinte": 20}
+_NUM_WORDS = "|".join(sorted({**_NUM, **_MORE_NUM}, key=len, reverse=True))
+
+
+@_rule(r"(?:mostra(?:r)?|mostre|exibe|show|muestra(?:r)?|pon) (?:os |the |los )?(?:numeros|numbers)(?: nos botoes)?"
+       r"|numera(?:r)? (?:os )?botoes|numeros|numbers")
+def _numbers_show(m):
+    return Action("numbers", "Mostrar os números", extra={"do": "show"})
+
+
+@_rule(r"(?:esconde(?:r)?|tira(?:r)?|some com|hide|oculta(?:r)?|quita(?:r)?) (?:os |the |los )?(?:numeros|numbers)")
+def _numbers_hide(m):
+    return Action("numbers", "Esconder os números", extra={"do": "hide"})
+
+
+@_rule(rf"(?:clica(?:r)?|clique|aperta(?:r)?|toca(?:r)?|click|press|tap|haz clic|pulsa(?:r)?|dale)"
+       rf"(?: (?:no|na|em|on|en|el|la|o|a))?(?: (?:numero|number|botao|button|boton))? (?P<n>\d{{1,2}}|{_NUM_WORDS})"
+       rf"|(?:numero|number) (?P<m>\d{{1,2}}|{_NUM_WORDS})")
+def _numbers_click(m):
+    raw = m.group("n") or m.group("m")
+    n = int(raw) if raw.isdigit() else {**_NUM, **_MORE_NUM}[raw]
+    return Action("numbers", f"Clicar no {n}", extra={"do": "click", "n": n})
+
+
 def match(text: str) -> Action | None:
     """The instant action for the whole request, or None (the model takes it)."""
     t = normalize(text)

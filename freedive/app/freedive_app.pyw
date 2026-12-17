@@ -36,6 +36,7 @@ from urllib.parse import parse_qs, urlsplit
 import freedive_core as core
 import instant
 import routines
+import numbered
 from overlay import Overlay
 
 if sys.platform == "win32":
@@ -624,6 +625,7 @@ class FreeDive:
         self.routine_running = False
         self._last_request: tuple[str, str, str | None] | None = None  # for "faz de novo"
         self._last_scroll: tuple[int, float] | None = None
+        self._numbered: tuple | None = None  # the numbers on screen: (window, controls, when)
         self.update: dict | None = None  # a newer version on GitHub: {"version", "url"}  # the last instant scroll, for "mais um pouco"
         self.reviewed_run: int | None = None  # the request whose review already went on: no second pause
         self.ask_writers: dict[str, object] = {}
@@ -965,6 +967,64 @@ class FreeDive:
         finally:
             self.routine_running = False
 
+    def _numbers(self, act: "instant.Action", text: str, mode: str) -> bool:
+        """\"mostra os números\", \"clica no 2\", \"esconde os números\" (numbered.py). The
+        numbers are shown in any mode; a click only in Tela toda, and never on
+        a control that sends, deletes or pays. False: not here (the model takes it)."""
+        if not osapi.can_number():
+            return False
+        do = act.extra.get("do")
+        if do == "hide":
+            self._numbered = None
+            self.bubble.badges([])
+            self._note(text, "Números escondidos.", title="Na hora")
+            return True
+        if do == "show":
+            if self.bar_is_open:
+                self.bubble.bar_give_back()
+            main = osapi.find_app_window(TITLE)
+            if main and osapi.foreground() == main:
+                osapi.minimize(main)
+            time.sleep(0.15)
+            hwnd = osapi.foreground()
+            items = numbered.pick(osapi.read_controls(hwnd)) if hwnd else []
+            if not items:
+                self._note(text, "Não consegui ler os botões desta janela. Peça em palavras o que quer clicar.", title="Na hora")
+                return True
+            self._numbered = (hwnd, items, time.monotonic())
+            self.bubble.badges([(i["n"], i["x"], i["y"]) for i in items])
+            self._note(text, f"{len(items)} números na tela. Diga “clica no” e o número.", title="Na hora")
+            return True
+        n = act.extra.get("n")
+        got = self._numbered
+        if not got or time.monotonic() - got[2] > numbered.KEEP_S:
+            self._note(text, "Diga “mostra os números” primeiro.", title="Na hora")
+            return True
+        hwnd, items, _ = got
+        it = next((i for i in items if i["n"] == n), None)
+        if it is None:
+            self._note(text, f"Não há o número {n} agora.", title="Na hora")
+            return True
+        name = it.get("name") or it.get("role") or ""
+        if numbered.risky(name):
+            self._note(text, f"O {n} é “{name}”: esse eu não clico por número. Clique você, ou peça em palavras.",
+                       title="Na hora")
+            return True
+        if mode != "drive":
+            self._note(text, f"Simulação: eu clicaria no {n} ({name}). Nada foi tocado.", title="Simulação")
+            return True
+        if osapi.foreground() != hwnd:
+            self._note(text, "A janela mudou: diga “mostra os números” de novo.", title="Na hora")
+            return True
+        try:
+            osapi.click(*numbered.center(it))
+        except OSError:
+            return False
+        self._numbered = None
+        self.bubble.badges([])
+        self._note(text, f"Cliquei no {n}: {name}." if name else f"Cliquei no {n}.", title="Feito na hora")
+        return True
+
     def _instant(self, act: "instant.Action", text: str, mode: str) -> bool:
         """A short, safe request done at once, with no model (instant.py): in
         Tela toda it acts on the window in front; in Simulação it only says what
@@ -974,6 +1034,8 @@ class FreeDive:
             if not last or time.monotonic() - last[1] > instant.MORE_SECONDS:
                 return False
             act = instant.Action("scroll", "Mais um pouco", notches=instant.SCROLL_SMALL * (1 if last[0] > 0 else -1))
+        if act.kind == "numbers":
+            return self._numbers(act, text, mode)
         if mode == "drive":
             if act.kind in ("keys", "scroll") and not osapi.can_instant():
                 return False

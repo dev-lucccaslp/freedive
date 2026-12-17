@@ -780,3 +780,17 @@ def open_target(target: str) -> bool:
     except (OSError, subprocess.SubprocessError):
         return False
     return False
+
+
+# ---------------------------------------------------------------- numbers on the controls (numbered.py): Windows only for now
+
+def read_controls(hwnd: int, timeout: float = 8.0) -> list[dict]:
+    return []
+
+
+def click(x: int, y: int) -> None:
+    raise OSError("ainda não no Linux")
+
+
+def can_number() -> bool:
+    return False

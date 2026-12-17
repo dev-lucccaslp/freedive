@@ -678,3 +678,40 @@ def open_target(target: str) -> bool:
 
 def can_instant() -> bool:
     return True
+
+
+# ---------------------------------------------------------------- numbers on the controls (numbered.py)
+
+def read_controls(hwnd: int, timeout: float = 8.0) -> list[dict]:
+    """The clickable controls of one window (controls.ps1, UI Automation):
+    names and places only. [] when it cannot read them."""
+    import json
+    import subprocess
+    from pathlib import Path
+
+    script = Path(__file__).with_name("controls.ps1")
+    try:
+        out = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                              "-Hwnd", str(int(hwnd))], capture_output=True, text=True, timeout=timeout,
+                             creationflags=0x08000000)
+        items = json.loads(out.stdout or "[]")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    return [i for i in items if isinstance(i, dict) and all(isinstance(i.get(k), int) for k in ("x", "y", "w", "h"))]
+
+
+def click(x: int, y: int) -> None:
+    """A left click at a screen point; the user's pointer goes back where it was."""
+    p = wintypes.POINT()
+    ctypes.windll.user32.GetCursorPos(ctypes.byref(p))
+    ctypes.windll.user32.SetCursorPos(int(x), int(y))
+    time.sleep(0.03)
+    down, up = 0x0002, 0x0004
+    _send([_INPUT(0, _INPUTUNION(mi=_MOUSEINPUT(0, 0, 0, down, 0, 0))),
+           _INPUT(0, _INPUTUNION(mi=_MOUSEINPUT(0, 0, 0, up, 0, 0)))])
+    time.sleep(0.05)
+    ctypes.windll.user32.SetCursorPos(p.x, p.y)
+
+
+def can_number() -> bool:
+    return True

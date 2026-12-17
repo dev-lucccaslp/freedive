@@ -28,6 +28,7 @@ WDA_EXCLUDEFROMCAPTURE = 0x11
 SHOW_S = 6.0  # a reply stays this long after its last change
 WIDTH = 340
 INK_S = 10.0  # a drawing stays this long
+BADGES_S = 25.0  # the numbers on the controls stay this long
 CORAL = "#e8756d"
 
 WIN = sys.platform == "win32"
@@ -186,6 +187,11 @@ class Overlay:
         if (d := check_ink(drawing)) is not None:
             self.q.put(("ink", d))
 
+    def badges(self, items: list) -> None:
+        """Numbers on the controls of the window in front ("mostra os números"):
+        [(n, x, y)], each pill's top-left at x, y. An empty list clears them."""
+        self.q.put(("badges", list(items)))
+
     def clear_ink(self) -> None:
         self.q.put(("ink", {"shape": "clear"}))
 
@@ -290,6 +296,9 @@ class Overlay:
                 self.bar.update(value)
             elif self.bar is not None and kind == "bar_give_back":
                 self.bar.give_back()
+            elif kind == "badges":
+                self.badge_list = (time.monotonic() + BADGES_S, value) if value else (0.0, [])
+                self.ink_dirty = True
             elif kind == "ink" and value["shape"] == "point" and self.companion is not None:
                 self.companion.point(value["at"][0], value["at"][1], value.get("label", ""))
             elif kind == "ink":
@@ -339,6 +348,9 @@ class Overlay:
         live = [(u, d) for u, d in self.inks if u > now]
         if len(live) != len(self.inks):
             self.inks, self.ink_dirty = live, True
+        until, badges = getattr(self, "badge_list", (0.0, []))
+        if badges and until <= now:
+            self.badge_list, badges, self.ink_dirty = (0.0, []), [], True
         if not self.ink_dirty:
             return
         self.ink_dirty = False
@@ -356,7 +368,7 @@ class Overlay:
             return
         c = self.ink_canvas
         c.delete("all")
-        if not self.inks or not self.enabled:
+        if (not self.inks and not badges) or not self.enabled:
             if self.ink_shown:
                 user32.ShowWindow(self.ink_hwnd, 0)
                 self.ink_shown = False
@@ -364,6 +376,8 @@ class Overlay:
         vx, vy, vw, vh = virtual_screen()
         for _, d in self.inks:
             self._shape(c, d, vx, vy)
+        for n, x, y in badges:
+            self._label(c, int(x) - vx - 4, int(y) - vy - 4, str(n))
         c.configure(width=vw, height=vh)
         self.ink_win.update_idletasks()
         user32.SetWindowPos(self.ink_hwnd, HWND_TOPMOST, vx, vy, vw, vh, SWP_NOACTIVATE | SWP_SHOWWINDOW)

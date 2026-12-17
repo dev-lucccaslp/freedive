@@ -72,7 +72,7 @@ jobs:
         run: |
           $p = "payload"
           New-Item -ItemType Directory -Force -Path "$p\app", "$p\bin", "$p\setup" | Out-Null
-          foreach ($f in "freedive_app.pyw", "freedive_core.py", "overlay.py", "companion.py", "instant.py", "routines.py", "bar.py", "winapi.py",
+          foreach ($f in "freedive_app.pyw", "freedive_core.py", "overlay.py", "companion.py", "instant.py", "routines.py", "numbered.py", "controls.ps1", "bar.py", "winapi.py",
                          "make_icon.py", "ui.html", "logo.svg", "icon.png") {
             Copy-Item "freedive\app\$f" "$p\app\"
           }
