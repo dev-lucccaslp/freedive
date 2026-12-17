@@ -100,6 +100,12 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 18px;d
 .empty img{width:72px;height:72px;filter:drop-shadow(0 12px 18px rgba(31,106,166,.25));margin-bottom:6px}
 .empty h2{font-size:22px;font-weight:700}
 .empty p{color:var(--muted);max-width:300px}
+.start{list-style:none;margin:16px 0 0;padding:0;width:100%;display:grid;gap:8px;text-align:left}
+.start li{background:var(--card);box-shadow:var(--shadow);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:26px 1fr;gap:4px 10px;align-items:start}
+.start .n{grid-row:span 2;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-size:12.5px;font-weight:700;background:var(--sky);color:var(--blue)}
+.start li.ok .n{background:var(--blue);color:#fff}
+.start b{font-size:14px}.start small{color:var(--muted);font-size:12.5px;line-height:1.45}
+.start button{justify-self:start;margin-top:4px;font:inherit;font-size:12.5px;font-weight:600;color:var(--blue);background:var(--sky);border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
 .ideas{display:grid;width:100%;margin-top:14px;border-radius:16px;background:var(--card);box-shadow:var(--shadow);overflow:hidden}
 .ideas button{border:0;text-align:left;padding:12px 16px;background:transparent;font-size:13.5px;transition:background .2s}
 .ideas button+button{border-top:1px solid var(--line)}
@@ -109,7 +115,7 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 18px;d
 .run{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:8px;user-select:text}
 .run .q{font-weight:600;font-size:14.5px;letter-spacing:-.01em}
 .shotbtn{justify-self:start;font:inherit;font-size:12.5px;font-weight:600;color:var(--blue);background:var(--sky);border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
-.shotbox{position:fixed;inset:0;z-index:50;background:rgba(8,12,18,.82);display:grid;grid-template-rows:1fr auto;gap:12px;padding:18px}
+.shotbox{position:fixed;inset:0;z-index:50;background:rgba(8,12,18,.95);display:grid;grid-template-rows:1fr auto;gap:12px;padding:18px}
 .shotbox .pair{display:grid;gap:12px;grid-auto-rows:minmax(0,1fr);overflow:auto}
 .shotbox figure{margin:0;display:grid;gap:6px;min-height:0}
 .shotbox figcaption{color:#fff;font-weight:600;font-size:13px}
@@ -262,6 +268,7 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   <img src="/logo.svg" alt="">
   <h2>Pronto para mergulhar.</h2>
   <p>Diga o que fazer na tela. Ele começa em simulação e mostra cada passo.</p>
+  <ol class="start" id="start" aria-label="Primeiros passos"></ol>
   <div class="ideas" id="ideas"></div>
  </div>
 </main>
@@ -368,6 +375,30 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   ['Me mostra onde fica o modo escuro nas configurações', 'Guia'],
   ['Organiza minha área de trabalho por tipo de arquivo', 'Simulação, tela inteira']
  ];
+ // First use: three steps that tick themselves off; gone after the first request (the empty screen goes).
+ const startHTML = () => {
+  const acc = id => ((S.providers || []).find(p => p.id === id) || {}).account || '';
+  const gpt = acc('chatgpt'), cl = acc('claude-code');
+  const plan = gpt === 'conectado' || cl === 'conectado';
+  const voice = S.voice && S.voice.ready;
+  const step = (ok, n, title, text, btn) => `<li class="${ok ? 'ok' : ''}"><span class="n">${ok ? '✓' : n}</span><b>${title}</b><small>${text}${btn ? `<br>${btn}` : ''}</small></li>`;
+  return step(plan, 1, 'Conecte o seu plano', plan
+     ? `ChatGPT: ${esc(gpt || 'não encontrado')} · Claude: ${esc(cl || 'não encontrado')}.`
+     : 'Instale o Codex (ChatGPT) ou o Claude Code e entre com a sua conta. No terminal: <kbd>codex login</kbd> ou <kbd>claude</kbd>.',
+     plan ? '' : '<button type="button" data-start="settings">Abrir configurações</button>')
+   + step(voice, 2, 'Fale com ele', voice
+     ? 'Aperte <kbd>Ctrl</kbd>+<kbd>Espaço</kbd> e diga “rola pra baixo”: comandos assim rodam na hora.'
+     : 'Baixe a voz que roda no seu PC em Configurações &gt; Voz. Enquanto isso, dá para escrever.',
+     voice ? '' : '<button type="button" data-start="settings">Configurar a voz</button>')
+   + step(false, 3, 'Faça um teste seguro', 'Em Simulação ele mostra o que faria, sem tocar em nada.',
+     '<button type="button" data-start="try">Testar agora</button>');
+ };
+ document.addEventListener('click', async e => {
+  const b = e.target.closest && e.target.closest('[data-start]');
+  if (!b) return;
+  if (b.dataset.start === 'settings') $('open-settings').click();
+  else { try { await api('run', {text: 'Abre o Bloco de Notas e escreve oi', mode: 'dry-run'}); } catch (err) { toast(err.message || String(err)); } }
+ });
  $('ideas').innerHTML = IDEAS.map(([q, m]) => `<button type="button" data-q="${esc(q)}">${esc(q)}<span>${esc(m)}</span></button>`).join('');
 
  const toast = msg => { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3800); };
@@ -504,6 +535,7 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   };
   const notice = (S.brain.state === 'nokey' || S.brain.state === 'error') && S.brain.message ? `<article class="run"><div class="end bad"><b>${esc(S.brain.state === 'nokey' ? 'Falta configurar o modelo' : 'Atenção')}</b></div><div style="font-size:13px;color:var(--muted)">${esc(S.brain.message)}</div></article>` : '';
   $('empty').style.display = S.runs.length || notice || S.live.log.length ? 'none' : '';
+  if (!S.runs.length) $('start').innerHTML = startHTML();
   [...feed.querySelectorAll('.run')].forEach(n => n.remove());
   feed.insertAdjacentHTML('beforeend', runs + liveCard() + notice + updateCard());
   renderLive();
