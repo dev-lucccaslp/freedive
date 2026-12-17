@@ -1,0 +1,92 @@
+# FreeDive on Linux: the Rust client, the brain, the desktop app and the
+# installer, on a real Ubuntu with a virtual screen (Xvfb). Nothing here
+# publishes anything; it only builds and tests.
+name: linux
+
+on:
+  push:
+    branches: [main, linux]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_TOOLCHAIN: "1.98.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  client:
+    name: Rust client (unit + Xvfb end to end)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb at-spi2-core dbus dbus-x11 python3-gi gir1.2-gtk-3.0 \
+            libpipewire-0.3-dev clang pkg-config
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component clippy
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Unit tests
+        run: cargo test --locked --manifest-path clients/Cargo.toml -p freedive-client-core -p freedive-linux
+      - name: Build with Wayland capture (PipeWire)
+        run: cargo build --locked --release --manifest-path clients/Cargo.toml -p freedive-linux --features pipewire
+      - name: Brain for the end-to-end run
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check -e '.[dev]'
+      - name: End to end on Xvfb (real X11, AT-SPI and GTK windows)
+        run: FREEDIVE_PYTHON="$PWD/.venv/bin/python" clients/linux/scripts/e2e.sh
+
+  app:
+    name: Desktop app and installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb xauth dbus dbus-x11 python3-venv python3-tk \
+            libpipewire-0.3-dev clang pkg-config pulseaudio-utils procps curl
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - name: App tests
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --quiet --disable-pip-version-check pytest pillow numpy
+          cd freedive && ../.venv/bin/python -m pytest -q -p no:cacheprovider tests
+      - name: Install into a throwaway home
+        run: |
+          export RUSTUP_HOME="$HOME/.rustup" CARGO_HOME="$HOME/.cargo"
+          export HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME"
+          bash freedive/install.sh --no-launch --no-voice-model
+          test -x "$HOME/.local/share/freedive/bin/freedive-linux"
+          test -x "$HOME/.local/bin/freedive"
+          test -f "$HOME/.local/share/applications/freedive.desktop"
+          "$HOME/.local/share/freedive/runtime/bin/python3" -c "import freedive, Xlib, secretstorage, tkinter; print('brain and app modules ok')"
+      - name: Start the app on a virtual screen and check its window server
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          dbus-run-session -- xvfb-run -a bash freedive/tests/linux_smoke.sh
+      - name: Uninstall leaves nothing behind
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          bash "$HOME/.local/share/freedive/uninstall.sh" --yes
+          test ! -e "$HOME/.local/share/freedive"
+          test ! -e "$HOME/.local/share/applications/freedive.desktop"

@@ -23,8 +23,11 @@ from __future__ import annotations
 
 import ctypes
 import math
+import sys
 import time
-from ctypes import wintypes
+
+if sys.platform == "win32":
+    from ctypes import wintypes
 
 # ---------------------------------------------------------------- FreeDive's tokens (Theme.swift)
 
@@ -255,76 +258,82 @@ def splash_drop(q: float, dx: float, height: float) -> tuple[float, float]:
 
 # ---------------------------------------------------------------- Win32: a per-pixel-alpha window
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
-gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
-shcore = ctypes.WinDLL("shcore")
+WIN = sys.platform == "win32"
+
+if WIN:
+
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+    shcore = ctypes.WinDLL("shcore")
 
 
-class _BLEND(ctypes.Structure):
-    _fields_ = [("op", ctypes.c_ubyte), ("flags", ctypes.c_ubyte), ("alpha", ctypes.c_ubyte), ("fmt", ctypes.c_ubyte)]
+    class _BLEND(ctypes.Structure):
+        _fields_ = [("op", ctypes.c_ubyte), ("flags", ctypes.c_ubyte), ("alpha", ctypes.c_ubyte), ("fmt", ctypes.c_ubyte)]
 
 
-class _BIH(ctypes.Structure):
-    _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
-                ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
-                ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", wintypes.LONG),
-                ("biYPelsPerMeter", wintypes.LONG), ("biClrUsed", wintypes.DWORD), ("biClrImportant", wintypes.DWORD)]
+    class _BIH(ctypes.Structure):
+        _fields_ = [("biSize", wintypes.DWORD), ("biWidth", wintypes.LONG), ("biHeight", wintypes.LONG),
+                    ("biPlanes", wintypes.WORD), ("biBitCount", wintypes.WORD), ("biCompression", wintypes.DWORD),
+                    ("biSizeImage", wintypes.DWORD), ("biXPelsPerMeter", wintypes.LONG),
+                    ("biYPelsPerMeter", wintypes.LONG), ("biClrUsed", wintypes.DWORD), ("biClrImportant", wintypes.DWORD)]
 
 
-class _SIZE(ctypes.Structure):
-    _fields_ = [("cx", wintypes.LONG), ("cy", wintypes.LONG)]
+    class _SIZE(ctypes.Structure):
+        _fields_ = [("cx", wintypes.LONG), ("cy", wintypes.LONG)]
 
 
-user32.GetDC.restype = wintypes.HDC
-user32.GetDC.argtypes = [wintypes.HWND]
-user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
-user32.UpdateLayeredWindow.argtypes = [wintypes.HWND, wintypes.HDC, ctypes.POINTER(wintypes.POINT),
-                                       ctypes.POINTER(_SIZE), wintypes.HDC, ctypes.POINTER(wintypes.POINT),
-                                       wintypes.DWORD, ctypes.POINTER(_BLEND), wintypes.DWORD]
-user32.GetParent.argtypes = [wintypes.HWND]
-user32.GetParent.restype = wintypes.HWND
-user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
-user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
-user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
-user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
-user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                                wintypes.UINT]
-user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
-user32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
-user32.MonitorFromPoint.restype = wintypes.HANDLE
-gdi32.CreateCompatibleDC.restype = wintypes.HDC
-gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
-gdi32.CreateDIBSection.restype = wintypes.HBITMAP
-gdi32.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.POINTER(_BIH), wintypes.UINT, ctypes.POINTER(ctypes.c_void_p),
-                                   wintypes.HANDLE, wintypes.DWORD]
-gdi32.SelectObject.restype = wintypes.HGDIOBJ
-gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
-gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
-shcore.GetDpiForMonitor.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.POINTER(wintypes.UINT),
-                                    ctypes.POINTER(wintypes.UINT)]
+    user32.GetDC.restype = wintypes.HDC
+    user32.GetDC.argtypes = [wintypes.HWND]
+    user32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    user32.UpdateLayeredWindow.argtypes = [wintypes.HWND, wintypes.HDC, ctypes.POINTER(wintypes.POINT),
+                                           ctypes.POINTER(_SIZE), wintypes.HDC, ctypes.POINTER(wintypes.POINT),
+                                           wintypes.DWORD, ctypes.POINTER(_BLEND), wintypes.DWORD]
+    user32.GetParent.argtypes = [wintypes.HWND]
+    user32.GetParent.restype = wintypes.HWND
+    user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
+    user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                    wintypes.UINT]
+    user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    user32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+    user32.MonitorFromPoint.restype = wintypes.HANDLE
+    gdi32.CreateCompatibleDC.restype = wintypes.HDC
+    gdi32.CreateCompatibleDC.argtypes = [wintypes.HDC]
+    gdi32.CreateDIBSection.restype = wintypes.HBITMAP
+    gdi32.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.POINTER(_BIH), wintypes.UINT, ctypes.POINTER(ctypes.c_void_p),
+                                       wintypes.HANDLE, wintypes.DWORD]
+    gdi32.SelectObject.restype = wintypes.HGDIOBJ
+    gdi32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+    gdi32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+    shcore.GetDpiForMonitor.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.POINTER(wintypes.UINT),
+                                        ctypes.POINTER(wintypes.UINT)]
 
-GWL_EXSTYLE = -20
-WS_EX_LAYERED, WS_EX_TRANSPARENT, WS_EX_TOOLWINDOW, WS_EX_NOACTIVATE = 0x80000, 0x20, 0x80, 0x08000000
-WDA_EXCLUDEFROMCAPTURE = 0x11
-HWND_TOPMOST = wintypes.HWND(-1)
-SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE = 0x2, 0x1, 0x10
-
-
-def pointer() -> tuple[int, int]:
-    p = wintypes.POINT()
-    user32.GetCursorPos(ctypes.byref(p))
-    return p.x, p.y
+    GWL_EXSTYLE = -20
+    WS_EX_LAYERED, WS_EX_TRANSPARENT, WS_EX_TOOLWINDOW, WS_EX_NOACTIVATE = 0x80000, 0x20, 0x80, 0x08000000
+    WDA_EXCLUDEFROMCAPTURE = 0x11
+    HWND_TOPMOST = wintypes.HWND(-1)
+    SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE = 0x2, 0x1, 0x10
 
 
-def scale_at(x: float, y: float) -> float:
-    """Pixels per point on the monitor at x, y (1.25 at 125 %)."""
-    mon = user32.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2)
-    dx, dy = wintypes.UINT(96), wintypes.UINT(96)
-    try:
-        shcore.GetDpiForMonitor(mon, 0, ctypes.byref(dx), ctypes.byref(dy))
-    except OSError:
-        pass
-    return max(1.0, dx.value / 96)
+    def pointer() -> tuple[int, int]:
+        p = wintypes.POINT()
+        user32.GetCursorPos(ctypes.byref(p))
+        return p.x, p.y
+
+
+    def scale_at(x: float, y: float) -> float:
+        """Pixels per point on the monitor at x, y (1.25 at 125 %)."""
+        mon = user32.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2)
+        dx, dy = wintypes.UINT(96), wintypes.UINT(96)
+        try:
+            shcore.GetDpiForMonitor(mon, 0, ctypes.byref(dx), ctypes.byref(dy))
+        except OSError:
+            pass
+        return max(1.0, dx.value / 96)
+else:  # Linux: x11layer.py puts the same pictures on the screen
+    from x11layer import pointer, scale_at  # noqa: F401
 
 
 # ---------------------------------------------------------------- the companion
@@ -346,17 +355,24 @@ class Companion:
 
         self.root, self.dark, self.on_stop = root, dark, on_stop
         self.last_error = ""
-        win = self.win = tk.Toplevel(root)
-        win.overrideredirect(True)
-        win.geometry("1x1+-32000+-32000")
-        win.update_idletasks()
-        self.hwnd = user32.GetParent(win.winfo_id()) or win.winfo_id()
         self.clickable = False
-        user32.SetWindowLongW(self.hwnd, GWL_EXSTYLE, user32.GetWindowLongW(self.hwnd, GWL_EXSTYLE)
-                              | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
-        if not (os.environ.get("FREEDIVE_DEV") == "1" and os.environ.get("FREEDIVE_BUBBLE_CAPTURE") == "1"):
-            user32.SetWindowDisplayAffinity(self.hwnd, WDA_EXCLUDEFROMCAPTURE)
-        win.bind("<Button-1>", self._click)
+        self.layer = None
+        if WIN:
+            win = self.win = tk.Toplevel(root)
+            win.overrideredirect(True)
+            win.geometry("1x1+-32000+-32000")
+            win.update_idletasks()
+            self.hwnd = user32.GetParent(win.winfo_id()) or win.winfo_id()
+            user32.SetWindowLongW(self.hwnd, GWL_EXSTYLE, user32.GetWindowLongW(self.hwnd, GWL_EXSTYLE)
+                                  | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
+            if not (os.environ.get("FREEDIVE_DEV") == "1" and os.environ.get("FREEDIVE_BUBBLE_CAPTURE") == "1"):
+                user32.SetWindowDisplayAffinity(self.hwnd, WDA_EXCLUDEFROMCAPTURE)
+            win.bind("<Button-1>", self._click)
+        else:
+            import x11layer
+
+            self.win = self.hwnd = None
+            self.layer = x11layer.Layer("FreeDive companion")
         self.fonts: dict = {}
         self._pieces: dict = {}
         now = time.monotonic()
@@ -483,7 +499,10 @@ class Companion:
             if show:
                 self._render(now)
             elif self.shown:
-                user32.ShowWindow(self.hwnd, 0)
+                if WIN:
+                    user32.ShowWindow(self.hwnd, 0)
+                else:
+                    self.layer.hide()
                 self.shown = False
         except Exception:  # noqa: BLE001 - a frame must never take Tk down
             import traceback
@@ -550,10 +569,17 @@ class Companion:
         if key not in self.fonts:
             name = {"semibold": "seguisb.ttf", "bold": "segoeuib.ttf", "regular": "segoeui.ttf",
                     "medium": "seguisb.ttf", "mono": "consolab.ttf"}[weight]
+            if not WIN:
+                import x11layer
+
+                name = x11layer.font_file(weight) or name
             try:
                 self.fonts[key] = ImageFont.truetype(name, key[0])
             except OSError:
-                self.fonts[key] = ImageFont.load_default()
+                try:
+                    self.fonts[key] = ImageFont.load_default(key[0])
+                except TypeError:  # Pillow before 10.1: a fixed size
+                    self.fonts[key] = ImageFont.load_default()
         return self.fonts[key]
 
     def _c(self, name: str, alpha: float = 1.0) -> tuple[int, int, int, int]:
@@ -741,6 +767,10 @@ class Companion:
 
     # ---- the tag beside the drop
     def _work_area(self, x: float, y: float) -> tuple[int, int, int, int]:
+        if not WIN:
+            import x11layer
+
+            return x11layer.work_area(x, y)
         mon = user32.MonitorFromPoint(wintypes.POINT(int(x), int(y)), 2)
 
         class MI(ctypes.Structure):
@@ -920,6 +950,11 @@ class Companion:
 
     # ---- on screen
     def _blit(self, img, x: int, y: int) -> None:
+        if not WIN:
+            self.layer.show(img, x, y)
+            self.shown = True
+            self._route_clicks()
+            return
         import numpy as np
 
         w, h = img.size
@@ -954,6 +989,13 @@ class Companion:
 
     def _route_clicks(self) -> None:
         """Clicks go through everything but the stop button."""
+        if not WIN:
+            from types import SimpleNamespace
+
+            self.layer.set_clickable(self.stop_rect if self.state != "idle" else None)
+            for x, y in self.layer.clicks():
+                self._click(SimpleNamespace(x_root=x, y_root=y))
+            return
         px, py = pointer()
         r = self.stop_rect
         over = bool(r and r[0] <= px <= r[2] and r[1] <= py <= r[3] and self.state != "idle")

@@ -13,6 +13,7 @@ authors = [{ name = "FreeDive contributors" }]
 classifiers = [
   "Operating System :: MacOS :: MacOS X",
   "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",
 ]
@@ -91,6 +92,15 @@ local-stt = [
   "coloredlogs==15.0.1; python_version >= '3.12' and python_version < '3.14'",
   "humanfriendly==10.1; python_version >= '3.12' and python_version < '3.14'",
   "packaging==26.4; python_version >= '3.12' and python_version < '3.14'",
+]
+# The Linux desktop app (freedive/app/linuxapi.py, x11layer.py): X11 through
+# python-xlib (needs six), API keys in the desktop keyring through SecretStorage
+# (needs jeepney; cryptography is pinned above).
+linux-app = [
+  "python-xlib==0.33; sys_platform == 'linux'",
+  "six==1.17.0; sys_platform == 'linux'",
+  "SecretStorage==3.3.3; sys_platform == 'linux'",
+  "jeepney==0.9.0; sys_platform == 'linux'",
 ]
 # coverage: the CI gate's coverage floor (make ci-python); no dependencies of its own.
 dev = ["pytest==9.2.0", "iniconfig==2.3.1", "packaging==26.4", "pluggy==1.7.0", "pygments==2.21.0",

@@ -523,3 +523,69 @@ def dock_left(hwnd: int, width_dip: int = 448) -> None:
     if frame.right > frame.left and max(left, top, right, bottom) < 40:
         user32.SetWindowPos(hwnd, None, x - left, y - top, width + left + right, h + top + bottom,
                             SWP_NOZORDER | SWP_NOACTIVATE)
+
+
+# ---------------------------------------------------------------- the same names as linuxapi.py
+
+NAME = "windows"
+HAS_BAR = True  # the floating bar at the top (bar.py)
+CLIENT_EXE = "freedive-windows.exe"
+POPEN = {"creationflags": 0x08000000}  # CREATE_NO_WINDOW: no console flashes
+browser_path = edge_path
+system_is_dark = windows_is_dark
+
+
+def runtime_python(home) -> list:
+    """Where install.ps1 puts the brain's Python."""
+    return [home / "runtime" / "Scripts" / "python.exe"]
+
+
+def kill_child_with_me(proc) -> None:
+    kill_with_me(int(proc._handle))
+
+
+def message_box(text: str, title: str) -> None:
+    ctypes.windll.user32.MessageBoxW(None, text, title, 0x10)
+
+
+def dpi_aware() -> None:
+    """Per-monitor DPI aware: the pointer and the bubble share physical pixels."""
+    try:
+        ctypes.windll.shcore.SetProcessDpiAwareness(2)
+    except OSError:
+        pass
+
+
+class InputWatch:
+    """Did the user touch the mouse or keyboard since this was made? Windows
+    always knows (GetLastInputInfo); `moved()` never returns None here."""
+
+    def __init__(self):
+        self.start = last_input_tick()
+
+    def moved(self) -> bool | None:
+        return last_input_tick() != self.start
+
+
+def can_watch_input() -> bool:
+    return True
+
+
+BROWSER_EXTRA: list[str] = []
+
+
+def browser_profile(browser: str, default):
+    return default
+
+
+def focus_app(title: str) -> bool:
+    return False  # the bar does this on Windows
+
+
+def forward(args: list[str]) -> bool:
+    """Linux hands `--bar`/`--voice` to the running FreeDive; Windows has its own hotkey."""
+    return False
+
+
+def listen_commands(handlers: dict) -> None:
+    pass

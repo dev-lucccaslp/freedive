@@ -6,7 +6,7 @@ per-run token, and does the work: the brain, the native client, the hotkey,
 Windows Credential Manager.
 
 Layout of an installed FreeDive (install.ps1):
-    <home>\\app\\      this file, freedive_core.py, winapi.py, ui.html, logo.svg, freedive-<hash>.ico
+    <home>\\app\\      this file, freedive_core.py, winapi.py (linuxapi.py), ui.html, logo.svg, freedive-<hash>.ico
     <home>\\runtime\\  the Python that runs the brain (freedive package)
     <home>\\bin\\      freedive-windows.exe, the native client
     <home>\\data\\     settings.json, logs\\, runs\\, edge\\ (the window's profile)
@@ -16,7 +16,6 @@ FREEDIVE_HOME overrides <home> (development).
 from __future__ import annotations
 
 import asyncio
-import ctypes
 import dataclasses
 import hashlib
 import hmac
@@ -34,8 +33,12 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import freedive_core as core
-import winapi
 from overlay import Overlay
+
+if sys.platform == "win32":
+    import winapi as osapi
+else:
+    import linuxapi as osapi
 
 HOME = Path(os.environ.get("FREEDIVE_HOME") or Path(__file__).resolve().parent.parent)
 APP_DIR = Path(__file__).resolve().parent
@@ -45,14 +48,13 @@ LOGS = DATA / "logs"
 RUNS = DATA / "runs"
 MEMORY_FILE = DATA / "memory.txt"
 CHAT_MEMORY = DATA / "memory-chat.txt"  # what a question asked while a request runs gets as context  # what the next request's model gets as memory
-CLIENT = HOME / "bin" / "freedive-windows.exe"
-NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW
+CLIENT = HOME / "bin" / osapi.CLIENT_EXE
 TITLE = core.APP_NAME  # the page's <title>, and so the Edge window's
 LANGUAGES = ("pt-BR", "auto", "en", "es")
 
 
 def brain_python() -> str:
-    for p in (HOME / "runtime" / "Scripts" / "python.exe", Path(sys.executable).with_name("python.exe")):
+    for p in (*osapi.runtime_python(HOME), Path(sys.executable).with_name("python.exe")):
         if p.exists():
             return str(p)
     return sys.executable
@@ -63,7 +65,7 @@ def read_keys() -> dict[str, str]:
     for p in core.PROVIDERS.values():
         if p.key_env:
             try:
-                if v := winapi.cred_read(core.CREDENTIAL_PREFIX + p.key_env):
+                if v := osapi.cred_read(core.CREDENTIAL_PREFIX + p.key_env):
                     keys[p.key_env] = v
             except OSError:
                 pass
@@ -215,8 +217,8 @@ class Live:
         self.reset()
         self.starting, self.provider, self.mode, self.app = True, provider, mode, app
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                     creationflags=NO_WINDOW)
-        winapi.kill_with_me(int(self.proc._handle))
+                                     **osapi.POPEN)
+        osapi.kill_child_with_me(self.proc)
         threading.Thread(target=self._read, args=(self.proc,), daemon=True, name="live-out").start()
         self.on_change()
 
@@ -326,7 +328,7 @@ class LocalLive:
         self.q: "queue.Queue[bytes | None]" = queue.Queue()
         self.cutter = core.Utterances()
         self.worker: threading.Thread | None = None
-        self.mic: winapi.Mic | None = None  # the bar listens here; the window streams its own instead
+        self.mic: osapi.Mic | None = None  # the bar listens here; the window streams its own instead
         self.turn_off = lambda: None  # "desliga": set by FreeDive
         self.chat = lambda text: None  # a question while a request runs: set by FreeDive
         self.language = lambda: "pt-BR"  # the user's language: set by FreeDive
@@ -362,7 +364,7 @@ class LocalLive:
         self.worker = threading.Thread(target=self._work, args=(self.q,), daemon=True, name="local-live")
         self.worker.start()
         if mic:
-            self.mic = winapi.Mic(self.feed, core.LIVE_RATE)
+            self.mic = osapi.Mic(self.feed, core.LIVE_RATE)
             try:
                 self.mic.start()
             except OSError as e:
@@ -475,7 +477,7 @@ def free_port() -> int:
 
 
 def message_box(text: str) -> None:
-    ctypes.windll.user32.MessageBoxW(None, text, TITLE, 0x10)
+    osapi.message_box(text, TITLE)
 
 
 class Brain:
@@ -495,9 +497,9 @@ class Brain:
         with open(self.log_path, "w", encoding="utf-8", errors="replace") as log:
             self.proc = subprocess.Popen(
                 cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                env=core.brain_env(dict(os.environ), keys, settings), creationflags=NO_WINDOW, cwd=str(DATA),
+                env=core.brain_env(dict(os.environ), keys, settings), **osapi.POPEN, cwd=str(DATA),
             )
-        winapi.kill_with_me(int(self.proc._handle))
+        osapi.kill_child_with_me(self.proc)
         deadline = time.monotonic() + 45
         while time.monotonic() < deadline:
             if self.proc.poll() is not None:
@@ -557,10 +559,10 @@ class FreeDive:
         self.run_proc: subprocess.Popen | None = None
         self.stop_asked = False
         self.drive_consent = self.settings.drive_terms  # accepted once, kept
-        self.hotkey: winapi.Hotkey | None = None
+        self.hotkey: osapi.Hotkey | None = None
         self.token = secrets.token_urlsafe(24)
         self.voice = Voice(self.bump)
-        self.bubble = Overlay(dark=winapi.windows_is_dark() if self.settings.theme == "system"
+        self.bubble = Overlay(dark=osapi.system_is_dark() if self.settings.theme == "system"
                               else self.settings.theme == "dark")
         self.bubble.enabled = self.settings.bubble
         self.api_live = Live(self.bump, self.bubble, self.ask)
@@ -574,13 +576,14 @@ class FreeDive:
         self.bar_is_open = False
         self.bar_mode = self.settings.mode if self.settings.mode in core.BAR_MODES else "dry-run"
         self.bar_error = ""
-        self.bubble.bar_actions = BarActions(self)
+        if osapi.HAS_BAR:
+            self.bubble.bar_actions = BarActions(self)
         self.bubble.on_stop = self.stop_run  # the companion's stop button
         self.local_live.turn_off = self.turn_off
         self.local_live.language = lambda: self.settings.language
         self.local_live.chat = self.chat
         self.chat_busy = False
-        self.voice_hotkey: winapi.Hotkey | None = None
+        self.voice_hotkey: osapi.Hotkey | None = None
         self._face: tuple | None = None  # what the companion last showed for listening
         self._engaged: bool | None = None
         self.bubble.spot_fn = core.bar_spot
@@ -754,7 +757,7 @@ class FreeDive:
                 self.bubble.agent(f"Vou lembrar: {note}")
                 self.bump()
                 return
-            if app and app not in core.apps_for_picker(winapi.visible_app_executables()):
+            if app and app not in core.apps_for_picker(osapi.visible_app_executables()):
                 raise core.RequestError(f"Não achei uma janela aberta de {app}.")
             memory = core.memory_text(self.settings, skip=" ".join(text.split()),
                                       conversation=core.conversation_text(self.convo, time.time()), spoken=spoken)
@@ -782,7 +785,7 @@ class FreeDive:
         else:
             # Asked in the window: the window steps aside and the bar shows the
             # request, its steps and the reply (as Skydive's panel does).
-            self.open_bar(winapi.find_app_window(TITLE) or winapi.foreground(), focus=False)
+            self.open_bar(osapi.find_app_window(TITLE) or osapi.foreground(), focus=False)
         self.bubble.user(run.text)
         if mode == "drive":
             self.bubble.agent("Tire a mão do mouse e do teclado: vou usar a tela. Esc duas vezes para parar.")
@@ -799,11 +802,11 @@ class FreeDive:
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     stdin=subprocess.PIPE if asking else subprocess.DEVNULL,
                                     env=core.client_env(dict(os.environ), run.mode, self.settings.action_speed),
-                                    creationflags=NO_WINDOW)
+                                    **osapi.POPEN)
         except OSError as e:
             self._finish(run, core.Outcome(False, [], 0, [], False, str(e)))
             return
-        winapi.kill_with_me(int(proc._handle))
+        osapi.kill_child_with_me(proc)
         self.run_proc = proc
         stdin_lock = threading.Lock()
 
@@ -835,8 +838,8 @@ class FreeDive:
             t.start()
         # Out of the way while it looks at the screen and acts.
         time.sleep(0.3)
-        if hwnd := winapi.find_app_window(TITLE):
-            winapi.minimize(hwnd)
+        if hwnd := osapi.find_app_window(TITLE):
+            osapi.minimize(hwnd)
         log, offset = None, 0
         while True:
             finished = proc.poll() is not None
@@ -937,7 +940,7 @@ class FreeDive:
         raw = summary
         if (d := core.describe_command(summary)) is not None:
             summary = d[1]
-        if not core.is_sensitive(raw):
+        if not core.is_sensitive(raw) and osapi.can_watch_input():
             # Sending, deleting: a short pause to review, as Skydive does. The
             # user cancels by touching the mouse or keyboard; otherwise it goes on.
             threading.Thread(target=self._review, args=(confirm_id, summary, writer), daemon=True,
@@ -949,8 +952,8 @@ class FreeDive:
             self.ask_writers[confirm_id] = writer
         self.bubble.state("waiting", "Esperando você")
         self.bubble.agent(f"Posso fazer isto? {summary} (responda na janela do FreeDive)")
-        if hwnd := winapi.find_app_window(TITLE):
-            winapi.restore_quietly(hwnd)
+        if hwnd := osapi.find_app_window(TITLE):
+            osapi.restore_quietly(hwnd)
         self.bump()
 
     def _note_step(self, kind: str, text: str) -> None:
@@ -960,13 +963,13 @@ class FreeDive:
         self.bump()
 
     def _review(self, confirm_id: str, summary: str, writer) -> None:
-        start = winapi.last_input_tick()
+        watch = osapi.InputWatch()
         end = time.monotonic() + core.REVIEW_SECONDS
         self._note_step("look", f"Revisando antes de fazer: {summary}")
         approved = True
         self.bubble.ask(summary, core.REVIEW_SECONDS)
         while end - time.monotonic() > 0:
-            if winapi.last_input_tick() != start:
+            if watch.moved():
                 approved = False
                 break
             time.sleep(0.1)
@@ -992,8 +995,8 @@ class FreeDive:
         self.bubble.agent("Pode fazer." if approved else "Não vou fazer.")
         self.bump()
         # A request steps aside again so the agent works in the app it was in.
-        if self.running() and not self.live.running() and (hwnd := winapi.find_app_window(TITLE)):
-            winapi.minimize(hwnd)
+        if self.running() and not self.live.running() and (hwnd := osapi.find_app_window(TITLE)):
+            osapi.minimize(hwnd)
 
     def start_live(self, mode: str, app: str | None) -> None:
         with self.lock:
@@ -1014,7 +1017,7 @@ class FreeDive:
                     raise core.RequestError("No modo No app, escolha o app em que o FreeDive pode agir.")
                 if mode == "drive" and not self.drive_consent:
                     raise core.ConsentNeeded("Permita o modo Tela toda primeiro.")
-                if app and app not in core.apps_for_picker(winapi.visible_app_executables()):
+                if app and app not in core.apps_for_picker(osapi.visible_app_executables()):
                     raise core.RequestError(f"Não achei uma janela aberta de {app}.")
                 self.api_live.stop()
                 self.live = self.local_live
@@ -1026,7 +1029,7 @@ class FreeDive:
             self.live = self.api_live
             if not fake and (why := core.live_problem(self.settings, self.keys)):
                 raise core.RequestError(why)
-            if app and app not in core.apps_for_picker(winapi.visible_app_executables()):
+            if app and app not in core.apps_for_picker(osapi.visible_app_executables()):
                 raise core.RequestError(f"Não achei uma janela aberta de {app}.")
             cmd = core.live_command(str(CLIENT), self.brain.port, provider, mode, app,
                                     drive_consent=self.drive_consent, allow_fake=fake)
@@ -1036,6 +1039,12 @@ class FreeDive:
     # ------------------------------------------------------------ the bar
 
     def toggle_bar(self, prev: int) -> None:
+        if not osapi.HAS_BAR:
+            # Linux has no floating bar: the shortcut brings FreeDive's window up
+            # (or puts it away) where the desktop allows it, and listens where not.
+            if not osapi.focus_app(TITLE):
+                self.voice_toggle(prev)
+            return
         if self.bar_is_open:
             self.close_bar()
         else:
@@ -1046,11 +1055,11 @@ class FreeDive:
         keys go back there. FreeDive's own window is never that app: it steps
         aside (minimized) and the app under it is the one. `focus=False`: a
         request that runs shows the bar, without the keyboard or the mic."""
-        main = winapi.find_app_window(TITLE)
+        main = osapi.find_app_window(TITLE)
         if main and prev == main:
-            winapi.minimize(main)
+            osapi.minimize(main)
             time.sleep(0.15)  # Windows hands the foreground to the app under it
-            prev = winapi.foreground()
+            prev = osapi.foreground()
             if prev == main:
                 prev = 0
         self.bar_is_open, self.bar_error = True, ""
@@ -1188,7 +1197,7 @@ class FreeDive:
             cmd = core.client_command(str(CLIENT), self.brain.port, task, "dry-run", None, 90,
                                       memory_file=str(CHAT_MEMORY))
             proc = subprocess.run(cmd, capture_output=True, env=core.client_env(dict(os.environ), "dry-run", "balanced"),
-                                  creationflags=NO_WINDOW, timeout=120)
+                                  **osapi.POPEN, timeout=120)
             out = proc.stdout.decode("utf-8", "replace")
             reply = ""
             if m := re.search(r"session (s_[0-9a-f]+)", out):
@@ -1245,12 +1254,12 @@ class FreeDive:
             raise core.RequestError("Escolha um modelo.")
         hotkey = str(body.get("hotkey") or "ctrl+space").lower()
         try:
-            winapi.parse_hotkey(hotkey)
+            osapi.parse_hotkey(hotkey)
         except ValueError as e:
             raise core.RequestError(f"Atalho: {e}") from None
         voice_hotkey = str(body.get("voice_hotkey") or self.settings.voice_hotkey).lower()
         try:
-            winapi.parse_hotkey(voice_hotkey)
+            osapi.parse_hotkey(voice_hotkey)
         except ValueError as e:
             raise core.RequestError(f"Atalho da voz: {e}") from None
         if voice_hotkey == hotkey:
@@ -1267,13 +1276,13 @@ class FreeDive:
         key = body.get("key")
         saved_fp = None
         if env and body.get("clear_key"):
-            winapi.cred_delete(core.CREDENTIAL_PREFIX + env)
+            osapi.cred_delete(core.CREDENTIAL_PREFIX + env)
             self.keys.pop(env, None)
         elif env and isinstance(key, str) and key.strip():
             key = key.strip()
             if len(key) > 500 or any(c.isspace() for c in key):
                 raise core.RequestError("Essa chave não parece válida.")
-            winapi.cred_write(core.CREDENTIAL_PREFIX + env, key)
+            osapi.cred_write(core.CREDENTIAL_PREFIX + env, key)
             self.keys[env] = key
             saved_fp = hashlib.sha256(key.encode()).hexdigest()[:8]
         with self.lock:
@@ -1365,13 +1374,13 @@ class FreeDive:
         def pressed():
             # As Skydive: the shortcut opens the bar at the top of the screen, and
             # minimizes it again. The process that got the hotkey may take the foreground.
-            self.toggle_bar(winapi.foreground())
+            self.toggle_bar(osapi.foreground())
 
-        self.hotkey = winapi.Hotkey(self.settings.hotkey, pressed)
+        self.hotkey = osapi.Hotkey(self.settings.hotkey, pressed)
         if self.voice_hotkey:
             self.voice_hotkey.stop()
-        self.voice_hotkey = winapi.Hotkey(self.settings.voice_hotkey,
-                                          lambda: self.voice_toggle(winapi.foreground()), hotkey_id=2)
+        self.voice_hotkey = osapi.Hotkey(self.settings.voice_hotkey,
+                                          lambda: self.voice_toggle(osapi.foreground()), hotkey_id=2)
         self.bump()
 
     def shutdown(self) -> None:
@@ -1445,7 +1454,7 @@ def make_handler(fd: FreeDive):
                 return self._json({"v": fd.v} if since == str(fd.v) else fd.state())
             if url.path == "/api/apps":
                 try:
-                    return self._json({"apps": core.apps_for_picker(winapi.visible_app_executables())})
+                    return self._json({"apps": core.apps_for_picker(osapi.visible_app_executables())})
                 except OSError:
                     return self._json({"apps": []})
             return self._json({"error": "não encontrado"}, 404)
@@ -1580,22 +1589,22 @@ def window_server(handler) -> ExclusiveServer:
 
 
 def launch_window(fd: FreeDive) -> subprocess.Popen | None:
-    edge = winapi.edge_path()
+    edge = osapi.browser_path()
     if not edge:
         return None
     url = f"http://127.0.0.1:{fd.port}/?t={fd.token}"
     if os.environ.get("FREEDIVE_DEV") == "1":
         # Development only: the URL, so a second browser can open the same window.
         (DATA / "dev-url.txt").write_text(url, encoding="utf-8")
-    profile = DATA / "edge"
+    profile = osapi.browser_profile(edge, DATA / "edge")
     profile.mkdir(parents=True, exist_ok=True)
     def dock_when_open() -> None:
         # A side panel by default: once the window is up, on the left edge,
         # top to taskbar. The user can move or resize it after that.
         for _ in range(100):
-            if hwnd := winapi.find_app_window(TITLE):
+            if hwnd := osapi.find_app_window(TITLE):
                 time.sleep(0.2)
-                winapi.dock_left(hwnd)
+                osapi.dock_left(hwnd)
                 return
             time.sleep(0.1)
 
@@ -1604,20 +1613,19 @@ def launch_window(fd: FreeDive) -> subprocess.Popen | None:
         edge, f"--app={url}", f"--user-data-dir={profile}", "--window-size=448,900", "--window-position=0,0",
         "--no-first-run", "--no-default-browser-check", "--disable-sync", "--disable-extensions",
         "--disable-features=Translate,msEdgeSidebarV2,msHubApps,msUndersideButton,msEdgeTextPrediction,msEdgeComposeInline,msEditorProofing",
-        "--disable-spell-checking",
-    ], creationflags=NO_WINDOW)
+        "--disable-spell-checking", *osapi.BROWSER_EXTRA,
+    ], **osapi.POPEN)
 
 
 def main() -> None:
-    if not winapi.single_instance("FreeDive.SingleInstance"):
-        if hwnd := winapi.find_app_window(TITLE):
-            winapi.focus(hwnd)
+    if not osapi.single_instance("FreeDive.SingleInstance"):
+        if osapi.forward(sys.argv[1:]):
+            return
+        if hwnd := osapi.find_app_window(TITLE):
+            osapi.focus(hwnd)
         return
-    winapi.set_app_id(core.APP_ID)
-    try:  # per-monitor DPI aware: the pointer and the bubble share physical pixels
-        ctypes.windll.shcore.SetProcessDpiAwareness(2)
-    except OSError:
-        pass
+    osapi.set_app_id(core.APP_ID)
+    osapi.dpi_aware()
     fd = FreeDive()
     server = window_server(make_handler(fd))
     server.daemon_threads = True
@@ -1626,9 +1634,21 @@ def main() -> None:
     fd.start_hotkey()
     fd.boot()
 
+    def later(fn, *args):
+        return lambda: threading.Thread(target=fn, args=args, daemon=True, name="command").start()
+
+    # Linux: the desktop's own shortcut runs `freedive --bar` (or --voice), which signals this process.
+    osapi.listen_commands({"bar": lambda: later(fd.toggle_bar, osapi.foreground())(),
+                           "voice": lambda: later(fd.voice_toggle, osapi.foreground())(),
+                           "show": lambda: later(osapi.focus_app, TITLE)()})
+    if "--voice" in sys.argv[1:]:
+        later(fd.voice_toggle, 0)()
+
     edge = launch_window(fd)
     if edge is None:
-        message_box("O FreeDive usa o Microsoft Edge para a janela, e ele não foi encontrado.")
+        message_box("O FreeDive usa o Microsoft Edge para a janela, e ele não foi encontrado." if sys.platform == "win32"
+                    else "O FreeDive abre a janela num navegador Chromium (Chromium, Google Chrome, Edge ou Brave), "
+                         "e nenhum foi encontrado. Instale um deles e abra o FreeDive de novo.")
         fd.shutdown()
         return
     # Live while the window is: Edge's own process, or its window if Edge
@@ -1638,7 +1658,7 @@ def main() -> None:
     def window_alive() -> bool:
         """The app lives while its window does: Edge's own process, or its
         window if Edge handed the launch to a process it already had."""
-        if edge.poll() is None or winapi.find_app_window(TITLE):
+        if edge.poll() is None or osapi.find_app_window(TITLE):
             seen[0] = max(seen[0], time.monotonic())
         return time.monotonic() - seen[0] <= 4
 

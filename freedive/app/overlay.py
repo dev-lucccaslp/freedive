@@ -15,8 +15,11 @@ from __future__ import annotations
 
 import ctypes
 import queue
+import sys
 import time
-from ctypes import wintypes
+
+if sys.platform == "win32":
+    from ctypes import wintypes
 
 KEY = "#010203"  # the transparent colour: the bubble's rounded corners
 GWL_EXSTYLE = -20
@@ -27,33 +30,40 @@ WIDTH = 340
 INK_S = 10.0  # a drawing stays this long
 CORAL = "#e8756d"
 
-user32 = ctypes.WinDLL("user32", use_last_error=True)
-user32.GetParent.argtypes = [wintypes.HWND]
-user32.GetParent.restype = wintypes.HWND
-user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
-user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
-user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
-user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                                wintypes.UINT]
-user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
-HWND_TOPMOST = wintypes.HWND(-1)
-SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x0010, 0x0040
-user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
-user32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
-user32.MonitorFromPoint.restype = wintypes.HANDLE
+WIN = sys.platform == "win32"
+
+if WIN:
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    user32.GetParent.argtypes = [wintypes.HWND]
+    user32.GetParent.restype = wintypes.HWND
+    user32.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
+    user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
+    user32.SetWindowDisplayAffinity.argtypes = [wintypes.HWND, wintypes.DWORD]
+    user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                                    wintypes.UINT]
+    user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    HWND_TOPMOST = wintypes.HWND(-1)
+    SWP_NOACTIVATE, SWP_SHOWWINDOW = 0x0010, 0x0040
+    user32.GetCursorPos.argtypes = [ctypes.POINTER(wintypes.POINT)]
+    user32.MonitorFromPoint.argtypes = [wintypes.POINT, wintypes.DWORD]
+    user32.MonitorFromPoint.restype = wintypes.HANDLE
 
 
-class MONITORINFO(ctypes.Structure):
-    _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
-                ("dwFlags", wintypes.DWORD)]
+    class MONITORINFO(ctypes.Structure):
+        _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT), ("rcWork", wintypes.RECT),
+                    ("dwFlags", wintypes.DWORD)]
 
 
-user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
-user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+    user32.GetMonitorInfoW.argtypes = [wintypes.HANDLE, ctypes.POINTER(MONITORINFO)]
+    user32.GetSystemMetrics.argtypes = [ctypes.c_int]
 
 
 def virtual_screen() -> tuple[int, int, int, int]:
     """x, y, width, height of all monitors together, in physical pixels."""
+    if not WIN:
+        import x11layer
+
+        return x11layer.virtual_screen()
     return tuple(user32.GetSystemMetrics(i) for i in (76, 77, 78, 79))
 
 
@@ -188,6 +198,9 @@ class Overlay:
         and returns False to quit."""
         import tkinter as tk
 
+        if not WIN:
+            self._run_linux(tick, every_ms)
+            return
         root = self.root = tk.Tk()
         root.overrideredirect(True)
         root.geometry("1x1-32000-32000")  # mapped for Tk, off every screen until needed
@@ -286,6 +299,41 @@ class Overlay:
                     self.inks = (self.inks + [(time.monotonic() + INK_S, value)])[-12:]
                 self.ink_dirty = True
 
+    def _run_linux(self, tick, every_ms: int) -> None:
+        """Linux: Tk only keeps time (its window is never shown); the Drop and
+        the drawings are x11layer layers. Without a compositor (no real
+        transparency) they stay off rather than show black boxes."""
+        import tkinter as tk
+
+        import x11layer
+
+        root = self.root = tk.Tk()
+        root.withdraw()
+        self.ink_layer = None
+        if x11layer.available():
+            try:
+                self.ink_layer = x11layer.Layer("FreeDive drawings")
+                from companion import Companion
+
+                self.companion = Companion(root, dark=self.dark, on_stop=lambda: self.on_stop and self.on_stop())
+            except Exception:  # noqa: BLE001 - no layers: the window still works
+                self.companion = None
+
+        def loop():
+            self._drain()
+            self._draw_ink()
+            root.after(60, loop)
+
+        def ticker():
+            if tick() is False:
+                root.destroy()
+                return
+            root.after(every_ms, ticker)
+
+        root.after(60, loop)
+        root.after(every_ms, ticker)
+        root.mainloop()
+
     def _draw_ink(self) -> None:
         now = time.monotonic()
         live = [(u, d) for u, d in self.inks if u > now]
@@ -294,6 +342,18 @@ class Overlay:
         if not self.ink_dirty:
             return
         self.ink_dirty = False
+        if not WIN:
+            layer = getattr(self, "ink_layer", None)
+            if layer is None:
+                return
+            if not self.inks or not self.enabled:
+                layer.hide()
+                return
+            import x11layer
+
+            img, x0, y0 = render_ink([d for _, d in self.inks], x11layer.font_file("semibold"))
+            layer.show(img, x0, y0)
+            return
         c = self.ink_canvas
         c.delete("all")
         if not self.inks or not self.enabled:
@@ -346,3 +406,76 @@ class Overlay:
                           capstyle="round", smooth=True)
             if d.get("label"):
                 self._label(c, fx + 6, fy - 34, d["label"])
+
+
+def render_ink(inks: list[dict], font_path: str | None = None):
+    """Guide's drawings as one Pillow image over just the area they cover:
+    (image, left, top) in global pixels. The same shapes as the Windows canvas."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    def font(size):
+        try:
+            return ImageFont.truetype(font_path or "DejaVuSans-Bold.ttf", size)
+        except OSError:
+            try:
+                return ImageFont.load_default(size)
+            except TypeError:
+                return ImageFont.load_default()
+
+    pad = 60
+    xs, ys = [], []
+    for d in inks:
+        x, y = d["at"]
+        r = d.get("r", 0)
+        xs += [x - r, x + r]
+        ys += [y - r, y + r]
+        for k in ("to", "from"):
+            if k in d:
+                xs.append(d[k][0])
+                ys.append(d[k][1])
+        if d.get("label"):  # the pill goes right of or below the shape
+            xs.append(x + r + 40 + 9 * len(d["label"]))
+            ys.append(y + r + 60)
+    x0, y0 = int(min(xs)) - pad, int(min(ys)) - pad
+    w, h = int(max(xs)) + pad - x0, int(max(ys)) + pad - y0
+    img = Image.new("RGBA", (max(1, w), max(1, h)), (0, 0, 0, 0))
+    g = ImageDraw.Draw(img)
+    coral, white = (232, 117, 109, 255), (255, 255, 255, 255)
+    f = font(15)
+
+    def label(x, y, text):
+        tw = g.textlength(text, font=f)
+        g.rounded_rectangle((x, y, x + tw + 20, y + 26), radius=9, fill=coral)
+        g.text((x + 10, y + 13), text, font=f, fill=white, anchor="lm")
+
+    for d in inks:
+        x, y = d["at"][0] - x0, d["at"][1] - y0
+        if d["shape"] == "point":
+            s = 1.6
+            pts = [0, 0, 0, 22, 6, 17, 10, 26, 14, 24, 10, 15, 17, 15]
+            poly = [(x + pts[i] * s, y + pts[i + 1] * s) for i in range(0, len(pts), 2)]
+            g.polygon(poly, fill=coral, outline=white, width=2)
+            if d.get("label"):
+                label(x + 32, y + 30, d["label"])
+        elif d["shape"] == "circle":
+            r = d["r"]
+            g.ellipse((x - r, y - r, x + r, y + r), outline=coral, width=4)
+            if d.get("label"):
+                label(x + r + 8, y - 12, d["label"])
+        elif d["shape"] == "rect":
+            x2, y2 = d["to"][0] - x0, d["to"][1] - y0
+            g.rectangle((x - 4, y - 4, x2 + 4, y2 + 4), outline=coral, width=4)
+            if d.get("label"):
+                label(x - 4, y2 + 10, d["label"])
+        elif d["shape"] == "arrow":
+            import math
+
+            fx, fy = d["from"][0] - x0, d["from"][1] - y0
+            g.line((fx, fy, x, y), fill=coral, width=5)
+            ang = math.atan2(y - fy, x - fx)
+            head = [(x, y), (x - 22 * math.cos(ang - 0.4), y - 22 * math.sin(ang - 0.4)),
+                    (x - 22 * math.cos(ang + 0.4), y - 22 * math.sin(ang + 0.4))]
+            g.polygon(head, fill=coral)
+            if d.get("label"):
+                label(fx + 6, fy - 34, d["label"])
+    return img, x0, y0
