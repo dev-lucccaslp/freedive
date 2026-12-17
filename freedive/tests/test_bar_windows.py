@@ -81,3 +81,23 @@ def test_each_button_answers_a_click(bar):
         assert bar.calls[-1] == action
     fx0, fy0, fx1, fy1 = bar.rects["field"]
     assert bar._hit((fx0 + fx1) / 2, (fy0 + fy1) / 2) == "field"
+
+
+def test_while_freedive_acts_on_the_screen_the_bar_lets_clicks_through(bar):
+    """The bar is left out of the screenshots: a whole-screen click aimed at what
+    is under it (a search field near the top) must reach that, not the bar."""
+    import ctypes
+    from ctypes import wintypes
+
+    bar.show(0, False)
+    bar.update({"working": True, "hands_off": True})
+    bar.render()
+    bar.root.update()
+    ex = lambda: ctypes.windll.user32.GetWindowLongW(bar.hwnd, -20)  # GWL_EXSTYLE
+    assert ex() & 0x20, "transparent to the mouse while acting"
+    x, y, w, h = _rect(bar.hwnd)
+    hit = ctypes.windll.user32.WindowFromPoint(wintypes.POINT(x + w // 2, y + h // 2))
+    assert hit != bar.hwnd, "a click in the middle of the bar goes to what is under it"
+    bar.update({"working": False, "hands_off": False})
+    bar.root.update()
+    assert not ex() & 0x20, "clickable again when the request ends"

@@ -102,7 +102,8 @@ class Bar:
         import tkinter as tk
 
         self.root, self.actions, self.spot_fn, self.dark = root, actions, spot_fn, dark
-        self.state = {"working": False, "status": "", "mic": "off", "mode": "", "pos": "center", "error": ""}
+        self.state = {"working": False, "status": "", "mic": "off", "mode": "", "pos": "center", "error": "",
+                      "hands_off": False}
         self.user_text = self.agent_text = ""
         self.level = 0.0
         self.field = TextField()
@@ -198,8 +199,20 @@ class Bar:
 
     # ---- state from the app
     def update(self, state: dict) -> None:
+        if "hands_off" in state and bool(state["hands_off"]) != self.state.get("hands_off"):
+            self._click_through(bool(state["hands_off"]))
         self.state.update(state)
         self.dirty = True
+
+    def _click_through(self, on: bool) -> None:
+        """While FreeDive acts on the whole screen the bar lets the mouse
+        through: it is left out of the screenshots, so the model cannot see
+        it, and a click meant for what is under it (an address bar, a search
+        field near the top) must not land in the bar. Esc twice still stops."""
+        ex = C.user32.GetWindowLongW(self.hwnd, C.GWL_EXSTYLE)
+        want = ex | 0x20 if on else ex & ~0x20  # WS_EX_TRANSPARENT
+        if want != ex:
+            C.user32.SetWindowLongW(self.hwnd, C.GWL_EXSTYLE, want)
 
     def texts(self, user: str, agent: str) -> None:
         if (user, agent) != (self.user_text, self.agent_text):

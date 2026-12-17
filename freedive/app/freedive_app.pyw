@@ -179,7 +179,8 @@ class FreeDive(Features):
         mic = ("off" if not ll.listening_in_bar() else "transcribing" if ll.agent_active
                else "hearing" if ll.user_active else "on")
         self.bubble.bar_state(working=working, status=status, mic=mic, mode=core.BAR_MODES[self.bar_mode],
-                              pos=self.settings.bar_pos, error=self.bar_error)
+                              pos=self.settings.bar_pos, error=self.bar_error,
+                              hands_off=working and run is not None and run.mode == "drive")
 
     def wait_change(self, since: int, timeout: float = 20.0) -> None:
         """Hold a window's poll until something changed (or `timeout`)."""
@@ -205,7 +206,7 @@ class FreeDive(Features):
                                    for k, v in core.LIVE_PROVIDERS.items()],
                 "model_label": core.model_label(self.settings),
                 "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "voice_hotkey", "seconds", "theme", "effort",
-                                                        "bubble", "action_speed", "fast_steps", "shield", "plan_fallback")},
+                                                        "bubble", "action_speed", "fast_steps", "screen_elements", "shield", "plan_fallback")},
                 "history": self.settings.history,
                 "memory": {"on": self.settings.memory_on, "notes": list(self.settings.memory_notes),
                            "recent": len(self.settings.history)},
@@ -324,7 +325,8 @@ class FreeDive(Features):
                 MEMORY_FILE.write_text(memory, encoding="utf-8")
                 memory_file = str(MEMORY_FILE)
             cmd = core.client_command(str(CLIENT), self.brain.port, text, mode, app, self.settings.seconds,
-                                      drive_consent=self.drive_consent, memory_file=memory_file)
+                                      drive_consent=self.drive_consent, memory_file=memory_file,
+                                      screen_elements=self.settings.screen_elements)
             if not CLIENT.exists():
                 raise core.RequestError("Não achei o cliente do FreeDive. Rode o instalador de novo.")
             run = Run(id=len(self.runs) + 1, text=" ".join(text.split()), mode=mode, app=app)
@@ -882,6 +884,8 @@ class FreeDive(Features):
             speed = body.get("action_speed") if body.get("action_speed") in core.ACTION_SPEEDS \
                 else self.settings.action_speed
             fast_steps = body.get("fast_steps") is not False if "fast_steps" in body else self.settings.fast_steps
+            screen_elements = body.get("screen_elements") is not False if "screen_elements" in body \
+                else self.settings.screen_elements
             shield = body.get("shield") is not False if "shield" in body else self.settings.shield
             plan_fallback = body.get("plan_fallback") is not False if "plan_fallback" in body else self.settings.plan_fallback
             voice = {
@@ -897,7 +901,8 @@ class FreeDive(Features):
             self.settings = dataclasses.replace(self.settings, provider=provider, model=model, language=language,
                                                 hotkey=hotkey, voice_hotkey=voice_hotkey, seconds=seconds, theme=theme, effort=effort,
                                                 live_provider=live_provider, bubble=bubble, action_speed=speed,
-                                                fast_steps=fast_steps, shield=shield, plan_fallback=plan_fallback, **voice)
+                                                fast_steps=fast_steps, screen_elements=screen_elements, shield=shield,
+                                                plan_fallback=plan_fallback, **voice)
             core.save_settings(SETTINGS, self.settings)
         self.bubble.set_enabled(bubble)
         if hotkey_changed:
