@@ -1385,6 +1385,11 @@ class FreeDive:
 def make_handler(fd: FreeDive):
     ui = (APP_DIR / "ui.html").read_bytes()
     logo = (APP_DIR / "logo.svg").read_bytes()
+    # The taskbar shows the window's favicon, and Edge caches favicons by address:
+    # the address carries the picture's hash, so a new icon is never an old one.
+    icon = (APP_DIR / "icon.png").read_bytes()
+    icon_path = f"/icon-{hashlib.sha256(icon).hexdigest()[:8]}.png"
+    ui = ui.replace(b"/icon.png", icon_path.encode())
     csp = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; "
            "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
@@ -1426,6 +1431,8 @@ def make_handler(fd: FreeDive):
                 return self._send(200, ui, "text/html; charset=utf-8") if token in ("", fd.token) else self._send(403, b"", "text/plain")
             if url.path == "/logo.svg":
                 return self._send(200, logo, "image/svg+xml")
+            if url.path == icon_path:
+                return self._send(200, icon, "image/png")
             if not self._authed():
                 return self._json({"error": "sem acesso"}, 403)
             if url.path == "/api/state":
