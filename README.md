@@ -18,6 +18,12 @@
 <a href="https://freedive.run">freedive.run</a></p>
 
 <p align="center">
+  <a href="https://github.com/lucaslessapacheco/freedive/releases/latest/download/FreeDive-Setup.exe"><img src="https://img.shields.io/badge/Download-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows (FreeDive-Setup.exe)" height="40"></a>
+  &nbsp;
+  <a href="https://github.com/lucaslessapacheco/freedive/archive/refs/heads/main.tar.gz"><img src="https://img.shields.io/badge/Download-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download for Linux (source, installs with install.sh)" height="40"></a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freedive/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/freedive/hero-light.png">
@@ -68,6 +74,9 @@ SHA-256), and adds a **FreeDive** shortcut to the Start menu and the desktop.
 ### Linux (beta)
 
 X11 or Wayland, built from this repository into your home folder, no `sudo`.
+
+The **Download Linux** button above gets the latest source as a `.tar.gz`: unpack it, then run
+`bash freedive/install.sh` inside the folder (after Rust and uv, below). Or clone it with git:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust
