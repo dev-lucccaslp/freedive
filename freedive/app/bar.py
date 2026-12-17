@@ -175,6 +175,8 @@ class Bar:
         self.work = (w.left, w.top, w.right, w.bottom)
         self.open, self.dirty, self.drag_xy = True, True, None
         self.win.deiconify()
+        self.win.update_idletasks()
+        relayer(self.hwnd)  # Tk's deiconify leaves it layered the other way: UpdateLayeredWindow would fail
         self.render()
         if focus:
             C.user32.SetForegroundWindow(self.hwnd)
@@ -488,6 +490,15 @@ class Bar:
         put_on_screen(self, img, x, y)
 
 
+def relayer(hwnd: int) -> None:
+    """Drops and sets WS_EX_LAYERED again. A window that Tk made layered with
+    SetLayeredWindowAttributes (it does so when it shows one) refuses
+    UpdateLayeredWindow (error 87) until its layered style is set afresh."""
+    ex = C.user32.GetWindowLongW(hwnd, C.GWL_EXSTYLE)
+    C.user32.SetWindowLongW(hwnd, C.GWL_EXSTYLE, ex & ~C.WS_EX_LAYERED)
+    C.user32.SetWindowLongW(hwnd, C.GWL_EXSTYLE, ex | C.WS_EX_LAYERED)
+
+
 def put_on_screen(self, img, x: int, y: int) -> None:
     """Puts the picture on screen with per-pixel alpha (UpdateLayeredWindow)."""
     import numpy as np
@@ -508,9 +519,15 @@ def put_on_screen(self, img, x: int, y: int) -> None:
         C.ctypes.memmove(bits, bgra.tobytes(), w * h * 4)
         old = C.gdi32.SelectObject(mem, bmp)
         blend = C._BLEND(0, 0, 255, 1)
-        C.user32.UpdateLayeredWindow(self.hwnd, screen, C.ctypes.byref(C.wintypes.POINT(x, y)),
-                                     C.ctypes.byref(C._SIZE(w, h)), mem, C.ctypes.byref(C.wintypes.POINT(0, 0)), 0,
-                                     C.ctypes.byref(blend), 2)
+
+        def update() -> bool:
+            return bool(C.user32.UpdateLayeredWindow(self.hwnd, screen, C.ctypes.byref(C.wintypes.POINT(x, y)),
+                                                     C.ctypes.byref(C._SIZE(w, h)), mem,
+                                                     C.ctypes.byref(C.wintypes.POINT(0, 0)), 0, C.ctypes.byref(blend), 2))
+
+        if not update():  # layered with SetLayeredWindowAttributes (Tk, on a show): reset it once and again
+            relayer(self.hwnd)
+            update()
         C.gdi32.SelectObject(mem, old)
     finally:
         if bmp:

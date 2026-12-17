@@ -541,6 +541,7 @@ class Run:
     steps: list = dataclasses.field(default_factory=list)
     title: str = ""
     detail: str = ""
+    started: float = dataclasses.field(default_factory=time.monotonic)
 
 
 class FreeDive:
@@ -1244,7 +1245,14 @@ class FreeDive:
 
     def redirect(self, text: str, mode: str, app: str | None, spoken: bool = False) -> None:
         """A new instruction while a request runs: that one stops, and this one
-        starts knowing what the other did (the conversation)."""
+        starts knowing what the other did (the conversation). Said right after
+        the request began ("pesquisa o Brasileirão" ... "é a Série B"), it is
+        the same request, finished: the two go together."""
+        with self.lock:
+            run = self.runs[-1] if self.runs else None
+            if (spoken and run is not None and run.status == "running"
+                    and time.monotonic() - run.started < core.CONTINUE_SECONDS):
+                text = f"{run.text} {text}"
         self.stop_run()
         end = time.monotonic() + 10
         while self.running() and time.monotonic() < end:

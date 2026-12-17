@@ -335,6 +335,7 @@ def live_command(exe: str, port: int, provider: str, mode: str, app: str | None,
     return cmd + ["--seconds", str(LIVE_SECONDS)]
 
 
+CONTINUE_SECONDS = 12  # a sentence this soon after a request began finishes it, instead of replacing it
 REVIEW_SECONDS = 2  # Skydive's pattern: a short pause to review, then it goes on (once per request)
 _SENSITIVE = re.compile(
     r"pag(ar|amento|ue)|pay|compr(ar|a)|buy|checkout|carrinho|cart(ao|ão)|card|cvv|cvc|pix|transfer|boleto|"
