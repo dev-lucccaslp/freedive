@@ -7,10 +7,10 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624?logo=linux&logoColor=black" alt="Linux (beta)">
-  <a href="https://github.com/dev-lucccaslp/freedive/releases/latest"><img src="https://img.shields.io/github/downloads/dev-lucccaslp/freedive/total?label=downloads&color=4AA3DC" alt="Downloads of FreeDive-Setup.exe"></a>
+  <a href="https://github.com/lucaslessapacheco/freedive/releases/latest"><img src="https://img.shields.io/github/downloads/lucaslessapacheco/freedive/total?label=downloads&color=4AA3DC" alt="Downloads of FreeDive-Setup.exe"></a>
   <img src="https://img.shields.io/badge/API%20key-not%20needed-1FA971" alt="No API key needed">
   <a href="https://freedive.run"><img src="https://img.shields.io/badge/site-freedive.run-4AA3DC" alt="freedive.run"></a>
-  <a href="https://github.com/sponsors/dev-lucccaslp"><img src="https://img.shields.io/badge/sponsor-GitHub-E8756D?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
+  <a href="https://github.com/sponsors/lucaslessapacheco"><img src="https://img.shields.io/badge/sponsor-GitHub-E8756D?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
   <a href="https://x.com/_freedive"><img src="https://img.shields.io/badge/follow-%40__freedive-0F1720?logo=x&logoColor=white" alt="Follow FreeDive on X"></a>
 </p>
 
@@ -33,7 +33,7 @@ Code CLI signed in on your PC, so no API key is needed. Speech is turned into te
 
 ## Install
 
-**Windows 10 or 11: [download FreeDive-Setup.exe](https://github.com/dev-lucccaslp/freedive/releases/latest/download/FreeDive-Setup.exe)**
+**Windows 10 or 11: [download FreeDive-Setup.exe](https://github.com/lucaslessapacheco/freedive/releases/latest/download/FreeDive-Setup.exe)**
 and open it. No administrator, git, Rust or terminal. It installs into `%USERPROFILE%\FreeDive`,
 adds a **FreeDive** shortcut to the Start menu (and, if you tick it, the desktop), and at the end
 downloads a Python for FreeDive and the brain's libraries into that folder (internet needed once).
@@ -49,7 +49,7 @@ No administrator rights are needed.
 winget install Rustlang.Rustup          # Rust
 winget install astral-sh.uv             # Python, managed by uv
 # plus Visual Studio Build Tools with "Desktop development with C++"
-git clone https://github.com/dev-lucccaslp/freedive
+git clone https://github.com/lucaslessapacheco/freedive
 cd freedive
 powershell -ExecutionPolicy Bypass -File freedive\install.ps1
 ```
@@ -73,7 +73,7 @@ X11 or Wayland, built from this repository into your home folder, no `sudo`.
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust
 curl -LsSf https://astral.sh/uv/install.sh | sh                  # Python, managed by uv
 sudo apt install build-essential chromium pulseaudio-utils       # Debian/Ubuntu; Fedora: gcc chromium pulseaudio-utils
-git clone https://github.com/dev-lucccaslp/freedive
+git clone https://github.com/lucaslessapacheco/freedive
 cd freedive
 bash freedive/install.sh
 ```
@@ -394,7 +394,7 @@ app; [freedive/README.md](freedive/README.md) has the app's internals.
 
 ## Sponsor
 
-FreeDive is free and stays that way. If it saves you time, [sponsor it on GitHub](https://github.com/sponsors/dev-lucccaslp).
+FreeDive is free and stays that way. If it saves you time, [sponsor it on GitHub](https://github.com/sponsors/lucaslessapacheco).
 
 ## License
 

@@ -42,7 +42,7 @@ from urllib.parse import urljoin, urlsplit
 
 # The public repo the releases come from. scripts/export_public.py rewrites
 # it to the repo named by --repo-url.
-FEED_REPO = "dev-lucccaslp/free-dive"
+FEED_REPO = "lucaslessapacheco/freedive"
 USER_AGENT = "FreeDive-update-check"
 TIMEOUT = 10.0  # seconds per connect and per read
 MANIFEST_NAME = "freedive-update.json"
