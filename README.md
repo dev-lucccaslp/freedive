@@ -20,7 +20,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freedive/hero-dark.png">
     <source media="(prefers-color-scheme: light)" srcset="assets/freedive/hero-light.png">
-    <img src="assets/freedive/hero-light.png" alt="FreeDive at work: the bar at the top of the screen holds the request &quot;What's the euro worth in reais today?&quot; in Whole screen mode, and the blue drop dives to a browser's search field, leaving a trail of bubbles, with a tag beside it that reads &quot;Clicking the search field&quot;." width="820">
+    <img src="assets/freedive/hero-light.png" alt="FreeDive at work: the bar at the top of the screen holds the request &quot;What's the euro worth in reais today?&quot; in Whole screen mode, and FreeDive's blue pointer dives to a browser's search field, leaving a trail of bubbles, with a tag beside it that reads &quot;Clicking the search field&quot;." width="820">
   </picture>
 </p>
 
@@ -118,7 +118,7 @@ flowchart LR
 
 - **The bar, as Skydive opens.** Ctrl+Space shows a bar at the top of the screen: speak or type,
   pick the mode, Stop, minimize. Drag it to a top corner and it stays there. See [The bar](#the-bar).
-- **The companion.** A blue diver's drop next to your pointer that shows what FreeDive is
+- **The companion.** FreeDive's own blue pointer, the logo, next to yours, that shows what FreeDive is
   doing, in the language of a dive: bubbles while it listens, water while it thinks, a dive to
   each spot before the click, a splash on it. Your pointer goes back where you left it. See
   [The companion](#the-companion).
@@ -171,7 +171,7 @@ so the model never sees or clicks it.
   </picture>
 </p>
 
-A diver's drop in FreeDive's blue, with a tag fastened to its round end (as on the logo)
+FreeDive's own pointer, the logo in blue, with a tag fastened beside it
 holding a dot, the word and a stop button, and a speech bubble under the tag. It is always on
 screen, floating by your pointer, and speaks the language of a dive:
 
@@ -186,10 +186,10 @@ screen, floating by your pointer, and speaks the language of a dive:
 | Error | it drips once; the tag says why in plain words | a request could not finish |
 | Done | it comes up with a little jump, a check and a green splash | the request finished |
 
-In Whole screen, the client waits for the drop to land (0.55 to 1.2 s, by distance) before it
+In Whole screen, the client waits for the pointer to land (0.14 to 0.3 s at the default speed) before it
 clicks, then puts your pointer back where it was: the agent's cursor and yours never share.
-Settings > Action speed picks how fast it dives: Deliberate, Balanced (default) or Fast. In
-Guide, pointing at something is the drop diving there and staying a few seconds. It is drawn
+Settings > Action speed picks how fast it dives: Deliberate, Balanced, Fast or Instant (default). In
+Guide, pointing at something is the pointer diving there and staying a few seconds. It is drawn
 with Pillow into a per-pixel-alpha window (soft edges, glow, shadow), screen captures leave it
 out, and Settings > Companion on screen turns it off.
 
@@ -199,15 +199,15 @@ out, and Settings > Companion on screen turns it off.
 |---|---|---|---|
 | Dry run (default) | Plans and shows the steps. Clicks and types nothing. | untouched | nothing to stop |
 | In app | Acts only inside the app you pick, through its own controls (UI Automation, messages to that app). Never opens another app or link. Only that app's windows are captured; the rest is black. | never moves | nothing: keep working in other apps |
-| Whole screen | Your real keyboard and mouse, like a person, on any monitor. Asks you to accept its terms once. | the drop dives, your pointer comes back | you take over: it stops at once and lets go of held keys |
-| Guide | Explains, points (the drop dives there) and draws circles, arrows and boxes. Never clicks or types. | never moves | nothing: follow along |
+| Whole screen | Your real keyboard and mouse, like a person, on any monitor. Asks you to accept its terms once. | FreeDive's pointer dives, your pointer comes back | you take over: it stops at once and lets go of held keys |
+| Guide | Explains, points (FreeDive's pointer dives there) and draws circles, arrows and boxes. Never clicks or types. | never moves | nothing: follow along |
 
 In every mode, **Esc twice** within one second stops everything.
 
 ## Safety
 
-- **Review before sending or deleting, as Skydive does.** The drop turns amber and its tag counts down
-  with what it is about to do ("Send the message to Ana") and waits 4 seconds. Touch the mouse or
+- **Review before sending or deleting, as Skydive does.** The pointer turns amber and its tag counts down
+  with what it is about to do ("Send the message to Ana") and waits 2 seconds, once per request. Touch the mouse or
   keyboard and it is cancelled; otherwise it goes on.
 - **An explicit Yes for what matters most.** Anything about payments, cards, Pix, banks,
   passwords, sign-in or verification codes waits for **Yes** in the window.
@@ -311,7 +311,7 @@ GNOME shortcuts; `--keep-keys`, `--keep-data`).
 FreeDive uses your plan. Without either, Demo runs offline, and Ollama runs a model locally.
 
 **Will it take over my mouse?** Only in Whole screen, which asks you to accept its terms once.
-Even there, the drop dives to each spot and your pointer comes back after every click. Dry
+Even there, FreeDive's pointer dives to each spot and your pointer comes back after every click. Dry
 run posts nothing, and In app acts through the app's own controls while your pointer stays put.
 
 **Why does the window look like Edge?** It is an Edge app window (no address bar, no tabs), which

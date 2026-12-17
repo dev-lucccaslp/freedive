@@ -517,3 +517,13 @@ def test_english_filler_from_a_portuguese_speaker_is_not_run():
     assert not core.misheard("Just yeah.", "en-US")
     assert not core.misheard("abre o WhatsApp", "pt-BR")
     assert not core.misheard("open the Chrome window and search", "pt-BR")
+
+
+def test_pointer_outline_points_up_left_from_its_tip():
+    import companion as c
+
+    pts = c.pointer_outline()
+    tip = min(pts, key=lambda p: p[0] + p[1])
+    assert abs(tip[0] - c.TIP) < 1e-9 and abs(tip[1] - c.TIP) < 1e-9, "the tip is the hotspot"
+    assert all(0 <= x <= c.SIZE and 0 <= y <= c.SIZE for x, y in pts), "inside its 28-point box"
+    assert c.PCX > c.TIP + 5 and c.PCY > c.TIP + 5, "its middle is down-right of the tip"

@@ -37,13 +37,15 @@ def icons() -> str:
 
 
 def drop(d: str) -> str:
-    """The drop, ready to change state: body, water, shading, shine, check."""
+    """FreeDive's pointer (the companion), ready to change state: side, body, water, shading, shine, check."""
     return ('<svg class="drop" viewBox="0 0 28 28" aria-hidden="true">'
+            f'<path class="d-body" d="{d}" transform="translate(1.35 1.6)"/>'  # the pointer's short 3D side
+            f'<path d="{d}" transform="translate(1.35 1.6)" fill="#0b2747" opacity=".35"/>'
             f'<path class="d-body" d="{d}"/>'
             '<g clip-path="url(#dclip)"><rect class="d-water" x="0" y="0" width="28" height="28"/></g>'
             f'<path d="{d}" fill="url(#dshade)"/>'
-            '<ellipse cx="14.2" cy="14.2" rx="3.8" ry="1.9" transform="rotate(-45 14.2 14.2)" fill="#fff" opacity=".42"/>'
-            '<path class="d-check" d="M14 17.8l2.6 2.6 5-5.6" fill="none" stroke="#fff" stroke-width="2.1" '
+            '<ellipse cx="6.6" cy="7.6" rx="3.6" ry="1.1" transform="rotate(76.2 6.6 7.6)" fill="#fff" opacity=".42"/>'
+            '<path class="d-check" d="M7.4 12.9l2.4 2.4 4.6-5.2" fill="none" stroke="#fff" stroke-width="2.1" '
             'stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>')
 
 

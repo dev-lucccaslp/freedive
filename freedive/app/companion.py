@@ -1,4 +1,4 @@
-"""FreeDive's companion: a diver's drop next to the pointer that shows
+"""FreeDive's companion: FreeDive's own pointer (the logo) next to yours, showing
 what FreeDive is doing, in the language of a dive:
 
     idle       floats, as on the surface, following your pointer
@@ -216,6 +216,59 @@ def drop_outline(steps: int = 40, side_steps: int = 10, pinch: float = 1.1) -> l
         pts.append((c + r * math.cos(a), c + r * math.sin(a)))
     pts += list(reversed(side((tx, ty), t2)))
     return pts
+
+
+# FreeDive's pointer (the logo): a rounded arrowhead whose tip is the spot it
+# points at. The same corners as the logo (make_pointer_svg.py), in the
+# 28-point box, tip at (TIP, TIP).
+POINTER_HEAD = ((-0.5, 0.55), (-0.22, -0.55), (0.03, -0.08), (0.55, 0.12))
+POINTER_RADII = (0.16, 0.14, 0.12, 0.14)
+POINTER_SCALE = 0.29 * 86.4  # logo units to points
+POINTER_DEPTH = (1.35, 1.6)  # the short extruded side, as on the 3D logo
+
+
+def _pointer_points(corner_steps: int) -> list[tuple[float, float]]:
+    pts = [(x * POINTER_SCALE, -y * POINTER_SCALE) for x, y in POINTER_HEAD]
+    rs = [r * 54 * 1.75 * 0.29 for r in POINTER_RADII]
+    out = []
+    n = len(pts)
+    for i, p in enumerate(pts):
+        a, b = pts[i - 1], pts[(i + 1) % n]
+
+        def toward(q, r):
+            vx, vy = q[0] - p[0], q[1] - p[1]
+            d = math.hypot(vx, vy)
+            return p[0] + vx / d * r, p[1] + vy / d * r
+
+        p1, p2 = toward(a, rs[i]), toward(b, rs[i])
+        for j in range(corner_steps + 1):
+            u = j / corner_steps
+            out.append(((1 - u) ** 2 * p1[0] + 2 * (1 - u) * u * p[0] + u * u * p2[0],
+                        (1 - u) ** 2 * p1[1] + 2 * (1 - u) * u * p[1] + u * u * p2[1]))
+    m = min(out, key=lambda q: q[0] + q[1])  # the tip: the point furthest up-left
+    return [(x - m[0] + TIP, y - m[1] + TIP) for x, y in out]
+
+
+def pointer_outline(corner_steps: int = 8) -> list[tuple[float, float]]:
+    """FreeDive's pointer in its 28-point box: tip at (2, 2), rounded corners."""
+    return _pointer_points(corner_steps)
+
+
+def _pointer_centre() -> tuple[float, float]:
+    q = _pointer_points(8)
+    a = cx = cy = 0.0
+    for (x0, y0), (x1, y1) in zip(q, q[1:] + q[:1]):
+        c = x0 * y1 - x1 * y0
+        a, cx, cy = a + c, cx + (x0 + x1) * c, cy + (y0 + y1) * c
+    return cx / (3 * a), cy / (3 * a)
+
+
+PCX, PCY = _pointer_centre()  # the pointer's middle: it turns about it, the tag hangs off it
+_P = _pointer_points(8)
+P_TOP, P_BOTTOM = min(y for _, y in _P), max(y for _, y in _P)
+P_RIGHT = max(x for x, _ in _P) - PCX
+P_BELOW = P_BOTTOM - PCY
+del _P
 
 
 # ---------------------------------------------------------------- the dive: water, bubbles, a splash
@@ -602,7 +655,7 @@ class Companion:
         if self.burst_at is not None and t - self.burst_at < 0.45:  # done: it comes up with a little jump
             pop = math.sin(math.pi * (t - self.burst_at) / 0.45)
         tip = (self.tip[0], self.tip[1] + (float_y - 3 * pop) * s)
-        center = (tip[0] + TIP_TO_CENTER * s, tip[1] + TIP_TO_CENTER * s)
+        center = (tip[0] + (PCX - TIP) * s, tip[1] + (PCY - TIP) * s)
         left_fraction = None
         if self.confirm:
             c = self.confirm
@@ -674,27 +727,27 @@ class Companion:
         # Done: a splash of the landed colour under it.
         if self.burst_at is not None and t - self.burst_at < 0.7:
             q = (t - self.burst_at) / 0.7
-            bx_, by_ = ccx, ccy + (BODY_R + 3) * k
+            bx_, by_ = ccx, ccy + (P_BELOW + 3) * k
             rx_, ry_ = (6 + 16 * q) * k, (6 + 16 * q) * 0.32 * k
             d.ellipse((bx_ - rx_, by_ - ry_, bx_ + rx_, by_ + ry_), outline=self._c("landed", 0.7 * (1 - q)),
                       width=max(1, int(2 * k * (1 - q) + 1)))
         # Error: it drips once.
         if self.error_at is not None and t - self.error_at < 0.7:
             e = (t - self.error_at) / 0.7
-            dx_, dy_ = ccx + 2 * k, ccy + (BODY_R + 1 + 16 * e * e) * k
+            dx_, dy_ = ccx - 2 * k, ccy + (P_BELOW + 1 + 16 * e * e) * k
             r = 1.8 * k
             d.ellipse((dx_ - r, dy_ - r * 1.3, dx_ + r, dy_ + r), fill=self._c("cutaway", 1 - e))
 
-        # The drop: tilted and scaled in a dive, about its round end.
+        # The pointer: tilted and scaled in a dive, about its middle.
         sc = fscale * (1 + 0.12 * pop)
         a = math.radians(tilt)
         ca, sa = math.cos(a), math.sin(a)
 
         def place(pt):
-            x, y = (pt[0] - BODY) * sc, (pt[1] - BODY) * sc
+            x, y = (pt[0] - PCX) * sc, (pt[1] - PCY) * sc
             return ccx + (x * ca - y * sa) * k, ccy + (x * sa + y * ca) * k
 
-        outline = [place(p) for p in drop_outline()]
+        outline = [place(p) for p in pointer_outline()]
         half_box = int(34 * k)
         ox, oy = int(ccx) - half_box, int(ccy) - half_box
         size = (2 * half_box, 2 * half_box)
@@ -711,6 +764,15 @@ class Companion:
             glow = Image.new("RGBA", size, self._c(glow_c)[:3] + (0,))
             glow.putalpha(blurred.point(lambda v: int(v * glow_a)))
             piece.alpha_composite(glow, (0, int(4 * k)))
+            # Its short extruded side, as on the 3D logo: the shape again, a little down-right, deeper.
+            side = Image.new("RGBA", size, (0, 0, 0, 0))
+            sd = ImageDraw.Draw(side)
+            side_c = self._c({"waiting": "hold_deep", "paused": "hold_deep", "error": "cutaway"}.get(state, "dive_deep"))
+            for i in range(6, 0, -1):
+                ddx, ddy = POINTER_DEPTH[0] * i / 6, POINTER_DEPTH[1] * i / 6
+                rx_, ry_ = (ddx * ca - ddy * sa) * k * sc, (ddx * sa + ddy * ca) * k * sc
+                sd.polygon([(x + rx_, y + ry_) for x, y in local], fill=side_c)
+            piece.alpha_composite(side)
             c1, c2, c3 = (np.array(self._c(n)[:3], dtype=np.float32) for n in body_colours(state))
             ys, xs = np.mgrid[0:size[1], 0:size[0]].astype(np.float32)
             half = 15 * k * sc
@@ -722,9 +784,9 @@ class Companion:
             piece.paste(body, (0, 0), mask)
             if level is not None:
                 # The water inside: its level, and a moving wave on top.
-                top_pt, bottom_pt = 7.0, BODY + BODY_R
+                top_pt, bottom_pt = P_TOP + 1.5, P_BOTTOM
                 surface = bottom_pt - (bottom_pt - top_pt) * level
-                wy = half_box + (surface - BODY) * k * sc
+                wy = half_box + (surface - PCY) * k * sc
                 wave = wy + np.sin(xs / (3.2 * k) + t * 5) * 0.9 * k
                 water = (ys >= wave).astype(np.float32) * (np.asarray(mask, dtype=np.float32) / 255)
                 w1, w2 = (np.array(self._c(n)[:3], dtype=np.float32) for n in
@@ -733,13 +795,14 @@ class Companion:
                 wc = w1 + (w2 - w1) * v
                 layer = Image.fromarray(np.dstack([wc, water * 255]).astype(np.uint8), "RGBA")
                 piece.alpha_composite(layer)
-            # Shine toward the tip, and a white edge.
-            c45 = math.cos(-math.pi / 4)
+            # Shine along the edge by the tip, and a white edge.
+            ang = math.atan2(13.0, 3.2)  # the left edge's direction, tip to bottom corner
+            cs_, sn_ = math.cos(ang), math.sin(ang)
             shine = []
             for i in range(24):
                 q = i * 2 * math.pi / 24
-                ex, ey = 3.8 * math.cos(q), 1.9 * math.sin(q)
-                px_, py_ = place((13.6 + ex * c45 + ey * c45, 13.6 - ex * c45 + ey * c45))
+                ex, ey = 3.6 * math.cos(q), 1.1 * math.sin(q)
+                px_, py_ = place((TIP + 4.6 + ex * cs_ - ey * sn_, TIP + 5.6 + ex * sn_ + ey * cs_))
                 shine.append((px_ - ox, py_ - oy))
             layer = Image.new("RGBA", size, (0, 0, 0, 0))
             ImageDraw.Draw(layer).polygon(shine, fill=(255, 255, 255, 105))
@@ -752,7 +815,7 @@ class Companion:
                 self._pieces[key] = piece
         img.alpha_composite(piece, (ox, oy))  # inside: the frame's box leaves 40 points round the centre
         d = ImageDraw.Draw(img)
-        gx, gy = place((BODY, BODY + 0.5))
+        gx, gy = place((PCX, PCY + 0.5))
         if state == "error":
             d.text((gx, gy), "!", font=self._font(9.5 * k, "bold"), fill="white", anchor="mm")
         elif state == "done":
@@ -799,7 +862,7 @@ class Companion:
         else:
             return None
         height = 24 * s
-        gap = (BODY_R + 7) * s
+        gap = (P_RIGHT + 4) * s
         flip = center[0] + gap + width > self._work_area(*center)[2]
         x = center[0] - gap - width if flip else center[0] + gap
         y = center[1] - height / 2
@@ -917,7 +980,7 @@ class Companion:
             y = tag["y"] + tag["h"] + 10 * s - lift
             tail, tail_x = "up", (tag["x"] + tag["w"] - 18 * s) if tag["flip"] else (tag["x"] + 18 * s)
         else:
-            gap = (BODY_R + 7) * s
+            gap = (P_RIGHT + 4) * s
             flip = center[0] + gap + width > self._work_area(*center)[2]
             x = center[0] - gap - width if flip else center[0] + gap
             y = center[1] - height / 2 - lift

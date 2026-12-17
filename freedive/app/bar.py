@@ -375,11 +375,11 @@ class Bar:
         d = ImageDraw.Draw(img)
         rects["pill"] = (pad, pad, pad + pill_w, pad + pill_h)
 
-        # The drop, FreeDive's mark, at the left; it breathes while working.
+        # The pointer, FreeDive's mark, at the left; it breathes while working.
         drop_box = 22 * u
         dx, dy = pad + 18 * u, cy - drop_box / 2
         pulse = 1 + (0.06 * math.sin(now * 4) if self.state["working"] else 0)
-        pts = [(dx + (x / 28) * drop_box * pulse, dy + (y / 28) * drop_box * pulse) for x, y in C.drop_outline(24, 6)]
+        pts = [(dx + (x / 28) * drop_box * pulse, dy + (y / 28) * drop_box * pulse) for x, y in C.pointer_outline(6)]
         grad = Image.new("RGBA", img.size, (0, 0, 0, 0))
         gd = ImageDraw.Draw(grad)
         for i in range(int(drop_box) + 2):
