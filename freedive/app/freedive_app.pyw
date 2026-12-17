@@ -568,6 +568,7 @@ class Run:
     started: float = dataclasses.field(default_factory=time.monotonic)
     shot: str = ""  # its before/after pictures in data/history (Tela toda and No app only)
     shots: list = dataclasses.field(default_factory=list)  # which are there: "before", "after"
+    timings: list = dataclasses.field(default_factory=list)  # the timings panel: [label, value] rows
 
 
 class FreeDive:
@@ -1169,6 +1170,7 @@ class FreeDive:
         if hwnd := osapi.find_app_window(TITLE):
             osapi.minimize(hwnd)
         log, offset = None, 0
+        clocks: dict = {}
         while True:
             finished = proc.poll() is not None
             if log is None:
@@ -1176,6 +1178,7 @@ class FreeDive:
                 log = max(fresh, key=lambda p: p.stat().st_mtime) if fresh else None
             if log is not None:
                 events, offset = core.read_new_events(log, offset)
+                core.add_timings(clocks, events)
                 if steps := core.steps_from_events(events):
                     with self.lock:
                         run.steps.extend(list(s) for s in steps)
@@ -1204,6 +1207,8 @@ class FreeDive:
                 self.asks.pop(k, None)
                 self.ask_writers.pop(k, None)
         self.run_proc = None
+        with self.lock:
+            run.timings = core.timing_summary(clocks, time.monotonic() - run.started)
         try:  # the last request's full client output, to find out what went wrong
             LOGS.mkdir(parents=True, exist_ok=True)
             (LOGS / "last-run.txt").write_text(

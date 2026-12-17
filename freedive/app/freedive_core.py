@@ -1026,6 +1026,47 @@ def read_new_events(path: Path, offset: int) -> tuple[list[dict], int]:
     return events, offset + end + 1
 
 
+def add_timings(acc: dict, events: list[dict]) -> dict:
+    """Collects the brain's own clocks for one request (its run log): when it
+    began, each model turn's first word, and each action's clocks."""
+    for e in events:
+        t = e.get("t")
+        if isinstance(t, (int, float)) and "start" not in acc:
+            acc["start"] = float(t)
+        if e.get("type") == "turn_done" and isinstance(e.get("ttft_ms"), (int, float)):
+            acc.setdefault("ttft", []).append(float(e["ttft_ms"]))
+        elif e.get("type") == "timing" and isinstance(e.get("clocks"), dict):
+            c = e["clocks"]
+            acc.setdefault("actions", []).append({k: c.get(k) for k in ("inference", "dispatch", "app_response", "total")})
+            if isinstance(e.get("dispatched_t"), (int, float)) and "first" not in acc:
+                acc["first"] = float(e["dispatched_t"])
+    return acc
+
+
+def timing_summary(acc: dict, total_s: float | None) -> list[list[str]]:
+    """The timings panel: [label, value] rows, in Portuguese, only what was measured."""
+    def nums(key: str) -> list[float]:
+        return [a[key] for a in acc.get("actions", []) if isinstance(a.get(key), (int, float))]
+
+    def sec(ms: float) -> str:
+        return f"{ms / 1000:.1f} s".replace(".", ",") if ms >= 1000 else f"{ms:.0f} ms"
+
+    rows = []
+    if "first" in acc and "start" in acc and acc["first"] >= acc["start"]:
+        rows.append(["Até a primeira ação", sec((acc["first"] - acc["start"]) * 1000)])
+    if ttft := acc.get("ttft"):
+        rows.append(["Modelo começou a responder (média)", sec(sum(ttft) / len(ttft))])
+    if inf := nums("inference"):
+        rows.append(["Modelo escrevendo cada passo (média)", sec(sum(inf) / len(inf))])
+    if app := nums("app_response"):
+        rows.append(["Tela reagiu (média)", sec(sum(app) / len(app))])
+    if acts := acc.get("actions"):
+        rows.append(["Ações", str(len(acts))])
+    if rows and total_s is not None and total_s >= 0:
+        rows.append(["Total", sec(total_s * 1000)])
+    return rows
+
+
 def steps_from_events(events: list[dict]) -> list[tuple[str, str]]:
     out = []
     for e in events:

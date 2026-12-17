@@ -114,6 +114,12 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 18px;d
 
 .run{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:8px;user-select:text}
 .run .q{font-weight:600;font-size:14.5px;letter-spacing:-.01em}
+.runfoot{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.times{font-size:12.5px;color:var(--muted)}
+.times summary{cursor:pointer;font-weight:600;color:var(--blue);background:var(--sky);border-radius:999px;padding:5px 12px;list-style:none;display:inline-block}
+.times summary::-webkit-details-marker{display:none}
+.times dl{display:grid;grid-template-columns:auto auto;gap:3px 14px;margin:8px 2px 0}
+.times dt{margin:0}.times dd{margin:0;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600;text-align:right}
 .shotbtn{justify-self:start;font:inherit;font-size:12.5px;font-weight:600;color:var(--blue);background:var(--sky);border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
 .shotbox{position:fixed;inset:0;z-index:50;background:rgba(8,12,18,.95);display:grid;grid-template-rows:1fr auto;gap:12px;padding:18px}
 .shotbox .pair{display:grid;gap:12px;grid-auto-rows:minmax(0,1fr);overflow:auto}
@@ -432,7 +438,9 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
    : `<div class="end ${r.status === 'done' ? 'ok' : 'bad'}"><b>${esc(r.title)}</b>${r.detail ? ' · ' + esc(r.detail) : ''}</div>`;
   const shots = r.shots && r.shots.length && /^\d+$/.test(r.shot || '')
    ? `<button type="button" class="shotbtn" data-shot="${r.shot}" data-w="${r.shots.filter(w => w === 'before' || w === 'after').join(',')}">Antes e depois</button>` : '';
-  return `<article class="run"><div class="q">${esc(r.text)}</div><div class="meta"><span class="chip ${r.mode === 'dry-run' ? 'sim' : ''}">${esc(MODE_NAME[r.mode] || r.mode)}</span>${r.app ? `<span class="chip">só em ${esc(r.app)}</span>` : ''}</div>${steps ? `<div class="steps">${steps}</div>` : ''}${end}${shots}</article>`;
+  const times = r.status !== 'running' && r.timings && r.timings.length
+   ? `<details class="times"><summary>Tempos</summary><dl>${r.timings.map(t => `<dt>${esc(t[0])}</dt><dd>${esc(t[1])}</dd>`).join('')}</dl></details>` : '';
+  return `<article class="run"><div class="q">${esc(r.text)}</div><div class="meta"><span class="chip ${r.mode === 'dry-run' ? 'sim' : ''}">${esc(MODE_NAME[r.mode] || r.mode)}</span>${r.app ? `<span class="chip">só em ${esc(r.app)}</span>` : ''}</div>${steps ? `<div class="steps">${steps}</div>` : ''}${end}${shots || times ? `<div class="runfoot">${shots}${times}</div>` : ''}</article>`;
  };
 
  // Before and after: the pictures stay on this PC; fetched with the window's token, shown as data URLs.

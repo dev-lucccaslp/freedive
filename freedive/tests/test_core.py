@@ -586,3 +586,19 @@ def test_versions_compare_by_numbers():
     assert core.version_tuple("v1.2.3-rc.1") == (1, 2, 3)
     s = core.Settings()
     assert s.update_check == "ask", "asked first, never on by itself"
+
+
+def test_timings_panel_from_the_brain_clocks():
+    acc = {}
+    core.add_timings(acc, [{"t": 10.0, "type": "turn"}, {"t": 11.2, "type": "turn_done", "ttft_ms": 900.0}])
+    core.add_timings(acc, [{"t": 11.5, "type": "timing", "command": "click 1 2", "dispatched_t": 11.6,
+                            "clocks": {"inference": 800.0, "dispatch": 5.0, "app_response": 120.0, "total": 1600.0}},
+                           {"t": 13.0, "type": "timing", "dispatched_t": 13.0,
+                            "clocks": {"inference": 400.0, "dispatch": 4.0, "app_response": None, "total": 900.0}}])
+    rows = dict(core.timing_summary(acc, 4.25))
+    assert rows["Até a primeira ação"] == "1,6 s"
+    assert rows["Modelo começou a responder (média)"] == "900 ms"
+    assert rows["Modelo escrevendo cada passo (média)"] == "600 ms"
+    assert rows["Tela reagiu (média)"] == "120 ms"
+    assert rows["Ações"] == "2" and rows["Total"] == "4,2 s"
+    assert core.timing_summary({}, 3.0) == [], "nothing measured, no panel"
