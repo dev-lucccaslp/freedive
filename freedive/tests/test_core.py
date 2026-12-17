@@ -537,3 +537,26 @@ def test_fast_steps_put_haiku_under_the_claude_plan_only():
     assert core.fast_planner_spec(core.Settings(provider="claude-code", fast_steps=False)) is None
     assert core.fast_planner_spec(core.Settings(provider="chatgpt")) is None
     assert core.FAST_PROVIDER_ENV not in core.brain_env({core.FAST_PROVIDER_ENV: "x"}, {}, core.Settings(provider="chatgpt"))
+
+
+def test_short_requests_end_sooner_and_are_transcribed_during_the_pause():
+    u = core.Utterances()
+    u.feed(_tone(1000, 60))
+    sentences, early = u.feed_ex(_tone(900, 4000) + _tone(200, 60))
+    assert sentences == [] and len(early) == 1, "180 ms into the pause: handed out early"
+    sentences, early = u.feed_ex(_tone(300, 60))
+    assert len(sentences) == 1 and sentences[0][1] == 1, "a short one ends at 400 ms, the early text still holds"
+    # The voice comes back after the early one: that one is not used.
+    u2 = core.Utterances()
+    u2.feed(_tone(1000, 60))
+    _, early = u2.feed_ex(_tone(900, 4000) + _tone(200, 60))
+    first = early[0][0]
+    sentences, early = u2.feed_ex(_tone(600, 4000) + _tone(700, 60))
+    assert sentences and sentences[0][1] != first, "more words: the early text is dropped"
+
+
+def test_long_requests_still_wait_for_a_longer_pause():
+    u = core.Utterances()
+    u.feed(_tone(1000, 60))
+    assert u.feed(_tone(3000, 4000) + _tone(450, 60)) == [], "a long one waits past 400 ms"
+    assert len(u.feed(_tone(300, 60))) == 1

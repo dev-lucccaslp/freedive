@@ -16,6 +16,7 @@ FREEDIVE_HOME overrides <home> (development).
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import dataclasses
 import hashlib
 import hmac
@@ -33,6 +34,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import freedive_core as core
+import instant
 from overlay import Overlay
 
 if sys.platform == "win32":
@@ -327,6 +329,8 @@ class LocalLive:
         self.redirect = redirect  # a new instruction while one runs: that one stops, this one starts
         self.q: "queue.Queue[bytes | None]" = queue.Queue()
         self.cutter = core.Utterances()
+        self.early: dict[int, "concurrent.futures.Future"] = {}  # early transcriptions, by id (Utterances)
+        self.early_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="early-stt")
         self.worker: threading.Thread | None = None
         self.mic: osapi.Mic | None = None  # the bar listens here; the window streams its own instead
         self.turn_off = lambda: None  # "desliga": set by FreeDive
@@ -360,6 +364,7 @@ class LocalLive:
         self.reset()
         self.on, self.provider, self.mode, self.app = True, label, mode, app
         self.cutter = core.Utterances()
+        self.early = {}
         self.q = queue.Queue()
         self.worker = threading.Thread(target=self._work, args=(self.q,), daemon=True, name="local-live")
         self.worker.start()
@@ -379,20 +384,35 @@ class LocalLive:
             raise core.RequestError("O ao vivo não está ligado.")
         self.bubble.mic(core.voice_level(pcm))
         was = self.cutter.active
-        for sentence in self.cutter.feed(pcm):
-            self.q.put(sentence)
+        sentences, early = self.cutter.feed_ex(pcm)
+        for early_id, clip in early:
+            # Transcribed now, while the pause is still being waited for.
+            self.early[early_id] = self.early_pool.submit(self.transcribe, core.to_16k(clip))
+            for old in [k for k in self.early if k < early_id - 4]:
+                self.early.pop(old, None)
+        for sentence, early_id in sentences:
+            self.q.put((sentence, self.early.pop(early_id, None) if early_id else None))
         if self.cutter.active != was:
             self.user_active = self.cutter.active
             self.on_change()
 
     def _work(self, q: "queue.Queue[bytes | None]") -> None:
-        while (pcm := q.get()) is not None:
+        while (item := q.get()) is not None:
+            pcm, ahead = item
             if not self.on:
                 continue
             self.agent_active = True
             self.on_change()
             try:
-                text = " ".join(self.transcribe(core.to_16k(pcm)).split())
+                raw = None
+                if ahead is not None:
+                    try:
+                        raw = ahead.result(timeout=30)  # the early transcription: the same sentence
+                    except Exception:  # noqa: BLE001 - transcribed again below
+                        raw = None
+                if raw is None:
+                    raw = self.transcribe(core.to_16k(pcm))
+                text = " ".join(raw.split())
             except core.RequestError as e:
                 text = ""
                 self._note("error", str(e))
@@ -594,6 +614,7 @@ class FreeDive:
         if env and env not in self.keys:  # a realtime model chosen before, without its key: the plan instead
             self.settings.live_provider = core.LOCAL_LIVE
         self.asks: dict[str, dict] = {}  # risk questions waiting for the user
+        self._last_scroll: tuple[int, float] | None = None  # the last instant scroll, for "mais um pouco"
         self.reviewed_run: int | None = None  # the request whose review already went on: no second pause
         self.ask_writers: dict[str, object] = {}
         self.port = 0
@@ -748,6 +769,12 @@ class FreeDive:
                 raise core.RequestError("Espere o pedido atual terminar, ou pare com Esc duas vezes.")
             if self.live.running() and not from_live:
                 raise core.RequestError("O ao vivo está ligado: é só falar. Desligue-o para pedir por texto.")
+            act = instant.match(text) if mode in ("drive", "dry-run") else None
+        if act is not None and self._instant(act, text, mode):
+            return
+        with self.lock:
+            if self.running():
+                raise core.RequestError("Espere o pedido atual terminar, ou pare com Esc duas vezes.")
             if self.brain_state[0] != "ready" or not self.brain.alive():
                 raise core.RequestError("O FreeDive ainda não está pronto. Veja as Configurações.")
             if (note := core.remember_request(text)) is not None:
@@ -796,6 +823,54 @@ class FreeDive:
             self.bubble.agent("Tire a mão do mouse e do teclado: vou usar a tela. Esc duas vezes para parar.")
         self.bump()
         threading.Thread(target=self._work, args=(run, cmd), daemon=True).start()
+
+    def _instant(self, act: "instant.Action", text: str, mode: str) -> bool:
+        """A short, safe request done at once, with no model (instant.py): in
+        Tela toda it acts on the window in front; in Simulação it only says what
+        it would do. False when it cannot here (the model takes the request)."""
+        if act.kind == "again":
+            last = self._last_scroll
+            if not last or time.monotonic() - last[1] > instant.MORE_SECONDS:
+                return False
+            act = instant.Action("scroll", "Mais um pouco", notches=instant.SCROLL_SMALL * (1 if last[0] > 0 else -1))
+        if mode == "drive":
+            if act.kind in ("keys", "scroll") and not osapi.can_instant():
+                return False
+            # Keys go to the app the user was in, not to FreeDive's own bar or window.
+            if self.bar_is_open:
+                self.bubble.bar_give_back()
+            main = osapi.find_app_window(TITLE)
+            if main and osapi.foreground() == main:
+                osapi.minimize(main)
+            time.sleep(0.12)
+            try:
+                if act.kind == "keys":
+                    osapi.send_combo(act.keys)
+                elif act.kind == "scroll":
+                    osapi.wheel(act.notches)
+                elif not osapi.open_target(act.target):
+                    return False
+            except (OSError, ValueError):
+                return False
+            if act.kind == "scroll":
+                self._last_scroll = (act.notches, time.monotonic())
+            reply = act.label
+        else:
+            reply = f"Simulação: eu faria isto: {act.label.lower()}. Nada foi tocado."
+        with self.lock:
+            run = Run(id=len(self.runs) + 1, text=" ".join(text.split()), mode=mode, app=None, status="done",
+                      title="Feito na hora" if mode == "drive" else "Simulação",
+                      steps=[["act", act.label], ["say", reply]])
+            self.runs.append(run)
+            self.settings.remember(run.text)
+            core.save_settings(SETTINGS, self.settings)
+            if (turn := core.turn_of(run.text, run.steps, run.status)) is not None:
+                self.convo = (self.convo + [dict(turn, at=time.time())])[-12:]
+        self.bubble.user(run.text)
+        self.bubble.agent(reply)
+        self.bubble.state("done")
+        self.bump()
+        return True
 
     def _work(self, run: Run, cmd: list[str]) -> None:
         started = time.time()

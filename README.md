@@ -172,6 +172,25 @@ the new one, which knows what the other did. A sentence that is talk in the room
 car keys") is recognized and dropped without doing anything. Screen captures leave the bar out,
 so the model never sees or clicks it.
 
+## Instant commands
+
+Short, common requests run at once, with no model and no screenshot (Whole screen; in Dry run it
+only says what it would do). Said or typed, in Portuguese, English or Spanish, as the whole request:
+
+| Say | Does |
+|---|---|
+| "rola pra baixo", "scroll down", "sobe", "um pouco pra baixo", "mais um pouco" | scrolls under the pointer |
+| "vai pro topo", "go to the bottom" | Ctrl+Home, Ctrl+End |
+| "nova aba", "próxima aba", "aba 3", "última aba", "reabre a aba fechada" | browser tabs |
+| "volta", "avança", "atualiza a página", "barra de endereço", "procura na página" | browser |
+| "aumenta o zoom", "zoom out", "zoom normal" | zoom |
+| "seleciona tudo", "copia", "desfaz", "troca de janela", "mostra a área de trabalho" | keys |
+| "abre o Chrome", "abre a calculadora", "abre o bloco de notas", "abre a pasta Downloads" | apps and folders |
+
+Anything longer, and anything that types, presses Enter, deletes or sends, goes to the model and its
+review as before. For speech, a short request ends after 0.4 s of quiet and is transcribed during that
+pause, so "rola pra baixo" acts about half a second after you stop talking.
+
 ## The companion
 
 <p align="center">

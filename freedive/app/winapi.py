@@ -589,3 +589,92 @@ def forward(args: list[str]) -> bool:
 
 def listen_commands(handlers: dict) -> None:
     pass
+
+
+# ---------------------------------------------------------------- instant commands (instant.py)
+# Keys and the wheel go to the window in front, as if typed (SendInput);
+# apps and folders open through the shell. Nothing else is touched.
+
+_KEYEVENTF_EXTENDEDKEY, _KEYEVENTF_KEYUP, _MOUSEEVENTF_WHEEL = 0x1, 0x2, 0x800
+_VK = {"ctrl": 0x11, "shift": 0x10, "alt": 0x12, "win": 0x5B, "tab": 0x09, "home": 0x24, "end": 0x23,
+       "left": 0x25, "right": 0x27, "up": 0x26, "down": 0x28, "f5": 0x74, "+": 0xBB, "-": 0xBD,
+       "pageup": 0x21, "pagedown": 0x22}
+_EXTENDED = {0x24, 0x23, 0x25, 0x27, 0x26, 0x28, 0x21, 0x22, 0x5B}
+
+
+class _MOUSEINPUT(ctypes.Structure):
+    _fields_ = [("dx", ctypes.c_long), ("dy", ctypes.c_long), ("mouseData", ctypes.c_ulong),
+                ("dwFlags", ctypes.c_ulong), ("time", ctypes.c_ulong), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class _KEYBDINPUT(ctypes.Structure):
+    _fields_ = [("wVk", ctypes.c_ushort), ("wScan", ctypes.c_ushort), ("dwFlags", ctypes.c_ulong),
+                ("time", ctypes.c_ulong), ("dwExtraInfo", ctypes.c_size_t)]
+
+
+class _INPUTUNION(ctypes.Union):
+    _fields_ = [("mi", _MOUSEINPUT), ("ki", _KEYBDINPUT), ("pad", ctypes.c_byte * 32)]
+
+
+class _INPUT(ctypes.Structure):
+    _fields_ = [("type", ctypes.c_ulong), ("u", _INPUTUNION)]
+
+
+def _vk(name: str) -> int:
+    if name in _VK:
+        return _VK[name]
+    if len(name) == 1 and name.isalnum():
+        return ord(name.upper())
+    raise ValueError(f"unknown key {name}")
+
+
+def _send(inputs: list) -> None:
+    arr = (_INPUT * len(inputs))(*inputs)
+    sent = ctypes.windll.user32.SendInput(len(inputs), arr, ctypes.sizeof(_INPUT))
+    if sent != len(inputs):
+        raise OSError("o Windows não aceitou as teclas")
+
+
+def send_combo(keys) -> None:
+    """One key combination, e.g. ("ctrl", "t"): the keys down in order, then up."""
+    codes = [_vk(k) for k in keys]
+
+    def key(vk, up):
+        flags = (_KEYEVENTF_EXTENDEDKEY if vk in _EXTENDED else 0) | (_KEYEVENTF_KEYUP if up else 0)
+        return _INPUT(1, _INPUTUNION(ki=_KEYBDINPUT(vk, 0, flags, 0, 0)))
+
+    _send([key(vk, False) for vk in codes] + [key(vk, True) for vk in reversed(codes)])
+
+
+def wheel(notches: int) -> None:
+    """The mouse wheel under the pointer: + down, - up (one notch = 120)."""
+    delta = ctypes.c_ulong((-120 * notches) & 0xFFFFFFFF).value
+    _send([_INPUT(0, _INPUTUNION(mi=_MOUSEINPUT(0, 0, delta, _MOUSEEVENTF_WHEEL, 0, 0)))])
+
+
+_SHELL_FOLDERS = {"downloads": "shell:Downloads", "documents": "shell:Personal", "desktop": "shell:Desktop",
+                  "pictures": "shell:My Pictures", "videos": "shell:My Video", "music": "shell:My Music"}
+_APP_OPEN = {"browser": "https://www.google.com", "settings": "ms-settings:", "whatsapp": "whatsapp:",
+             "teams": "msteams:", "spotify": "spotify:"}
+
+
+def open_target(target: str) -> bool:
+    """`app:chrome`, `folder:downloads`: opened through the shell. False if it cannot."""
+    import os
+    import subprocess
+
+    kind, _, name = target.partition(":")
+    try:
+        if kind == "folder" and name in _SHELL_FOLDERS:
+            subprocess.Popen(["explorer.exe", _SHELL_FOLDERS[name]], creationflags=0x08000000)
+            return True
+        if kind == "app":
+            os.startfile(_APP_OPEN.get(name, name))
+            return True
+    except OSError:
+        return False
+    return False
+
+
+def can_instant() -> bool:
+    return True

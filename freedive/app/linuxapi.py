@@ -683,3 +683,100 @@ class Mic:
                 self._proc.wait(2)
         if self._thread and self._thread is not threading.current_thread():
             self._thread.join(1)
+
+
+# ---------------------------------------------------------------- instant commands (instant.py)
+# X11: keys and the wheel through XTEST, to the window in front. Wayland gives
+# apps no such input: send_combo and wheel raise, and the request goes to the
+# model, which acts through the client. Apps and folders open everywhere.
+
+_KEYSYM = {"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L", "win": "Super_L", "tab": "Tab",
+           "home": "Home", "end": "End", "left": "Left", "right": "Right", "up": "Up", "down": "Down",
+           "f5": "F5", "+": "equal", "-": "minus", "pageup": "Prior", "pagedown": "Next"}
+
+
+def can_instant() -> bool:
+    d = _x11()
+    if d is None:
+        return False
+    try:
+        return bool(d.has_extension("XTEST"))
+    finally:
+        d.close()
+
+
+def send_combo(keys) -> None:
+    from Xlib import X, XK
+    from Xlib.ext import xtest
+
+    d = _x11()
+    if d is None:
+        raise OSError("sem X11 aqui")
+    try:
+        codes = []
+        for k in keys:
+            sym = XK.string_to_keysym(_KEYSYM.get(k, k))
+            code = d.keysym_to_keycode(sym)
+            if not code:
+                raise OSError(f"tecla desconhecida: {k}")
+            codes.append(code)
+        for c in codes:
+            xtest.fake_input(d, X.KeyPress, c)
+        for c in reversed(codes):
+            xtest.fake_input(d, X.KeyRelease, c)
+        d.sync()
+    finally:
+        d.close()
+
+
+def wheel(notches: int) -> None:
+    from Xlib import X
+    from Xlib.ext import xtest
+
+    d = _x11()
+    if d is None:
+        raise OSError("sem X11 aqui")
+    try:
+        button = 5 if notches > 0 else 4
+        for _ in range(abs(notches) * 3):  # an X wheel click is a smaller step than Windows' notch
+            xtest.fake_input(d, X.ButtonPress, button)
+            xtest.fake_input(d, X.ButtonRelease, button)
+        d.sync()
+    finally:
+        d.close()
+
+
+_XDG_DIRS = {"downloads": "DOWNLOAD", "documents": "DOCUMENTS", "desktop": "DESKTOP", "pictures": "PICTURES",
+             "videos": "VIDEOS", "music": "MUSIC"}
+_LINUX_APPS = {"chrome": ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"],
+               "msedge": ["microsoft-edge", "microsoft-edge-stable"], "firefox": ["firefox"],
+               "calc": ["gnome-calculator", "kcalc", "galculator", "mate-calc"],
+               "notepad": ["gnome-text-editor", "gedit", "kate", "mousepad", "xed"],
+               "explorer": ["nautilus", "dolphin", "thunar", "nemo", "pcmanfm"],
+               "settings": ["gnome-control-center", "systemsettings"], "code": ["code"], "spotify": ["spotify"]}
+
+
+def open_target(target: str) -> bool:
+    import shutil
+
+    kind, _, name = target.partition(":")
+    try:
+        if kind == "folder" and name in _XDG_DIRS:
+            path = ""
+            if shutil.which("xdg-user-dir"):
+                path = subprocess.run(["xdg-user-dir", _XDG_DIRS[name]], capture_output=True, text=True,
+                                      timeout=3).stdout.strip()
+            path = path or os.path.expanduser("~")
+            subprocess.Popen(["xdg-open", path], start_new_session=True)
+            return True
+        if kind == "app":
+            if name == "browser":
+                subprocess.Popen(["xdg-open", "https://www.google.com"], start_new_session=True)
+                return True
+            for exe in _LINUX_APPS.get(name, []):
+                if shutil.which(exe):
+                    subprocess.Popen([exe], start_new_session=True)
+                    return True
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return False

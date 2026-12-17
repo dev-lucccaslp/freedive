@@ -258,13 +258,23 @@ def to_16k(pcm24: bytes) -> bytes:
 
 class Utterances:
     """Sentences out of a microphone stream (PCM16, 24 kHz): speech starts
-    when the level stays over the noise floor, and the sentence ends after
-    `end_ms` of quiet. Short noises and silences never come out."""
+    when the level stays over the noise floor, and the sentence ends after a
+    pause: `short_end_ms` for a short request ("rola pra baixo"), `end_ms`
+    once it is longer. Short noises and silences never come out.
+
+    Early transcription: `early_ms` into the pause, a short sentence is handed
+    out ahead (`feed_ex`), so it can be transcribed while the pause is still
+    being waited for. If the voice comes back, that early one is dropped; if
+    not, the final sentence names it and its text is used as it is."""
 
     FRAME = 480  # 20 ms
 
-    def __init__(self, end_ms: int = 550, min_ms: int = 350, max_s: float = 30.0, pre_ms: int = 300):
+    def __init__(self, end_ms: int = 600, min_ms: int = 350, max_s: float = 30.0, pre_ms: int = 300,
+                 short_end_ms: int = 400, short_s: float = 2.5, early_ms: int = 180):
         self.end_frames = end_ms // 20
+        self.short_end_frames = short_end_ms // 20
+        self.short_frames = int(short_s * 50)
+        self.early_frames = early_ms // 20
         self.min_frames = min_ms // 20
         self.max_frames = int(max_s * 50)
         self.pre_frames = pre_ms // 20
@@ -276,14 +286,23 @@ class Utterances:
         self.quiet = 0
         self.run = 0  # loud frames in a row, before speech starts
         self.active = False
+        self.early_id = 0  # the early sentence handed out for this one (0: none)
+        self.early_voiced = -1
+        self._ids = 0
 
     def threshold(self) -> float:
         return max(500.0, self.floor * 3.0)
 
     def feed(self, pcm: bytes) -> list[bytes]:
+        return [s for s, _ in self.feed_ex(pcm)[0]]
+
+    def feed_ex(self, pcm: bytes) -> tuple[list[tuple[bytes, int]], list[tuple[int, bytes]]]:
+        """(sentences, early ones): each sentence with the id of the early one
+        it equals (0: none); each early one with its id."""
         import numpy as np
 
-        out = []
+        out: list[tuple[bytes, int]] = []
+        early: list[tuple[int, bytes]] = []
         self.buf += pcm
         step = self.FRAME * 2
         while len(self.buf) >= step:
@@ -299,6 +318,7 @@ class Utterances:
                 if self.run >= 3:  # 60 ms of voice
                     self.active, self.speech, self.voiced, self.quiet = True, list(self.pre), self.run, 0
                     self.pre = []
+                    self.early_id, self.early_voiced = 0, -1
                 continue
             self.speech.append(frame)
             if loud:
@@ -306,11 +326,21 @@ class Utterances:
                 self.quiet = 0
             else:
                 self.quiet += 1
-            if self.quiet >= self.end_frames or len(self.speech) >= self.max_frames:
+            spoken = len(self.speech) - self.quiet
+            short = spoken <= self.short_frames
+            if (self.quiet == self.early_frames and short and self.voiced >= self.min_frames
+                    and self.early_voiced != self.voiced):
+                self._ids += 1
+                self.early_id, self.early_voiced = self._ids, self.voiced
+                early.append((self.early_id, b"".join(self.speech)))
+            end = self.short_end_frames if short else self.end_frames
+            if self.quiet >= end or len(self.speech) >= self.max_frames:
                 if self.voiced >= self.min_frames:
-                    out.append(b"".join(self.speech))
+                    same = self.early_id if self.early_voiced == self.voiced else 0
+                    out.append((b"".join(self.speech), same))
                 self.active, self.speech, self.run = False, [], 0
-        return out
+                self.early_id, self.early_voiced = 0, -1
+        return out, early
 
 
 def live_command(exe: str, port: int, provider: str, mode: str, app: str | None,
