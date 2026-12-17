@@ -560,3 +560,21 @@ def test_long_requests_still_wait_for_a_longer_pause():
     u.feed(_tone(1000, 60))
     assert u.feed(_tone(3000, 4000) + _tone(450, 60)) == [], "a long one waits past 400 ms"
     assert len(u.feed(_tone(300, 60))) == 1
+
+
+def test_the_other_plan_only_when_it_is_signed_in():
+    s = core.Settings(provider="claude-code")
+    assert core.fallback_spec(s, {"codex": "signed-in"}) == core.PROVIDERS["chatgpt"].default_model
+    assert core.fallback_spec(s, {"codex": "signed-out"}) is None
+    assert core.fallback_spec(core.Settings(provider="chatgpt"), {"claude": "signed-in"}) == "claude-code:sonnet"
+    assert core.fallback_spec(core.Settings(provider="claude-code", plan_fallback=False), {"codex": "signed-in"}) is None
+    assert core.fallback_spec(core.Settings(provider="openai"), {"codex": "signed-in"}) is None
+    env = core.brain_env({}, {}, s, {"codex": "signed-in"})
+    assert env[core.FALLBACK_ENV] == core.PROVIDERS["chatgpt"].default_model and env[core.SHIELD_ENV] == "1"
+
+
+def test_fallback_and_shield_show_as_steps():
+    steps = core.steps_from_events([{"type": "fallback", "was": "claude-code:sonnet", "now": "chatgpt:"},
+                                    {"type": "shield", "covered": {"cpf": 1, "card": 1}}])
+    assert steps[0] == ("act", "O limite do Claude acabou: continuei pelo ChatGPT")
+    assert steps[1][0] == "look" and "CPF" in steps[1][1] and "cartão" in steps[1][1]

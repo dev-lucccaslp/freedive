@@ -531,3 +531,36 @@ def test_a_step_gone_wrong_goes_back_to_the_main_model():
     brain._dispatch = failing
     asyncio.run(brain.run("test"))
     assert len(fast.calls) == 1 and len(main.calls) == 2, "after the failed fast step, the main model again"
+
+
+class _OutOfPlan:
+    """A planner whose plan ran out."""
+    name = "claude-code:sonnet"
+    supports_images = True
+    coordinate_space = "pixels"
+
+    def __init__(self):
+        self.calls = 0
+
+    async def stream(self, messages, *, images=(), tools=(), max_tokens=800):
+        from freedive.providers.base import ProviderError
+        self.calls += 1
+        raise ProviderError("Claude Code error: Claude AI usage limit reached|1797600000")
+        yield ""  # an async generator
+
+
+def test_the_other_plan_goes_on_when_one_hits_its_limit():
+    brain, _, _, _ = make(['done "ok"\n'], verify_done=False)
+    out = _OutOfPlan()
+    other = FakeProvider(script=['done "feito pelo outro plano"\n'], chunk=5)
+    brain.main_provider = brain.provider = out
+    brain.fallback_provider = other
+    result = asyncio.run(brain.run("test"))
+    assert result.status == "done" and out.calls == 1 and len(other.calls) == 1
+
+
+def test_without_another_plan_the_limit_is_an_error():
+    brain, _, _, _ = make(['done "ok"\n'], verify_done=False)
+    brain.main_provider = brain.provider = _OutOfPlan()
+    result = asyncio.run(brain.run("test"))
+    assert result.status == "error" and "limit" in result.error

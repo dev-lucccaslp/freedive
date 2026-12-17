@@ -467,6 +467,7 @@ class Settings:
     action_speed: str = "instant"  # Tela toda: how long FreeDive's own cursor glides to each spot
     fast_steps: bool = True  # Claude plan: Haiku runs the plain steps, the chosen model plans and fixes
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
+    plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
 
     def add_note(self, text: str) -> str:
         """Keep a note (the newest first); returns it as kept."""
@@ -577,7 +578,8 @@ def brain_command(python: str, s: Settings, keys: dict[str, str], port: int, run
     ]
 
 
-def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | None" = None) -> dict[str, str]:
+def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | None" = None,
+              accounts: dict[str, str] | None = None) -> dict[str, str]:
     """The brain's environment: the user's, with the saved keys on top.
 
     Keys of other vendors already in the environment are dropped so a stale
@@ -601,6 +603,9 @@ def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | 
         env[var] = settings.effort
     env.pop(FAST_PROVIDER_ENV, None)
     env.pop(SHIELD_ENV, None)
+    env.pop(FALLBACK_ENV, None)
+    if settings is not None and (other := fallback_spec(settings, accounts or {})):
+        env[FALLBACK_ENV] = other
     if settings is not None and settings.shield:
         env[SHIELD_ENV] = "1"
     if settings is not None and (fast := fast_planner_spec(settings)):
@@ -612,6 +617,17 @@ def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | 
 
 FAST_PROVIDER_ENV = "FREEDIVE_FAST_PROVIDER"
 SHIELD_ENV = "FREEDIVE_SHIELD"
+FALLBACK_ENV = "FREEDIVE_FALLBACK_PROVIDER"
+_OTHER_PLAN = {"chatgpt": "claude-code", "claude-code": "chatgpt"}
+
+
+def fallback_spec(s: "Settings", accounts: dict[str, str]) -> str | None:
+    """The other plan, when it is signed in on this PC: ChatGPT under Claude, or the reverse."""
+    other = _OTHER_PLAN.get(s.provider)
+    if not s.plan_fallback or other is None:
+        return None
+    cli = account_of(other)
+    return PROVIDERS[other].default_model if cli and accounts.get(cli) == "signed-in" else None
 FAST_CLAUDE = "claude-code:haiku"
 
 
@@ -995,6 +1011,14 @@ def steps_from_events(events: list[dict]) -> list[tuple[str, str]]:
         if e.get("type") == "timing" and isinstance(e.get("command"), str):
             if (d := describe_command(e["command"])) is not None:
                 out.append(d)
+        elif e.get("type") == "fallback":
+            now = "Claude" if "claude" in str(e.get("now", "")) else "ChatGPT"
+            was = "Claude" if "claude" in str(e.get("was", "")) else "ChatGPT"
+            out.append(("act", f"O limite do {was} acabou: continuei pelo {now}"))
+        elif e.get("type") == "shield" and isinstance(e.get("covered"), dict):
+            what = {"cpf": "CPF", "cnpj": "CNPJ", "card": "cartão", "cvv": "código de segurança", "balance": "saldo"}
+            names = ", ".join(what.get(k, k) for k in e["covered"])
+            out.append(("look", f"Escudo de privacidade: cobri {names} antes de mandar a tela"))
         elif e.get("type") == "run_done" and e.get("error"):
             out.append(("error", friendly(str(e["error"]))))
     return out

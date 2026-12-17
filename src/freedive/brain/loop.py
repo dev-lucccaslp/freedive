@@ -89,6 +89,10 @@ def moves_focus(cmd: Command) -> bool:
     return v == "press" and not set(a["keys"]) <= MODIFIER_KEYS
 
 
+# A provider error that means the plan ran out: the other plan takes over (Brain.fallback_provider).
+PLAN_LIMIT = re.compile(r"(?i)usage limit|rate.?limit|limit (?:reached|exceeded)|hit your .{0,40}limit|quota"
+                        r"|too many requests|\b429\b|out of credits|insufficient credit|limite de uso")
+
 # Feedback that sends the next turn back to the main model (see Brain.fast_provider).
 FAST_ESCALATE_WORDS = ("failed", "refused", "not drawn", "denied", "did not", "no effect", "nothing changed",
                        "interrupted", "not found", "could not")
@@ -261,6 +265,7 @@ class Brain:
         elements=None,
         app_notes=None,
         fast_provider: Provider | None = None,
+        fallback_provider: Provider | None = None,
     ):
         self.provider = provider
         # Two planners on one plan: `main` makes the plan (the first turn) and
@@ -268,6 +273,9 @@ class Brain:
         # Claude Haiku) runs the plain steps in between. None = main only.
         self.main_provider, self.fast_provider = provider, fast_provider
         self._escalate = True
+        # The user's other plan (Claude under ChatGPT, or the reverse): takes
+        # over for the rest of the request when the first one hits its limit.
+        self.fallback_provider = fallback_provider
         # The user's per-app notes (app_notes.AppNotes); None = none sent.
         self.app_notes = app_notes
         # Pointer lane for `point "..."` lines; None = not available here.
@@ -1781,6 +1789,17 @@ class Brain:
             try:
                 n, stopped = await turn_task
             except Exception as exc:
+                if (self.fallback_provider is not None and not self.killswitch.stopped
+                        and PLAN_LIMIT.search(error_text(exc))):
+                    # This plan is out (usage limit): the other one carries on with the same turn.
+                    was = str(getattr(self.provider, "name", "") or "")
+                    self.main_provider, self.fast_provider = self.fallback_provider, None
+                    self.fallback_provider = None
+                    self._escalate = True
+                    self._log("fallback", turn=turn, was=was, now=str(getattr(self.main_provider, "name", "") or ""))
+                    self.print(f"plan limit on {was}: going on with {self.main_provider.name}")
+                    turn -= 1
+                    continue
                 if (self.provider is self.fast_provider and self.fast_provider is not None
                         and not self.killswitch.stopped and not self._escalate):
                     # The small model failed this turn: the main one takes it again.

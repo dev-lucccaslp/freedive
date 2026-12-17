@@ -69,6 +69,24 @@ def fast_planner(main_spec: str, cfg):
     return fast
 
 
+
+PLAN_FAMILIES = ("chatgpt", "claude-code")  # the user's own signed-in CLIs
+
+
+def fallback_planner(main_spec: str, cfg):
+    """The user's other plan for when this one runs out (Brain.fallback_provider),
+    or None. FREEDIVE_FALLBACK_PROVIDER, set by the desktop app when that CLI is
+    signed in, names it; only the other plan family is taken."""
+    spec = (os.environ.get("FREEDIVE_FALLBACK_PROVIDER") or "").strip()
+    main, other = split_spec(main_spec)[0] if main_spec else "", split_spec(spec)[0] if spec else ""
+    if not spec or main not in PLAN_FAMILIES or other not in PLAN_FAMILIES or other == main:
+        return None
+    try:
+        return get_provider(spec, cfg)
+    except Exception as exc:  # noqa: BLE001 - the one plan, as before
+        log(f"fallback planner skipped: {type(exc).__name__}")
+        return None
+
 from . import routines  # noqa: E402
 
 HEADER = struct.Struct(">BdI")
@@ -818,6 +836,7 @@ class Session:
         b = SessionBrain(
             provider=model or get_provider(main_spec, cfg),
             fast_provider=None if model else fast_planner(main_spec, cfg),
+            fallback_provider=None if model else fallback_planner(main_spec, cfg),
             decider=decision,
             ring=self.ring,
             executor=sink,

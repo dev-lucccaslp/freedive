@@ -508,7 +508,7 @@ class Brain:
         self.port = 0
         self.log_path = LOGS / "brain.log"
 
-    def start(self, settings: core.Settings, keys: dict[str, str]) -> None:
+    def start(self, settings: core.Settings, keys: dict[str, str], accounts: dict[str, str] | None = None) -> None:
         self.stop()
         LOGS.mkdir(parents=True, exist_ok=True)
         RUNS.mkdir(parents=True, exist_ok=True)
@@ -517,7 +517,7 @@ class Brain:
         with open(self.log_path, "w", encoding="utf-8", errors="replace") as log:
             self.proc = subprocess.Popen(
                 cmd, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-                env=core.brain_env(dict(os.environ), keys, settings), **osapi.POPEN, cwd=str(DATA),
+                env=core.brain_env(dict(os.environ), keys, settings, accounts), **osapi.POPEN, cwd=str(DATA),
             )
         osapi.kill_child_with_me(self.proc)
         deadline = time.monotonic() + 45
@@ -689,7 +689,7 @@ class FreeDive:
                                    for k, v in core.LIVE_PROVIDERS.items()],
                 "model_label": core.model_label(self.settings),
                 "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "voice_hotkey", "seconds", "theme", "effort",
-                                                        "bubble", "action_speed", "fast_steps", "shield")},
+                                                        "bubble", "action_speed", "fast_steps", "shield", "plan_fallback")},
                 "history": self.settings.history,
                 "memory": {"on": self.settings.memory_on, "notes": list(self.settings.memory_notes),
                            "recent": len(self.settings.history)},
@@ -752,7 +752,7 @@ class FreeDive:
 
         def go():
             try:
-                self.brain.start(self.settings, self.keys)
+                self.brain.start(self.settings, self.keys, self.accounts)
                 self.brain_state = ("ready", "")
             except Exception as e:  # noqa: BLE001 - shown to the user
                 self.brain_state = ("error", f"O cérebro não iniciou: {e}")
@@ -1396,6 +1396,7 @@ class FreeDive:
                 else self.settings.action_speed
             fast_steps = body.get("fast_steps") is not False if "fast_steps" in body else self.settings.fast_steps
             shield = body.get("shield") is not False if "shield" in body else self.settings.shield
+            plan_fallback = body.get("plan_fallback") is not False if "plan_fallback" in body else self.settings.plan_fallback
             voice = {
                 "voice_engine": body.get("voice_engine") if body.get("voice_engine") in core.VOICE_ENGINES
                 else self.settings.voice_engine,
@@ -1409,7 +1410,7 @@ class FreeDive:
             self.settings = dataclasses.replace(self.settings, provider=provider, model=model, language=language,
                                                 hotkey=hotkey, voice_hotkey=voice_hotkey, seconds=seconds, theme=theme, effort=effort,
                                                 live_provider=live_provider, bubble=bubble, action_speed=speed,
-                                                fast_steps=fast_steps, shield=shield, **voice)
+                                                fast_steps=fast_steps, shield=shield, plan_fallback=plan_fallback, **voice)
             core.save_settings(SETTINGS, self.settings)
         self.bubble.set_enabled(bubble)
         if hotkey_changed:
