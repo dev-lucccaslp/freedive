@@ -96,7 +96,7 @@ nav .wrap{height:100%;display:flex;align-items:center;gap:28px}
 .lang li a:hover{background:var(--bg2);color:var(--ink)}
 .lang li a[aria-current]{color:var(--accent);font-weight:600}
 footer .lang ul{top:auto;bottom:calc(100% + 8px)}
-@media(max-width:900px){.links{display:none}.lang{margin-left:auto}nav .wrap{gap:14px}}
+@media(max-width:1000px){.links{display:none}.lang{margin-left:auto}nav .wrap{gap:14px}}
 @media(max-width:480px){.gh{display:none}}
 
 /* hero */
@@ -352,7 +352,7 @@ footer .lang ul{top:auto;bottom:calc(100% + 8px)}
 .sponsor .big{width:44px;height:44px;color:var(--coral);fill:currentColor}
 .sponsor h2{margin-top:18px}
 .sponsor .sub{margin:14px auto 0}
-.sponsor .btn{margin-top:30px}
+.sponsor .btn{margin-top:30px}.sponsor .btn+.btn{margin-left:10px}
 
 /* footer */
 footer{border-top:1px solid var(--line);padding:44px 0 56px;font-size:14px;color:var(--muted)}
@@ -433,6 +433,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 <symbol id="i-stop" viewBox="0 0 256 256" fill="currentColor"><path d="M200,40H56A16,16,0,0,0,40,56V200a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,160H56V56H200V200Z"/></symbol>
 <symbol id="i-table" viewBox="0 0 256 256" fill="currentColor"><path d="M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM40,112H80v32H40Zm56,0H216v32H96ZM216,64V96H40V64ZM40,160H80v32H40Zm176,32H96V160H216v32Z"/></symbol>
 <symbol id="i-windows-logo" viewBox="0 0 256 256" fill="currentColor"><path d="M208,136H128a8,8,0,0,0-8,8v57.45a8,8,0,0,0,6.57,7.88l80,14.54A7.61,7.61,0,0,0,208,224a8,8,0,0,0,8-8V144A8,8,0,0,0,208,136Zm-8,70.41-64-11.63V152h64ZM96,136H32a8,8,0,0,0-8,8v40a8,8,0,0,0,6.57,7.87l64,11.64a8.54,8.54,0,0,0,1.43.13,8,8,0,0,0,8-8V144A8,8,0,0,0,96,136Zm-8,50.05-48-8.73V152H88ZM213.13,33.86a8,8,0,0,0-6.56-1.73l-80,14.55A8,8,0,0,0,120,54.55V112a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V40A8,8,0,0,0,213.13,33.86ZM200,104H136V61.22l64-11.63ZM101.13,54.22a8,8,0,0,0-6.56-1.73l-64,11.64A8,8,0,0,0,24,72v40a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V60.36A8,8,0,0,0,101.13,54.22ZM88,104H40V78.68L88,70Z"/></symbol>
+<symbol id="i-x-logo" viewBox="0 0 256 256" fill="currentColor"><path d="M214.75,211.71l-62.6-98.38,61.77-67.95a8,8,0,0,0-11.84-10.76L143.24,99.34,102.75,35.71A8,8,0,0,0,96,32H48a8,8,0,0,0-6.75,12.3l62.6,98.37-61.77,68a8,8,0,1,0,11.84,10.76l58.84-64.72,40.49,63.63A8,8,0,0,0,160,224h48a8,8,0,0,0,6.75-12.29ZM164.39,208,62.57,48h29L193.43,208Z"/></symbol>
 <symbol id="i-x" viewBox="0 0 256 256" fill="currentColor"><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/></symbol>
 </defs>
 </svg>
@@ -443,6 +444,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
   <div class="links"><a href="#recursos">Como funciona</a><a href="#companheiro">A gota</a><a href="#modos">Modos</a><a href="#privacidade">Privacidade</a></div>
   <details class="lang"><summary aria-label="Language: Português"><img src="/flags/br.svg" alt="" width="20" height="15">PT<svg aria-hidden="true"><use href="#i-caret-down"/></svg></summary><ul><li><a href="/" hreflang="en" lang="en"><img src="/flags/us.svg" alt="" width="20" height="15">English</a></li><li><a href="/es/" hreflang="es" lang="es"><img src="/flags/es.svg" alt="" width="20" height="15">Español</a></li><li><a href="/pt/" hreflang="pt-BR" lang="pt-BR" aria-current="page"><img src="/flags/br.svg" alt="" width="20" height="15">Português</a></li></ul></details>
   <a class="gh love" href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer" aria-label="Apoiar" title="Apoiar"><svg aria-hidden="true"><use href="#i-heart"/></svg></a>
+  <a class="gh" href="https://x.com/_freedrive" rel="noopener noreferrer" aria-label="Siga no X" title="Siga no X"><svg aria-hidden="true"><use href="#i-x-logo"/></svg></a>
   <a class="gh" href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer" aria-label="GitHub"><svg aria-hidden="true"><use href="#i-github-logo"/></svg></a>
   <a class="btn sm" href="#instalar">Instalar</a>
  </div>
@@ -659,6 +661,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
   <h2 class="rv">Gratuito, e continua assim.</h2>
   <p class="sub rv" style="--i:1">Se o FreeDive te poupa tempo, apoie o projeto no GitHub. Cada apoio paga horas de trabalho nele.</p>
   <a class="btn rv" style="--i:2" href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-heart"/></svg>Apoiar no GitHub</a>
+  <a class="btn ghost rv" style="--i:3" href="https://x.com/_freedrive" rel="noopener noreferrer"><svg class="i" aria-hidden="true"><use href="#i-x-logo"/></svg>Siga no X</a>
  </div>
 </section>
 
@@ -668,6 +671,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
    <a class="brand" href="#topo" aria-label="FreeDive, início"><svg viewBox="0 0 120 120" aria-hidden="true"><use href="#logo"/></svg>FreeDive</a>
    <a href="https://github.com/dev-lucccaslp/freedive" rel="noopener noreferrer">GitHub</a>
    <a href="https://github.com/sponsors/dev-lucccaslp" rel="noopener noreferrer">Apoiar</a>
+   <a href="https://x.com/_freedrive" rel="noopener noreferrer">X</a>
    <details class="lang"><summary aria-label="Language: Português"><img src="/flags/br.svg" alt="" width="20" height="15">PT<svg aria-hidden="true"><use href="#i-caret-down"/></svg></summary><ul><li><a href="/" hreflang="en" lang="en"><img src="/flags/us.svg" alt="" width="20" height="15">English</a></li><li><a href="/es/" hreflang="es" lang="es"><img src="/flags/es.svg" alt="" width="20" height="15">Español</a></li><li><a href="/pt/" hreflang="pt-BR" lang="pt-BR" aria-current="page"><img src="/flags/br.svg" alt="" width="20" height="15">Português</a></li></ul></details>
   </div>
   <p class="fine">Código aberto, licença MIT. Ícones: Phosphor (MIT).</p>

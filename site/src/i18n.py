@@ -271,6 +271,7 @@ T = {
                   "If FreeDive saves you time, sponsor the project on GitHub. Every sponsor pays for hours of work on it.",
                   "Si FreeDive te ahorra tiempo, apoya el proyecto en GitHub. Cada apoyo paga horas de trabajo en él."),
     "sponsor_btn": ("Apoiar no GitHub", "Sponsor on GitHub", "Apoyar en GitHub"),
+    "follow_x": ("Siga no X", "Follow on X", "Síguenos en X"),
     # ---- footer
     "foot_lic": ("Código aberto, licença MIT", "Open source, MIT license", "Código abierto, licencia MIT"),
     "foot_icons": ("Ícones: Phosphor (MIT)", "Icons: Phosphor (MIT)", "Iconos: Phosphor (MIT)"),
