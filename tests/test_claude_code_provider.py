@@ -85,7 +85,7 @@ def run(events, monkeypatch, tmp_path):
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-should-not-pass")
-    p = claude_code.ClaudeCodeProvider("haiku", claude_bin="/x/claude", workdir=str(tmp_path))
+    p = claude_code.ClaudeCodeProvider("haiku", claude_bin="/x/claude", workdir=str(tmp_path), prewarm=False)
 
     async def collect():
         return [d async for d in p.stream([Message("system", "s"), Message("user", "u")])]
@@ -119,3 +119,68 @@ def test_errors_and_early_exit(monkeypatch, tmp_path):
         run([{"type": "result", "is_error": True, "result": "Invalid API key · Please run /login"}], monkeypatch, tmp_path)
     with pytest.raises(ProviderError, match="stopped mid-turn"):
         run([delta("click")], monkeypatch, tmp_path)
+
+
+def test_next_turn_uses_the_cli_started_ahead(monkeypatch, tmp_path):
+    """After a turn, the next turn's CLI starts at once; the next turn with the
+    same prompt uses it (no new start), and a different prompt does not."""
+    ok = [{"type": "system", "subtype": "init", "tools": [], "mcp_servers": []}, delta("done\n"),
+          {"type": "result", "subtype": "success", "is_error": False}]
+    started = []
+
+    async def fake_exec(*argv, **kw):
+        started.append(FakeProc(list(ok)))
+        return started[-1]
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
+    p = claude_code.ClaudeCodeProvider("haiku", claude_bin="/x/claude", workdir=str(tmp_path))
+
+    async def turn(system):
+        return "".join([d async for d in p.stream([Message("system", system), Message("user", "u")])])
+
+    async def go():
+        assert await turn("s") == "done\n"
+        await asyncio.sleep(0)  # the spare starts
+        assert len(started) == 2, "the next turn's CLI is started ahead"
+        assert await turn("s") == "done\n"
+        assert json.loads(started[1].stdin.data)["type"] == "user", "the second turn ran in the spare"
+        await asyncio.sleep(0)
+        n = len(started)
+        assert await turn("other prompt") == "done\n"
+        assert started[n - 1].returncode == -9, "a spare for another prompt is dropped"
+        await p.close()
+
+    asyncio.run(go())
+
+
+def test_the_next_request_uses_the_spare_too(monkeypatch, tmp_path):
+    """Each request gets a new provider; the waiting CLI is shared, so the next
+    request's first turn starts warm and no CLI is left behind."""
+    ok = [{"type": "system", "subtype": "init", "tools": [], "mcp_servers": []}, delta("done\n"),
+          {"type": "result", "subtype": "success", "is_error": False}]
+    started = []
+
+    async def fake_exec(*argv, **kw):
+        started.append(FakeProc(list(ok)))
+        return started[-1]
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
+
+    def provider():
+        return claude_code.ClaudeCodeProvider("haiku", claude_bin="/x/claude", workdir=str(tmp_path))
+
+    async def go():
+        first, second = provider(), provider()
+        await asyncio.wait_for(_drain(first.stream([Message("system", "s"), Message("user", "a")])), 5)
+        await asyncio.sleep(0)
+        assert len(started) == 2
+        await asyncio.wait_for(_drain(second.stream([Message("system", "s"), Message("user", "b")])), 5)
+        assert json.loads(started[1].stdin.data)["type"] == "user", "the new request ran in the shared spare"
+        await asyncio.sleep(0)
+        claude_code.close_spare()
+        assert all(p.returncode is not None for p in started), "no CLI left waiting"
+
+    async def _drain(gen):
+        return [d async for d in gen]
+
+    asyncio.run(go())
