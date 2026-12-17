@@ -2,6 +2,11 @@
 phrases; anything longer, or anything that types, sends or deletes, goes to
 the model."""
 
+import sys as _sys
+from pathlib import Path as _Path
+
+_sys.path.insert(0, str(_Path(__file__).resolve().parents[1] / "app"))
+
 import instant as I
 
 

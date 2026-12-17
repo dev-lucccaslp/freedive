@@ -56,6 +56,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: App tests on a Windows desktop (the bar, its buttons, the rest)
+        shell: pwsh
+        run: |
+          python -m pip install --quiet --disable-pip-version-check pytest pillow numpy
+          cd freedive
+          python -m pytest -q -p no:cacheprovider tests
+
       - name: Brain wheel
         shell: pwsh
         run: uv build --wheel --out-dir dist
