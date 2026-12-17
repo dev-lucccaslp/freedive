@@ -27,6 +27,24 @@ pub const MOUSEEVENTF_VIRTUALDESK: u32 = 0x4000;
 pub const MOUSEEVENTF_ABSOLUTE: u32 = 0x8000;
 pub const WHEEL_DELTA: i64 = 120;
 
+/// The longest scroll one command may ask for, in wheel lines (a page is
+/// about 10): more than that is a mistake, refused.
+pub const MAX_SCROLL_LINES: i64 = 5000;
+/// Lines one wheel event carries: WHEEL_DELTA times this fits a signed 16-bit count.
+const LINES_PER_EVENT: i64 = 32767 / WHEEL_DELTA;
+
+/// A scroll of `lines` as wheel events of at most LINES_PER_EVENT lines each, same sign.
+pub fn wheel_steps(lines: i64) -> Vec<i64> {
+    let mut left = lines;
+    let mut out = Vec::new();
+    while left != 0 {
+        let part = left.clamp(-LINES_PER_EVENT, LINES_PER_EVENT);
+        out.push(part);
+        left -= part;
+    }
+    out
+}
+
 /// Left and right Shift, Ctrl, Alt and Windows keys: input must not start
 /// while the user holds one, or plain input would become a different
 /// shortcut. Side-specific codes, so a key the agent itself holds (left
@@ -427,21 +445,20 @@ pub fn records_with(
                 flags: buttons(*button).1,
             }),
             PlannedEvent::Scroll { dx, dy } => {
-                // Positive wheel deltas scroll up or right; the value is a signed 16-bit count.
-                // Checked: a huge or i64::MIN distance must be refused, not overflow.
-                let reach = dx
-                    .checked_abs()
-                    .zip(dy.checked_abs())
-                    .and_then(|(a, b)| a.max(b).checked_mul(WHEEL_DELTA));
-                if !matches!(reach, Some(r) if r <= 32767) {
+                // Lines: dy > 0 down, dx > 0 right. Windows' wheel: positive
+                // WHEEL is up, positive HWHEEL is right. One event carries a
+                // signed 16-bit count, so a long scroll goes as several events.
+                // Checked: an absurd or i64::MIN distance is refused, not overflowed.
+                let reach = dx.checked_abs().zip(dy.checked_abs()).map(|(a, b)| a.max(b));
+                if !matches!(reach, Some(r) if r <= MAX_SCROLL_LINES) {
                     return Err("scroll distance exceeds the Windows wheel range".into());
                 }
-                for (flags, lines) in [(MOUSEEVENTF_WHEEL, *dy), (MOUSEEVENTF_HWHEEL, -*dx)] {
-                    if lines != 0 {
+                for (flags, lines) in [(MOUSEEVENTF_WHEEL, -*dy), (MOUSEEVENTF_HWHEEL, *dx)] {
+                    for part in wheel_steps(lines) {
                         out.push(Record::Mouse {
                             dx: 0,
                             dy: 0,
-                            data: (lines * WHEEL_DELTA) as i32,
+                            data: (part * WHEEL_DELTA) as i32,
                             flags,
                         });
                     }
@@ -615,6 +632,7 @@ mod tests {
         );
         let r = records(&ev(PlannedEvent::Unicode { text: "é😀".into() }), screen).unwrap();
         assert_eq!(r.len(), 6, "one BMP unit plus a surrogate pair, down and up each");
+        // Two lines up and one right: Windows' WHEEL is positive up, HWHEEL positive right.
         let r = records(&ev(PlannedEvent::Scroll { dx: 1, dy: -2 }), screen).unwrap();
         assert_eq!(
             r,
@@ -622,18 +640,42 @@ mod tests {
                 Record::Mouse {
                     dx: 0,
                     dy: 0,
-                    data: -240,
+                    data: 240,
                     flags: MOUSEEVENTF_WHEEL
                 },
                 Record::Mouse {
                     dx: 0,
                     dy: 0,
-                    data: -120,
+                    data: 120,
                     flags: MOUSEEVENTF_HWHEEL
                 },
             ]
         );
-        assert!(records(&ev(PlannedEvent::Scroll { dx: 0, dy: 300 }), screen).is_err());
+        // A long scroll goes as several wheel events, each within the 16-bit count.
+        let long = records(&ev(PlannedEvent::Scroll { dx: 0, dy: 300 }), screen).unwrap();
+        let wheels: Vec<i32> = long
+            .iter()
+            .filter_map(|r| match r {
+                Record::Mouse { data, flags, .. } if *flags == MOUSEEVENTF_WHEEL => Some(*data),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            wheels,
+            vec![-273 * 120, -27 * 120],
+            "300 lines down: negative wheel deltas"
+        );
+        assert_eq!(wheel_steps(-600), vec![-273, -273, -54]);
+        assert!(
+            records(
+                &ev(PlannedEvent::Scroll {
+                    dx: 0,
+                    dy: MAX_SCROLL_LINES + 1
+                }),
+                screen
+            )
+            .is_err()
+        );
         for (dx, dy) in [(i64::MAX, 0), (0, i64::MIN), (i64::MIN, i64::MIN), (i64::MAX / 100, 1)] {
             assert!(
                 records(&ev(PlannedEvent::Scroll { dx, dy }), screen).is_err(),

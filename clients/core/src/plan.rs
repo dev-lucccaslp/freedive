@@ -41,6 +41,8 @@ pub enum PlannedEvent {
     MouseUp {
         button: Button,
     },
+    /// Wheel lines: dy > 0 scrolls down, dx > 0 scrolls right (each OS
+    /// client turns that into its own wheel's signs).
     Scroll {
         dx: i64,
         dy: i64,
@@ -181,6 +183,19 @@ impl Held {
     }
 }
 
+/// Pixels per wheel line, as the brain counts them (act/events.py).
+pub const SCROLL_PX_PER_LINE: i64 = 40;
+
+/// A scroll line's pixels (the model's: "DY > 0 scrolls down by about DY
+/// pixels") as wheel lines, at least one line for any non-zero distance.
+pub fn scroll_lines(px: i64) -> i64 {
+    if px == 0 {
+        return 0;
+    }
+    let lines = (px as f64 / SCROLL_PX_PER_LINE as f64).round() as i64;
+    if lines == 0 { px.signum() } else { lines }
+}
+
 /// Events for a pixel line. Element lines go through accessibility instead.
 pub fn plan(line: &Line, map: &Mapping) -> Result<Vec<PlannedEvent>, String> {
     use PlannedEvent::*;
@@ -196,7 +211,13 @@ pub fn plan(line: &Line, map: &Mapping) -> Result<Vec<PlannedEvent>, String> {
             at(*x2, *y2)?,
             MouseUp { button: Button::Left },
         ],
-        Line::Scroll { x, y, dx, dy } => vec![at(*x, *y)?, Scroll { dx: *dx, dy: *dy }],
+        Line::Scroll { x, y, dx, dy } => vec![
+            at(*x, *y)?,
+            Scroll {
+                dx: scroll_lines(*dx),
+                dy: scroll_lines(*dy),
+            },
+        ],
         Line::Type { text } => vec![Unicode { text: text.clone() }],
         Line::Press { keys } => keys
             .iter()
@@ -320,5 +341,20 @@ mod tests {
         assert_eq!(h.keys(), ["shift"]);
         h.clear();
         assert!(h.is_empty() && h.release_events().is_empty());
+    }
+}
+
+#[cfg(test)]
+mod scroll_tests {
+    use super::scroll_lines;
+
+    #[test]
+    fn scroll_pixels_become_wheel_lines_with_the_same_sign() {
+        assert_eq!(scroll_lines(0), 0);
+        assert_eq!(scroll_lines(400), 10, "400 px down: 10 lines down");
+        assert_eq!(scroll_lines(-120), -3);
+        assert_eq!(scroll_lines(15), 1, "a short scroll still moves");
+        assert_eq!(scroll_lines(-15), -1);
+        assert_eq!(scroll_lines(10_000), 250);
     }
 }
