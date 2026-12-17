@@ -88,6 +88,8 @@ pub struct FakeAccessibility {
     pub reads: Rc<RefCell<Vec<TargetBinding>>>,
     /// The window the reads are limited to (None: all of the target's).
     pub only: Rc<RefCell<Option<isize>>>,
+    /// Set: every action fails with this error (a control that refuses it).
+    pub fail_act: Rc<RefCell<Option<String>>>,
 }
 
 impl Accessibility for FakeAccessibility {
@@ -99,6 +101,9 @@ impl Accessibility for FakeAccessibility {
         Ok(self.tree.borrow().clone())
     }
     fn act(&mut self, _target: TargetBinding, element: &AxElement, action: &AxAction) -> Result<&'static str, String> {
+        if let Some(e) = self.fail_act.borrow().clone() {
+            return Err(e);
+        }
         let name = element.title.clone().or(element.label.clone()).unwrap_or_default();
         self.acted.borrow_mut().push((name, action.clone()));
         Ok(match action {
@@ -198,6 +203,7 @@ pub struct FakeHandles {
     pub alive: Rc<RefCell<HashMap<u32, u64>>>,
     pub front: Rc<RefCell<Option<(TargetBinding, isize)>>>,
     pub only: Rc<RefCell<Option<isize>>>,
+    pub fail_act: Rc<RefCell<Option<String>>>,
 }
 
 /// Fake backends. `target` makes the fake capture report frames from that
@@ -228,6 +234,7 @@ pub fn backends(target: Option<TargetBinding>) -> (Backends, FakeHandles) {
         alive: probe.alive.clone(),
         front: capture.front.clone(),
         only: ax.only.clone(),
+        fail_act: ax.fail_act.clone(),
     };
     (
         Backends {

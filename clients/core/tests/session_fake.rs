@@ -851,3 +851,39 @@ fn full_screen_tables_hold_the_window_in_front_and_act_only_while_it_stays_there
     assert_eq!(r[0]["error"], json!("stale_target"), "{r:?}");
     assert!(h.acted.borrow().is_empty() && h.posted.borrow().is_empty());
 }
+
+#[test]
+fn on_the_whole_screen_a_refused_press_becomes_a_click_on_the_element() {
+    let (client_end, brain_end) = mem_pair();
+    let (backends, h) = fakes::backends(None);
+    let mut cfg = ClientConfig::new("freedive-test/0.1");
+    cfg.mode = Mode::Drive;
+    cfg.drive_consent = true;
+    cfg.foreground_elements = true;
+    let mut brain = Brain(brain_end);
+    brain.say("session.created", json!({"session": "s_1", "brain": "freedive/0.2"}));
+    let mut c = Client::new(cfg, client_end, backends);
+    c.start(Duration::from_secs(1)).unwrap();
+    brain.expect("session.create");
+    *h.front.borrow_mut() = Some((APP, 77));
+    *h.tree.borrow_mut() = vec![button("Quinta", [100, 100, 200, 40], true)];
+    assert!(c.capture_once().unwrap());
+    brain.expect("media");
+    brain.expect(ev::FRAME_META);
+    let t = brain.expect("ax.elements")["table"].as_str().unwrap().to_string();
+    *h.fail_act.borrow_mut() = Some("uia: act: 0x80131509".into());
+    let r = command(
+        &mut brain,
+        &mut c,
+        json!([{"cmd_id": "p", "line": "press #1", "frame_seq": 1, "mode": "drive",
+                "element": {"table": t, "n": 1}}]),
+    );
+    assert_eq!(r[0]["observed"]["fallback"], json!("click"), "{r:?}");
+    let posted = h.posted.borrow();
+    assert!(
+        posted
+            .iter()
+            .any(|(_, e)| matches!(e, freedive_client_core::plan::PlannedEvent::MouseDown { .. })),
+        "a click went out: {posted:?}"
+    );
+}

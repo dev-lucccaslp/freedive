@@ -783,8 +783,32 @@ impl<T: Transport> Client<T> {
             };
             return Ok(json!({ "via": "dry-run", "planned": [format!("ax {verb} #{n}")], "element": read_back }));
         }
-        let via = self.b.ax.act(target, &current, &action)?;
-        Ok(json!({ "via": via, "element": read_back }))
+        match self.b.ax.act(target, &current, &action) {
+            Ok(via) => Ok(json!({ "via": via, "element": read_back })),
+            // Some controls refuse the accessibility action (a list option in
+            // a page: UI Automation's InvalidOperation). On the whole screen
+            // the press becomes a click at the element's centre, the same
+            // element just re-read above; never in No app or for typing.
+            Err(e) if self.cfg.mode == Mode::Drive && action == AxAction::Press && e != "stale_target" => {
+                let (x, y) = (current.x + current.w / 2, current.y + current.h / 2);
+                let click = Line::Click {
+                    x,
+                    y,
+                    button: lines::Button::Left,
+                    count: 1,
+                };
+                let events = plan::plan(&click, &m)?;
+                let via = self
+                    .b
+                    .input
+                    .post(&events, self.cfg.mode, self.binding())
+                    .map_err(|_| e.clone())?;
+                self.log
+                    .push(format!("ax press failed ({e}); clicked the element's centre instead"));
+                Ok(json!({ "via": via, "element": read_back, "fallback": "click" }))
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Feed one user input event from the OS monitor. Esc twice stops the

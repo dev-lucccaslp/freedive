@@ -470,7 +470,9 @@ class Settings:
     fast_steps: bool = False
     screen_elements: bool = True  # whole screen: the window in front's controls go to the model, clicked by name
     think_first: bool = True  # Claude plan: hidden extended thinking before each step (off: faster)
-    frame_width: int = 1920  # widest screenshot sent to the model (640-1920): smaller is fewer image tokens
+    # Widest screenshot sent to the model (640-1920). 1280 by default: on the task
+    # benchmark, as many tasks done as 1920 and a faster first answer (fewer image tokens).
+    frame_width: int = 1280
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
     plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
     routines: dict = field(default_factory=dict)  # name -> requests, done again in order (routines.py)
