@@ -133,10 +133,43 @@ jobs:
           Write-Host "uninstall ok"
 
       - uses: actions/upload-artifact@v4
+        id: unsigned
         with:
           name: FreeDive-Setup
           path: out/FreeDive-Setup.exe
           if-no-files-found: error
+
+      # Code signing by SignPath Foundation (free for open source), once the
+      # project is accepted: set the repository variables SIGNPATH_ORGANIZATION_ID
+      # and SIGNPATH_PROJECT_SLUG and the secret SIGNPATH_API_TOKEN. Until then
+      # these steps are skipped and the installer goes out unsigned, as before.
+      # Every signing request waits for a person to approve it on SignPath.
+      - name: Sign the installer (SignPath)
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Use the signed installer
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $s = Get-AuthenticodeSignature signed\FreeDive-Setup.exe
+          if ($s.Status -ne 'Valid') { Write-Error "the signed installer does not check out: $($s.Status)"; exit 1 }
+          Copy-Item signed\FreeDive-Setup.exe out\FreeDive-Setup.exe -Force
+
+      - uses: actions/upload-artifact@v4
+        if: github.ref_type == 'tag' && vars.SIGNPATH_ORGANIZATION_ID != ''
+        with:
+          name: FreeDive-Setup
+          path: out/FreeDive-Setup.exe
+          overwrite: true
 
   release:
     name: Publish on Releases
@@ -158,6 +191,8 @@ jobs:
           notes="FreeDive for Windows 10 and 11: download FreeDive-Setup.exe and open it. No administrator, no git or Rust.
           It installs into your user folder and, at the end, downloads Python and the brain's libraries (internet needed once).
           Windows may warn that the publisher is unknown (the installer is not signed yet): More info, then Run anyway.
+
+          Linux: FreeDive-linux-x86_64.tar.gz (unpack, ./install.sh), or in one line: curl -fsSL https://freedive.run/linux.sh | bash
 
           SHA-256: $sha"
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
