@@ -578,3 +578,11 @@ def test_fallback_and_shield_show_as_steps():
                                     {"type": "shield", "covered": {"cpf": 1, "card": 1}}])
     assert steps[0] == ("act", "O limite do Claude acabou: continuei pelo ChatGPT")
     assert steps[1][0] == "look" and "CPF" in steps[1][1] and "cartão" in steps[1][1]
+
+
+def test_versions_compare_by_numbers():
+    assert core.newer("v0.4.0", "0.3.1") and core.newer("0.10.0", "0.9.9")
+    assert not core.newer("v0.4.0", "0.4.0") and not core.newer("0.3.9", "0.4.0")
+    assert core.version_tuple("v1.2.3-rc.1") == (1, 2, 3)
+    s = core.Settings()
+    assert s.update_check == "ask", "asked first, never on by itself"

@@ -412,7 +412,9 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   return await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
  };
  document.addEventListener('click', async e => {
-  const btn = e.target.closest && e.target.closest('.shotbtn');
+  const upd = e.target.closest && e.target.closest('[data-upd]');
+  if (upd) { try { await api('update', {check: upd.dataset.upd}); } catch (err) {} return; }
+  const btn = e.target.closest && e.target.closest('.shotbtn[data-shot]');
   if (!btn) return;
   const box = document.createElement('div');
   box.className = 'shotbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Antes e depois');
@@ -495,10 +497,15 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   $('model').title = S.model_label;
   const feed = $('feed'), atEnd = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 40;
   const runs = S.runs.map(runHTML).join('');
+  const updateCard = () => {
+   if (S.update && S.update.version) return `<article class="run upd"><div class="end ok"><b>FreeDive ${esc(S.update.version)} disponível</b></div><div style="font-size:13px;color:var(--muted)">Você tem a ${esc(S.update.current || '')}. Baixe o instalador e abra: ele atualiza mantendo as suas configurações.</div><a class="shotbtn" href="${esc(S.update.url)}" target="_blank" rel="noopener noreferrer">Ver e baixar</a></article>`;
+   if (S.update_check === 'ask' && S.runs.length) return `<article class="run upd"><div class="end"><b>Avisar quando sair versão nova?</b></div><div style="font-size:13px;color:var(--muted)">Uma vez por dia o FreeDive consulta a página de versões no GitHub. Nada do seu PC é enviado, e nada é baixado sem você.</div><div style="display:flex;gap:8px"><button type="button" class="shotbtn" data-upd="on">Sim, avisar</button><button type="button" class="shotbtn" data-upd="off">Não</button></div></article>`;
+   return '';
+  };
   const notice = (S.brain.state === 'nokey' || S.brain.state === 'error') && S.brain.message ? `<article class="run"><div class="end bad"><b>${esc(S.brain.state === 'nokey' ? 'Falta configurar o modelo' : 'Atenção')}</b></div><div style="font-size:13px;color:var(--muted)">${esc(S.brain.message)}</div></article>` : '';
   $('empty').style.display = S.runs.length || notice || S.live.log.length ? 'none' : '';
   [...feed.querySelectorAll('.run')].forEach(n => n.remove());
-  feed.insertAdjacentHTML('beforeend', runs + liveCard() + notice);
+  feed.insertAdjacentHTML('beforeend', runs + liveCard() + notice + updateCard());
   renderLive();
   renderAsk();
   drawMemory();

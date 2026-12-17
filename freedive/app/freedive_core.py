@@ -469,6 +469,8 @@ class Settings:
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
     plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
     routines: dict = field(default_factory=dict)  # name -> requests, done again in order (routines.py)
+    update_check: str = "ask"  # ask | on | off: look once a day for a new version on GitHub (asked first)
+    update_checked: float = 0.0  # when it last looked (epoch seconds)
 
     def add_note(self, text: str) -> str:
         """Keep a note (the newest first); returns it as kept."""
@@ -522,6 +524,8 @@ def load_settings(path: Path) -> Settings:
         s.theme = "system"
     if s.bar_pos not in BAR_POSITIONS:
         s.bar_pos = "center"
+    if s.update_check not in ("ask", "on", "off"):
+        s.update_check = "ask"
     if s.action_speed not in ACTION_SPEEDS:
         s.action_speed = "instant"
     if not 10 <= s.seconds <= 3600:
@@ -639,6 +643,21 @@ def fast_planner_spec(s: "Settings") -> str | None:
         return None
     main = s.model_spec()
     return None if main == FAST_CLAUDE or "haiku" in main.lower() else FAST_CLAUDE
+
+
+RELEASES_API = "https://api.github.com/repos/lucaslessapacheco/freedive/releases/latest"
+RELEASES_PAGE = "https://github.com/lucaslessapacheco/freedive/releases/latest"
+UPDATE_EVERY = 24 * 3600
+
+
+def version_tuple(v: str) -> tuple[int, ...]:
+    """'v0.4.0' -> (0, 4, 0); anything after the numbers is ignored."""
+    nums = re.findall(r"\d+", str(v).lstrip("vV").split("-")[0])
+    return tuple(int(n) for n in nums[:3]) or (0,)
+
+
+def newer(latest: str, current: str) -> bool:
+    return version_tuple(latest) > version_tuple(current)
 
 
 class RequestError(ValueError):

@@ -623,7 +623,8 @@ class FreeDive:
         self.recording: tuple[str, list[str]] | None = None  # "grava a rotina X": its name and the requests so far
         self.routine_running = False
         self._last_request: tuple[str, str, str | None] | None = None  # for "faz de novo"
-        self._last_scroll: tuple[int, float] | None = None  # the last instant scroll, for "mais um pouco"
+        self._last_scroll: tuple[int, float] | None = None
+        self.update: dict | None = None  # a newer version on GitHub: {"version", "url"}  # the last instant scroll, for "mais um pouco"
         self.reviewed_run: int | None = None  # the request whose review already went on: no second pause
         self.ask_writers: dict[str, object] = {}
         self.port = 0
@@ -690,6 +691,7 @@ class FreeDive:
                 "brain": {"state": self.brain_state[0], "message": self.brain_state[1]},
                 "running": self.running(),
                 "drive_consent": self.drive_consent,
+                "update": self.update, "update_check": self.settings.update_check,
                 "asks": [a for a in self.asks.values() if a["deadline"] > time.time()],
                 "talk": dict(self.talk),
                 "voice": self.voice.status(self.settings, self.keys),
@@ -729,10 +731,41 @@ class FreeDive:
 
     # ------------------------------------------------------------ brain
 
+    def check_update(self, force: bool = False) -> None:
+        """Once a day, when the user agreed: is there a newer FreeDive on GitHub?
+        Only GitHub's public releases page is asked; nothing about the PC is sent
+        but the request itself. Nothing is downloaded: the window offers the link."""
+        s = self.settings
+        if s.update_check != "on" or (not force and time.time() - s.update_checked < core.UPDATE_EVERY):
+            return
+
+        def go():
+            import importlib.metadata
+            import urllib.request
+
+            try:
+                req = urllib.request.Request(core.RELEASES_API, headers={"User-Agent": "FreeDive-update-check",
+                                                                         "Accept": "application/vnd.github+json"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    tag = str(json.loads(r.read(200_000)).get("tag_name") or "")
+                current = importlib.metadata.version("freedive")
+            except Exception:  # noqa: BLE001 - offline, blocked or no brain: try again tomorrow
+                return
+            with self.lock:
+                s.update_checked = time.time()
+                core.save_settings(SETTINGS, s)
+                self.update = {"version": tag.lstrip("vV"), "current": current, "url": core.RELEASES_PAGE} \
+                    if tag and core.newer(tag, current) else None
+            self.bump()
+
+        threading.Thread(target=go, daemon=True, name="update-check").start()
+
     def boot(self) -> None:
         """Find the signed-in CLIs, pick a first-run provider, then start the brain."""
         self.brain_state = ("starting", "Procurando as IAs deste PC")
         self.bump()
+
+        self.check_update()
 
         def go():
             self.accounts = detect_accounts()
@@ -1764,6 +1797,15 @@ def make_handler(fd: FreeDive):
                     fd.set_mode(str(body.get("mode")))
                 elif path == "/api/live/start":
                     fd.start_live(str(body.get("mode") or "dry-run"), body.get("app") or None)
+                elif path == "/api/update":
+                    choice = body.get("check")
+                    if choice not in ("on", "off"):
+                        raise core.RequestError("Escolha sim ou não.")
+                    with fd.lock:
+                        fd.settings.update_check = choice
+                        core.save_settings(SETTINGS, fd.settings)
+                    fd.check_update(force=True)
+                    fd.bump()
                 elif path == "/api/memory":
                     fd.memory(body)
                 elif path == "/api/confirm":
