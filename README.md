@@ -20,7 +20,7 @@
 <p align="center">
   <a href="https://github.com/lucaslessapacheco/freedive/releases/latest/download/FreeDive-Setup.exe"><img src="https://img.shields.io/badge/Download-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Download for Windows (FreeDive-Setup.exe)" height="40"></a>
   &nbsp;
-  <a href="https://github.com/lucaslessapacheco/freedive/archive/refs/heads/main.tar.gz"><img src="https://img.shields.io/badge/Download-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download for Linux (source, installs with install.sh)" height="40"></a>
+  <a href="https://github.com/lucaslessapacheco/freedive/releases/latest/download/FreeDive-linux-x86_64.tar.gz"><img src="https://img.shields.io/badge/Download-Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Download for Linux (FreeDive-linux-x86_64.tar.gz)" height="40"></a>
 </p>
 
 <p align="center">
@@ -73,10 +73,23 @@ SHA-256), and adds a **FreeDive** shortcut to the Start menu and the desktop.
 
 ### Linux (beta)
 
-X11 or Wayland, built from this repository into your home folder, no `sudo`.
+X11 or Wayland, into your home folder, no `sudo`, no Rust and no compiler. One line:
 
-The **Download Linux** button above gets the latest source as a `.tar.gz`: unpack it, then run
-`bash freedive/install.sh` inside the folder (after Rust and uv, below). Or clone it with git:
+```bash
+curl -fsSL https://freedive.run/linux.sh | bash
+```
+
+It downloads `FreeDive-linux-x86_64.tar.gz` from the latest release, checks its SHA-256 and runs its
+`install.sh`. Or click **Download Linux** above, unpack it, and run `./install.sh` in the folder.
+It needs Python 3.12 or 3.13 (Ubuntu 24.04 and Fedora have it; elsewhere install
+[uv](https://docs.astral.sh/uv/) first) and, for the window, Chromium, Chrome, Edge or Brave:
+
+```bash
+sudo apt install python3-venv python3-tk chromium pulseaudio-utils   # Debian/Ubuntu
+```
+
+**From source** (to change the code): Rust, uv and a C compiler, then the same installer builds the
+client itself:
 
 ```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust

@@ -122,6 +122,8 @@ def main() -> None:
         target.write_text(html_, encoding="utf-8")
         print("ok", target.relative_to(HERE), f"{len(html_) // 1024} KB")
     shutil.copyfile(SRC / "app.js", out / "app.js")
+    # curl -fsSL https://freedive.run/linux.sh | bash: the one-line Linux install.
+    shutil.copyfile(HERE.parent / "freedive" / "packaging" / "linux" / "get.sh", out / "linux.sh")
 
 
 if __name__ == "__main__":

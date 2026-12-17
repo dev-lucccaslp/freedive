@@ -1,0 +1,126 @@
+# FreeDive-linux-x86_64.tar.gz: the ready-made Linux package (the client
+# already compiled, so installing needs no Rust and no compiler). Built on
+# Ubuntu 22.04 so it runs on older glibc too, then installed for real in a
+# clean Ubuntu 24.04 container. A version tag also adds it to that version's
+# Releases page; nothing else is published.
+name: linux-package
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-package-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_TOOLCHAIN: "1.98.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    name: Build the package
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libpipewire-0.3-dev clang pkg-config
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Client (X11)
+        run: |
+          cargo build --locked --release --manifest-path clients/Cargo.toml -p freedive-linux --bin freedive-linux
+          mkdir -p clients-out && cp clients/target/release/freedive-linux clients-out/freedive-linux
+      - name: Client with Wayland capture (PipeWire)
+        continue-on-error: true
+        run: |
+          cargo build --locked --release --manifest-path clients/Cargo.toml -p freedive-linux --bin freedive-linux --features pipewire
+          cp clients/target/release/freedive-linux clients-out/freedive-linux-pipewire
+      - name: Package
+        run: |
+          pw=""; [ -x clients-out/freedive-linux-pipewire ] && pw=clients-out/freedive-linux-pipewire
+          bash freedive/packaging/linux/make-package.sh out clients-out/freedive-linux $pw
+          tar -tzf out/FreeDive-linux-x86_64.tar.gz | head -40
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeDive-linux
+          path: out/
+          if-no-files-found: error
+
+  test:
+    name: Install it in a clean Ubuntu, without Rust
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FreeDive-linux
+      - name: Install and check
+        run: |
+          sha256sum -c FreeDive-linux-x86_64.tar.gz.sha256
+          docker run --rm -v "$PWD:/w:ro" ubuntu:24.04 bash -euc '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq python3 python3-venv python3-tk ca-certificates >/dev/null
+            ! command -v cargo
+            useradd -m tester
+            su tester -c "
+              set -e
+              tar -xzf /w/FreeDive-linux-x86_64.tar.gz -C /tmp
+              bash /tmp/FreeDive-linux-x86_64/install.sh --no-voice-model --no-launch
+              D=\$HOME/.local/share/freedive
+              test -x \$D/bin/freedive-linux
+              ! ldd \$D/bin/freedive-linux | grep \"not found\"
+              \$D/runtime/bin/python3 -B -c \"import freedive.cli, Xlib, secretstorage; print(\\\"brain ok\\\")\"
+              test -x \$HOME/.local/bin/freedive
+              test -f \$HOME/.local/share/applications/freedive.desktop
+              bash \$D/uninstall.sh --yes
+              test ! -e \$HOME/.local/bin/freedive
+              echo \"install and uninstall ok\"
+            "
+          '
+      - name: The client also loads on Ubuntu 22.04 and Debian 12
+        run: |
+          tar -xzf FreeDive-linux-x86_64.tar.gz
+          for img in ubuntu:22.04 debian:12; do
+            docker run --rm -v "$PWD/FreeDive-linux-x86_64/bin:/b:ro" "$img" bash -c '! ldd /b/freedive-linux | grep "not found"' && echo "$img ok"
+          done
+
+  release:
+    name: Add it to the release
+    needs: test
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FreeDive-linux
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # The Windows workflow creates the release; wait for it (up to 45 minutes).
+          for i in $(seq 1 90); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 && break
+            sleep 30
+          done
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload "$TAG" FreeDive-linux-x86_64.tar.gz FreeDive-linux-x86_64.tar.gz.sha256 --clobber --repo "$GITHUB_REPOSITORY"

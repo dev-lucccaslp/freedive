@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# FreeDive for Linux: installs from this checkout into your home folder, no sudo.
+# FreeDive for Linux: installs from this checkout, or from the ready-made
+# package (FreeDive-linux-x86_64.tar.gz, with the client already built), into
+# your home folder, no sudo.
 #
 #   bash freedive/install.sh [--dest DIR] [--no-voice-model] [--no-launch] [--keep-build]
 #
@@ -44,12 +46,18 @@ warn() { printf '  aviso: %s\n' "$1"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 [ "$(uname -s)" = "Linux" ] || fail "este instalador é para Linux (no Windows use install.ps1)"
-[ -f "$ROOT/pyproject.toml" ] && [ -d "$ROOT/clients/linux" ] || fail "rode a partir da pasta do FreeDive (git clone)"
+# The ready-made package brings the client built (bin/): no Rust and no compiler then.
+PREBUILT=0
+[ -x "$ROOT/bin/freedive-linux" ] && PREBUILT=1
+[ -f "$ROOT/pyproject.toml" ] && { [ -d "$ROOT/clients/linux" ] || [ "$PREBUILT" = 1 ]; } ||
+  fail "rode a partir da pasta do FreeDive (git clone ou o pacote para Linux)"
 
 # ---------------------------------------------------------------- 1. checks
 step "Conferindo o que precisa"
-have cargo || fail "falta o Rust. Instale com: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
-have cc || have gcc || have clang || fail "falta um compilador C. Ubuntu/Debian: sudo apt install build-essential  ·  Fedora: sudo dnf install gcc"
+if [ "$PREBUILT" = 0 ]; then
+  have cargo || fail "falta o Rust. Instale com: curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh"
+  have cc || have gcc || have clang || fail "falta um compilador C. Ubuntu/Debian: sudo apt install build-essential  ·  Fedora: sudo dnf install gcc"
+fi
 PYTHON=""
 if ! have uv; then
   for p in python3.13 python3.12 python3; do
@@ -66,12 +74,20 @@ done
 [ -n "$BROWSER" ] || warn "nenhum navegador Chromium encontrado (Chromium, Chrome, Edge ou Brave): a janela do FreeDive abre num deles"
 have parec || have arecord || warn "sem parec nem arecord: o microfone direto não funciona (a voz pela janela funciona)"
 FEATURES=""
-if have pkg-config && pkg-config --exists libpipewire-0.3 && have clang; then
-  FEATURES="--features pipewire"
+PIPEWIRE_LIB=0
+{ ldconfig -p 2>/dev/null | grep -q 'libpipewire-0\.3\.so\.0'; } && PIPEWIRE_LIB=1
+if [ "$PREBUILT" = 1 ]; then
+  [ "$PIPEWIRE_LIB" = 1 ] && [ -x "$ROOT/bin/freedive-linux-pipewire" ] ||
+    warn "sem a biblioteca do PipeWire: no Wayland a captura de tela fica de fora (no X11 funciona)"
+  echo "  Python ok, cliente já compilado${BROWSER:+, navegador: $BROWSER}"
 else
-  warn "sem libpipewire-0.3-dev e clang: no Wayland a captura de tela fica de fora (no X11 funciona)"
+  if have pkg-config && pkg-config --exists libpipewire-0.3 && have clang; then
+    FEATURES="--features pipewire"
+  else
+    warn "sem libpipewire-0.3-dev e clang: no Wayland a captura de tela fica de fora (no X11 funciona)"
+  fi
+  echo "  Rust, compilador e Python ok${BROWSER:+, navegador: $BROWSER}"
 fi
-echo "  Rust, compilador e Python ok${BROWSER:+, navegador: $BROWSER}"
 
 # A running FreeDive from this folder stops before its files are replaced.
 pkill -f "$DEST/app/freedive_app.pyw" 2>/dev/null || true
@@ -115,13 +131,20 @@ else
 fi
 
 # ---------------------------------------------------------------- 3. client
-step "Compilando o cliente nativo (pode levar alguns minutos na primeira vez)"
-BUILD="$DEST/build"
-# shellcheck disable=SC2086 # FEATURES is one flag pair or nothing
-CARGO_TARGET_DIR="$BUILD" cargo build --locked --release --quiet --manifest-path "$ROOT/clients/Cargo.toml" \
-  -p freedive-linux --bin freedive-linux $FEATURES || fail "a compilação do cliente falhou"
-install -m 755 "$BUILD/release/freedive-linux" "$DEST/bin/freedive-linux"
-[ "$KEEP_BUILD" = 1 ] || rm -rf "$BUILD"
+if [ "$PREBUILT" = 1 ]; then
+  step "Instalando o cliente nativo (já compilado)"
+  CLIENT="$ROOT/bin/freedive-linux"
+  [ "$PIPEWIRE_LIB" = 1 ] && [ -x "$ROOT/bin/freedive-linux-pipewire" ] && CLIENT="$ROOT/bin/freedive-linux-pipewire"
+  install -m 755 "$CLIENT" "$DEST/bin/freedive-linux"
+else
+  step "Compilando o cliente nativo (pode levar alguns minutos na primeira vez)"
+  BUILD="$DEST/build"
+  # shellcheck disable=SC2086 # FEATURES is one flag pair or nothing
+  CARGO_TARGET_DIR="$BUILD" cargo build --locked --release --quiet --manifest-path "$ROOT/clients/Cargo.toml" \
+    -p freedive-linux --bin freedive-linux $FEATURES || fail "a compilação do cliente falhou"
+  install -m 755 "$BUILD/release/freedive-linux" "$DEST/bin/freedive-linux"
+  [ "$KEEP_BUILD" = 1 ] || rm -rf "$BUILD"
+fi
 echo "  cliente ok"
 
 # ---------------------------------------------------------------- 4. app
