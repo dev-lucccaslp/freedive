@@ -61,7 +61,7 @@ foreach ($f in "pyproject.toml", "README.md", "LICENSE") { Copy-Item -LiteralPat
 robocopy (Join-Path $Root "src") (Join-Path $BrainSrc "src") /E /XD __pycache__ *.egg-info /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Fail "não consegui copiar o código do cérebro" }
 # The brain with on-device speech (the local-stt extra: ONNX Runtime and the model code).
-$BrainSpec = "freedive[local-stt] @ " + ([Uri]$BrainSrc).AbsoluteUri
+$BrainSpec = "freedive[local-stt,shield] @ " + ([Uri]$BrainSrc).AbsoluteUri
 try {
   if ($uv) {
     $env:UV_LINK_MODE = "copy"

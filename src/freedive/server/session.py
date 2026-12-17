@@ -37,6 +37,16 @@ from ..tasks.routines import Recording
 from ..elements import ElementStore
 from ..types import Frame
 from .dispatch import DryRunOnly, MissingKey, SessionBrain, WireGate, WireSink, scripted
+from ..shield import available as _shield_available
+
+_SHIELD: list[bool] = []
+
+
+def shield_available() -> bool:
+    """Windows' text recognizer is here (asked once per brain)."""
+    if not _SHIELD:
+        _SHIELD.append(_shield_available())
+    return _SHIELD[0]
 
 
 def fast_planner(main_spec: str, cfg):
@@ -820,6 +830,7 @@ class Session:
             app_notes=AppNotes.in_data_dir(cfg.data_dir) if self.app_notes and getattr(cfg, "data_dir", "") else None,
             telemetry=self.telemetry,
             config=BrainConfig(
+                shield=os.environ.get("FREEDIVE_SHIELD") == "1" and shield_available(),
                 dry_run=self.mode == "dry-run",
                 max_turns=cfg.turns_for(self.mode),
                 max_seconds=cfg.max_seconds,

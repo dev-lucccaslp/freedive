@@ -10,12 +10,14 @@ newest frame, held modifiers and confirmed commands.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import re
 import sys
 import time
 from dataclasses import dataclass, field, replace
 from typing import Callable, TextIO, Protocol
 
+from .. import shield
 from ..act.events import HeldState, OSEvent
 from ..act.executor import ExecResult
 from ..act.mapping import Mapping
@@ -107,6 +109,7 @@ class BrainConfig:
     # ends verified and that turn's commands never run. None disables it.
     early_done_threshold: float | None = 0.8
     replan_check: bool | None = None  # default: on in live mode only
+    shield: bool = False  # cover private data on frames before the model sees them (shield.py)
     replan_min_area: float = 0.02  # changes smaller than this share of the frame never trigger needs_replan
     show_events: bool = True
     # How the planner writes X Y: "auto" (the provider's convention), "pixels"
@@ -1216,6 +1219,24 @@ class Brain:
             timing.extra["app_frame_seq"] = f.seq
 
     # ------------------------------------------------------------------- turn
+    async def _shield(self, images: list, turn: int) -> tuple[list, bool]:
+        """The frames with private data covered (shield.py). A frame the
+        recognizer fails on goes as it is, and the log says so."""
+        out, hidden = [], False
+        for img in images:
+            try:
+                jpeg, kinds = await shield.redact(img.jpeg)
+            except Exception as exc:  # noqa: BLE001 - the shield helps; it never stops the request
+                self._log("shield_failed", turn=turn, error=type(exc).__name__)
+                out.append(img)
+                continue
+            if kinds:
+                hidden = True
+                self._log("shield", turn=turn, covered={k: kinds.count(k) for k in sorted(set(kinds))})
+                img = dataclasses.replace(img, jpeg=jpeg)
+            out.append(img)
+        return out, hidden
+
     async def _turn(self, turn: int) -> tuple[int, bool]:
         """Run one planner turn. Returns (#commands, stopped_early)."""
         frames = self.ring.latest(self.cfg.frames_per_turn)
@@ -1291,6 +1312,10 @@ class Brain:
             draw_visible=self.cfg.draw_visible,
         )
         messages = [Message("system", prompt), Message("user", context)]
+        if self.cfg.shield:
+            images, hidden = await self._shield(images, turn)
+            if hidden:
+                messages[1] = Message("user", context + "\n\n" + shield.NOTE)
         fast = self.fast_provider is not None and turn > 1 and not self._escalate and not self.cfg.guide
         self.provider = self.fast_provider if fast else self.main_provider
         self.print(

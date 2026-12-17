@@ -54,7 +54,7 @@ try {
   }
 
   Write-Host "[2/3] Cérebro do FreeDive ($($Wheel.Name)) com a voz local"
-  $Spec = "freedive[local-stt] @ " + ([Uri]$Wheel.FullName).AbsoluteUri
+  $Spec = "freedive[local-stt,shield] @ " + ([Uri]$Wheel.FullName).AbsoluteUri
   & $Uv pip install --quiet --python $Py --reinstall-package freedive $Spec
   if ($LASTEXITCODE -ne 0) { Fail "a instalação do cérebro falhou (sem internet?)" }
   & $Py -B -c "import freedive.cli, pydantic_core; print('  cérebro ok')"

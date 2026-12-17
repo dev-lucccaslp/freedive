@@ -1,0 +1,183 @@
+"""Privacy shield: private data is covered on the screenshot before it goes
+to the model.
+
+Windows' own text recognition (Windows.Media.Ocr, on this PC, about 20 ms a
+frame) reads the frame; CPF and CNPJ numbers, card numbers (checked with the
+Luhn sum), security codes and account balances are covered with a solid box,
+and the model is told that the boxes are FreeDive's. Nothing is sent
+anywhere to do this.
+
+Where the recognizer is missing (Linux, or the `shield` extra not installed)
+`available()` is False and frames go as they are; the app says so. A frame
+the recognizer fails on also goes as it is, logged: the shield helps, it is
+not a guarantee.
+
+`find_private(lines)` is pure and tested on its own; `redact` does the OCR
+and the drawing.
+"""
+
+from __future__ import annotations
+
+import io
+import re
+import sys
+from dataclasses import dataclass
+
+# ---------------------------------------------------------------- what counts as private
+
+_CPF = re.compile(r"(?<![\d.])\d{3}\.\d{3}\.\d{3}-\d{2}(?![\d])|(?<!\d)\d{11}(?!\d)")
+_CNPJ = re.compile(r"(?<![\d.])\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}(?!\d)|(?<!\d)\d{14}(?!\d)")
+_CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+_CVV = re.compile(r"(?i)\b(?:cvv|cvc|cvv2|c[oó]digo de seguran[cç]a|security code)\b\D{0,4}(\d{3,4})(?!\d)")
+_MONEY = re.compile(r"(?:R\$|US\$|U\$|\$|€|£)\s?-?\d[\d.,]*")
+_BALANCE = re.compile(r"(?i)\b(?:saldo|balance|limite dispon[ií]vel|available credit|available balance|disponível para saque"
+                      r"|patrim[oô]nio|investimentos? total)\b")
+
+
+def _cpf_ok(digits: str) -> bool:
+    if len(digits) != 11 or digits == digits[0] * 11:
+        return False
+    for n in (9, 10):
+        s = sum(int(d) * (n + 1 - i) for i, d in enumerate(digits[:n]))
+        if (s * 10 % 11) % 10 != int(digits[n]):
+            return False
+    return True
+
+
+def _cnpj_ok(digits: str) -> bool:
+    if len(digits) != 14 or digits == digits[0] * 14:
+        return False
+    for n, weights in ((12, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]), (13, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2])):
+        s = sum(int(d) * w for d, w in zip(digits[:n], weights))
+        r = s % 11
+        if (0 if r < 2 else 11 - r) != int(digits[n]):
+            return False
+    return True
+
+
+def _luhn_ok(digits: str) -> bool:
+    if not 13 <= len(digits) <= 19 or digits == digits[0] * len(digits):
+        return False
+    total = 0
+    for i, d in enumerate(reversed(digits)):
+        n = int(d)
+        if i % 2:
+            n = n * 2 - 9 if n > 4 else n * 2
+        total += n
+    return total % 10 == 0
+
+
+@dataclass(frozen=True)
+class Word:
+    text: str
+    box: tuple[float, float, float, float]  # x, y, w, h in frame pixels
+
+
+def find_private(lines: list[list[Word]]) -> list[tuple[str, tuple[float, float, float, float]]]:
+    """(kind, box) for each private thing on the recognized lines. A line is
+    its words in order; a match across words covers all of them."""
+    out: list[tuple[str, tuple[float, float, float, float]]] = []
+    balance_next = False
+    for words in lines:
+        if not words:
+            continue
+        text, spans = "", []
+        for w in words:
+            if text:
+                text += " "
+            spans.append((len(text), len(text) + len(w.text), w))
+            text += w.text
+
+        def cover(kind: str, a: int, b: int) -> None:
+            hit = [w.box for s, e, w in spans if s < b and e > a]
+            if hit:
+                x0 = min(h[0] for h in hit)
+                y0 = min(h[1] for h in hit)
+                x1 = max(h[0] + h[2] for h in hit)
+                y1 = max(h[1] + h[3] for h in hit)
+                out.append((kind, (x0, y0, x1 - x0, y1 - y0)))
+
+        for m in _CNPJ.finditer(text):
+            if _cnpj_ok(re.sub(r"\D", "", m.group())):
+                cover("cnpj", m.start(), m.end())
+        for m in _CPF.finditer(text):
+            if _cpf_ok(re.sub(r"\D", "", m.group())):
+                cover("cpf", m.start(), m.end())
+        for m in _CARD.finditer(text):
+            if _luhn_ok(re.sub(r"\D", "", m.group())):
+                cover("card", m.start(), m.end())
+        for m in _CVV.finditer(text):
+            cover("cvv", m.start(1), m.end(1))
+        has_balance = bool(_BALANCE.search(text))
+        if has_balance or balance_next:
+            for m in _MONEY.finditer(text):
+                cover("balance", m.start(), m.end())
+        # "Saldo" alone on its line: the amount is usually on the next one.
+        balance_next = has_balance and not _MONEY.search(text)
+    return out
+
+
+# ---------------------------------------------------------------- recognizing and covering
+
+def available() -> bool:
+    """The Windows text recognizer is here (and has a language)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        from winrt.windows.media.ocr import OcrEngine  # noqa: F401
+    except Exception:  # noqa: BLE001 - the shield extra is not installed
+        return False
+    try:
+        from winrt.windows.media.ocr import OcrEngine
+
+        return OcrEngine.try_create_from_user_profile_languages() is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+async def _recognize(jpeg: bytes) -> list[list[Word]]:
+    from winrt.windows.graphics.imaging import BitmapDecoder
+    from winrt.windows.media.ocr import OcrEngine
+    from winrt.windows.storage.streams import DataWriter, InMemoryRandomAccessStream
+
+    stream = InMemoryRandomAccessStream()
+    writer = DataWriter(stream)
+    writer.write_bytes(jpeg)
+    await writer.store_async()
+    writer.detach_stream()
+    stream.seek(0)
+    bitmap = await (await BitmapDecoder.create_async(stream)).get_software_bitmap_async()
+    engine = OcrEngine.try_create_from_user_profile_languages()
+    if engine is None:
+        return []
+    result = await engine.recognize_async(bitmap)
+    return [[Word(w.text, (w.bounding_rect.x, w.bounding_rect.y, w.bounding_rect.width, w.bounding_rect.height))
+             for w in line.words] for line in result.lines]
+
+
+def cover(jpeg: bytes, boxes: list[tuple[float, float, float, float]], pad: int = 4) -> bytes:
+    """The frame with each box filled (a little larger, for antialiased edges)."""
+    from PIL import Image, ImageDraw
+
+    with Image.open(io.BytesIO(jpeg)) as im:
+        img = im.convert("RGB")
+    d = ImageDraw.Draw(img)
+    for x, y, w, h in boxes:
+        d.rounded_rectangle((x - pad, y - pad, x + w + pad, y + h + pad), radius=4, fill=(58, 63, 72))
+    out = io.BytesIO()
+    img.save(out, "JPEG", quality=85)
+    return out.getvalue()
+
+
+async def redact(jpeg: bytes) -> tuple[bytes, list[str]]:
+    """(the frame to send, the kinds covered). Unchanged when nothing private
+    is seen. Raises when the recognizer fails (the caller decides)."""
+    found = find_private(await _recognize(jpeg))
+    if not found:
+        return jpeg, []
+    return cover(jpeg, [b for _, b in found]), [k for k, _ in found]
+
+
+NOTE = ("Some areas of the screenshot are covered by dark boxes: FreeDive hid private data there "
+        "(ID or card numbers, balances) before sending it. Do not try to read them or ask the user for them; "
+        "work around them, and if the task needs that value, say so with say.")

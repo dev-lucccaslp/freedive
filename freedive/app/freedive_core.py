@@ -466,6 +466,7 @@ class Settings:
     bar_voice: bool = True  # the bar opens listening (Ctrl+D switches to typing)
     action_speed: str = "instant"  # Tela toda: how long FreeDive's own cursor glides to each spot
     fast_steps: bool = True  # Claude plan: Haiku runs the plain steps, the chosen model plans and fixes
+    shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
 
     def add_note(self, text: str) -> str:
         """Keep a note (the newest first); returns it as kept."""
@@ -599,6 +600,9 @@ def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | 
     if settings is not None and (var := PROVIDERS[settings.provider].effort_env):
         env[var] = settings.effort
     env.pop(FAST_PROVIDER_ENV, None)
+    env.pop(SHIELD_ENV, None)
+    if settings is not None and settings.shield:
+        env[SHIELD_ENV] = "1"
     if settings is not None and (fast := fast_planner_spec(settings)):
         env[FAST_PROVIDER_ENV] = fast
     env["PYTHONIOENCODING"] = "utf-8"
@@ -607,6 +611,7 @@ def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | 
 
 
 FAST_PROVIDER_ENV = "FREEDIVE_FAST_PROVIDER"
+SHIELD_ENV = "FREEDIVE_SHIELD"
 FAST_CLAUDE = "claude-code:haiku"
 
 

@@ -689,7 +689,7 @@ class FreeDive:
                                    for k, v in core.LIVE_PROVIDERS.items()],
                 "model_label": core.model_label(self.settings),
                 "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "voice_hotkey", "seconds", "theme", "effort",
-                                                        "bubble", "action_speed", "fast_steps")},
+                                                        "bubble", "action_speed", "fast_steps", "shield")},
                 "history": self.settings.history,
                 "memory": {"on": self.settings.memory_on, "notes": list(self.settings.memory_notes),
                            "recent": len(self.settings.history)},
@@ -1395,6 +1395,7 @@ class FreeDive:
             speed = body.get("action_speed") if body.get("action_speed") in core.ACTION_SPEEDS \
                 else self.settings.action_speed
             fast_steps = body.get("fast_steps") is not False if "fast_steps" in body else self.settings.fast_steps
+            shield = body.get("shield") is not False if "shield" in body else self.settings.shield
             voice = {
                 "voice_engine": body.get("voice_engine") if body.get("voice_engine") in core.VOICE_ENGINES
                 else self.settings.voice_engine,
@@ -1408,7 +1409,7 @@ class FreeDive:
             self.settings = dataclasses.replace(self.settings, provider=provider, model=model, language=language,
                                                 hotkey=hotkey, voice_hotkey=voice_hotkey, seconds=seconds, theme=theme, effort=effort,
                                                 live_provider=live_provider, bubble=bubble, action_speed=speed,
-                                                fast_steps=fast_steps, **voice)
+                                                fast_steps=fast_steps, shield=shield, **voice)
             core.save_settings(SETTINGS, self.settings)
         self.bubble.set_enabled(bubble)
         if hotkey_changed:
