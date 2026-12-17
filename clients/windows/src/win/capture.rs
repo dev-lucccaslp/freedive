@@ -29,7 +29,9 @@ use windows::Win32::Graphics::Dxgi::IDXGIDevice;
 use windows::Win32::Graphics::Gdi::{EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFO};
 use windows::Win32::System::WinRT::Direct3D11::{CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess};
 use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
-use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowRect, MONITORINFOF_PRIMARY};
+use windows::Win32::UI::WindowsAndMessaging::{
+    GetForegroundWindow, GetWindowDisplayAffinity, GetWindowRect, MONITORINFOF_PRIMARY,
+};
 use windows::core::{BOOL, Interface};
 
 use super::jpeg::Jpeg;
@@ -370,6 +372,24 @@ impl Capture for WinCapture {
         };
         let rects: Vec<[i32; 4]> = self.monitors.iter().map(|m| m.rect).collect();
         display_of(&rects, [r.left, r.top, r.right, r.bottom])
+    }
+
+    fn foreground(&self) -> Option<(TargetBinding, isize)> {
+        // SAFETY: plain queries on the window in front; a vanished one yields None.
+        unsafe {
+            let h = GetForegroundWindow();
+            if h.0.is_null() {
+                return None;
+            }
+            // A window kept out of captures (FreeDive's own bar, say) is never read.
+            let mut affinity = 0u32;
+            if GetWindowDisplayAffinity(h, &mut affinity).is_ok() && affinity != 0 {
+                return None;
+            }
+            let (pid, _) = probe::owner_of(h);
+            let start_time = probe::start_time(pid)?;
+            Some((TargetBinding { pid, start_time }, h.0 as isize))
+        }
     }
 
     fn display_bounds(&self, display: u32) -> Option<[f64; 4]> {

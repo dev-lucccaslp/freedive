@@ -31,6 +31,8 @@ pub struct ClientConfig {
     /// `platform` in session.create (macos, windows, linux): the brain plans
     /// ctrl shortcuts on Windows and Linux. From the client name by default.
     pub platform: Option<String>,
+    /// Full screen: element tables of the window in front (`--foreground-elements`).
+    pub foreground_elements: bool,
 }
 
 impl ClientConfig {
@@ -42,6 +44,7 @@ impl ClientConfig {
             drive_consent: false,
             confirm: ConfirmPolicy::Deny,
             platform: platform_of(client_name).map(str::to_string),
+            foreground_elements: false,
         }
     }
 }
@@ -77,8 +80,9 @@ pub struct Client<T: Transport> {
     launcher: Option<Box<dyn Launcher>>,
     frames: VecDeque<(u32, Mapping)>,
     guard: FrameGuard,
-    tables: VecDeque<(String, Vec<AxElement>)>,
-    last_table: Option<(Vec<AxElement>, [u32; 2])>,
+    /// Element tables sent, with the process each was read from.
+    tables: VecDeque<(String, Vec<AxElement>, TargetBinding)>,
+    last_table: Option<(Vec<AxElement>, [u32; 2], TargetBinding)>,
     table_serial: u32,
     arbiter: InputArbiter,
     /// Commands not finished yet, the running one first.
@@ -153,6 +157,24 @@ impl<T: Transport> Client<T> {
         self.cfg.scope.binding()
     }
 
+    /// Whose elements a table holds: the bound target in Private mode; on the
+    /// whole screen with `foreground_elements`, the window in front (only that
+    /// window is read). None: no table.
+    fn element_target(&mut self) -> Option<TargetBinding> {
+        match self.cfg.scope {
+            CaptureScope::Private { .. } => {
+                self.b.ax.only_window(None);
+                self.binding()
+            }
+            CaptureScope::FullScreen { .. } if self.cfg.foreground_elements => {
+                let front = self.b.capture.foreground();
+                self.b.ax.only_window(front.map(|(_, w)| w));
+                front.map(|(t, _)| t)
+            }
+            CaptureScope::FullScreen { .. } => None,
+        }
+    }
+
     /// Send `session.create` and wait for `session.created`.
     pub fn start(&mut self, timeout: Duration) -> Result<SessionCreated, String> {
         let mut modes = vec![Mode::DryRun];
@@ -166,6 +188,8 @@ impl<T: Transport> Client<T> {
         let mut capabilities = vec![CAPABILITIES[0].to_string()];
         if target_app.is_some() {
             capabilities.push(CAPABILITIES[1].to_string()); // element tables need a bound target
+        } else if self.cfg.foreground_elements {
+            capabilities.push(CAPABILITIES[2].to_string()); // or, on the whole screen, the window in front
         }
         // The brain uses the first display until the frame metadata arrives.
         let mut displays = self.b.capture.displays();
@@ -291,7 +315,7 @@ impl<T: Transport> Client<T> {
         while self.frames.len() > KEEP_FRAMES {
             self.frames.pop_front();
         }
-        if let Some(target) = self.binding() {
+        if let Some(target) = self.element_target() {
             self.send_table(target, seq, plan.region, size)?;
         }
         Ok(true)
@@ -300,8 +324,8 @@ impl<T: Transport> Client<T> {
     fn send_table(&mut self, target: TargetBinding, seq: u32, region: [f64; 4], size: [u32; 2]) -> Result<(), String> {
         let tree = self.b.ax.tree(target, region, size)?;
         let (elements, truncated) = privacy::element_table(&tree, target, size);
-        if self.last_table.as_ref() == Some(&(elements.clone(), size))
-            && let Some((table, _)) = self.tables.back()
+        if self.last_table.as_ref() == Some(&(elements.clone(), size, target))
+            && let Some((table, _, _)) = self.tables.back()
         {
             let table = table.clone();
             return self.send(
@@ -318,11 +342,11 @@ impl<T: Transport> Client<T> {
         }
         self.table_serial += 1;
         let table = format!("t{}", self.table_serial);
-        self.tables.push_back((table.clone(), elements.clone()));
+        self.tables.push_back((table.clone(), elements.clone(), target));
         while self.tables.len() > KEEP_TABLES {
             self.tables.pop_front();
         }
-        self.last_table = Some((elements.clone(), size));
+        self.last_table = Some((elements.clone(), size, target));
         self.send(
             ev::AX_ELEMENTS,
             &AxElements {
@@ -684,7 +708,12 @@ impl<T: Transport> Client<T> {
     }
 
     fn run_element(&mut self, c: &WireCommand, line: &Line) -> Result<Value, String> {
-        let target = self.binding().ok_or("no_target_app")?;
+        if self.binding().is_none() && !self.cfg.foreground_elements {
+            return Err("no_target_app".into()); // full screen without element tables
+        }
+        if self.cfg.mode == Mode::Guide {
+            return Err("bad_command: guide mode never acts".into());
+        }
         let r = c.element.as_ref().ok_or("bad_command: element line without a table")?;
         let n = match line {
             Line::PressElement { n } | Line::TypeElement { n, .. } | Line::FocusElement { n } => *n,
@@ -693,8 +722,26 @@ impl<T: Transport> Client<T> {
         if n != r.n {
             return Err("bad_command: element id differs from the table reference".into());
         }
-        let (_, table) = self.tables.iter().find(|(t, _)| *t == r.table).ok_or("stale_target")?;
-        let el = table.iter().find(|e| e.n == Some(n)).cloned().ok_or("stale_target")?;
+        let (_, table, target) = self
+            .tables
+            .iter()
+            .find(|(t, _, _)| *t == r.table)
+            .ok_or("stale_target")?;
+        let (el, target) = (
+            table.iter().find(|e| e.n == Some(n)).cloned().ok_or("stale_target")?,
+            *target,
+        );
+        // The table's window must still be the one it was read from: on the
+        // whole screen, the window in front; a different one means the user
+        // moved on, and nothing is done there.
+        if self.element_target() != Some(target) {
+            return Err(if self.binding().is_some() {
+                "no_target_app"
+            } else {
+                "stale_target"
+            }
+            .into());
+        }
         // Re-read: the element must still be there with the same role, name and frame.
         let m = self.frames.back().map(|(_, m)| *m).ok_or("no_frame_mapping")?;
         let tree = self.b.ax.tree(target, m.region, m.frame)?;

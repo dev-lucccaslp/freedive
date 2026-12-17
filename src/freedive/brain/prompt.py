@@ -180,7 +180,7 @@ point "Click the \\"Apply\\" button"   (one short mouse step: click, double clic
 
 
 ELEMENT_PROMPT = """
-Element commands (this turn lists the app's accessibility elements as #N):
+Element commands (this turn lists the accessibility elements as #N: the app's, or on the whole screen the window in front's):
 press #N                  (press a button, link, checkbox, tab or menu item; on a text field it focuses it)
 type #N "text"            (focus field #N and type into it)
 focus #N                  (focus element #N)

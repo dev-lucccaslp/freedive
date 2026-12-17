@@ -235,7 +235,8 @@ def test_risk_question_marks_element_text_as_untrusted():
 # ----------------------------------------------------------------- server
 @asynccontextmanager
 async def client(
-    mode="background", target="FixtureApp", decider="local", script=None, monkeypatch=None, modes=None, platform=None
+    mode="background", target="FixtureApp", decider="local", script=None, monkeypatch=None, modes=None, platform=None,
+    capabilities=None,
 ):
     """`platform`: the client's OS in session.create; None leaves it out (the brain's own OS)."""
     hub = Hub(Config(provider="fake", decider=decider, stt="fake:search"))
@@ -246,6 +247,8 @@ async def client(
                 create["target_app"] = target
             if platform:
                 create["platform"] = platform
+            if capabilities is not None:
+                create["capabilities"] = list(capabilities)
             await send(ws, "session.create", **create)
             await until(ws, "session.created")
             await ws.send(frame())
@@ -421,3 +424,36 @@ def test_client_clock_mapping_needs_both_clocks():
     assert client_to_session(None, f) is None
     assert client_to_session(4.5, None) is None
     assert client_to_session(4.5, Frame(b"", 1, 1, 10.0)) is None
+
+
+@pytest.mark.parametrize("caps, accepted", [([], False), (["ax.query", "ax.elements.foreground"], True)])
+def test_full_screen_tables_only_from_a_client_that_reads_the_window_in_front(caps, accepted):
+    """On the whole screen there is no target app: a table is taken only from a
+    client that says it reads the window in front alone."""
+
+    async def run():
+        async with client(mode="dry-run", target=None, capabilities=caps) as (ws, s):
+            await send(ws, "ax.elements", **payload(FIELD, SEARCH))
+            await asyncio.sleep(0.05)
+            assert (s.elements.latest is not None) == accepted
+            assert s.elements_allowed == accepted
+
+    asyncio.run(run())
+
+
+def test_the_shield_covers_private_text_in_element_tables(monkeypatch):
+    monkeypatch.setenv("FREEDIVE_SHIELD", "1")
+    cpf = dict(n=5, role="AXTextField", label="CPF", value="529.982.247-25", x=4, y=80, w=80, h=16)
+    saldo = dict(n=6, role="AXStaticText", value="Saldo disponível R$ 12.345,67", x=4, y=100, w=80, h=14)
+
+    async def run():
+        async with client(mode="dry-run", target=None, capabilities=["ax.elements.foreground"]) as (ws, s):
+            await send(ws, "ax.elements", **payload(FIELD, cpf, saldo))
+            await asyncio.sleep(0.05)
+            els = s.elements.latest.elements
+            texts = " ".join(str(v) for e in els.values() for v in e.values())
+            assert "529.982.247-25" not in texts and "12.345,67" not in texts
+            assert "[oculto pelo FreeDive]" in texts
+            assert "Search" in texts, "the rest of the table is untouched"
+
+    asyncio.run(run())

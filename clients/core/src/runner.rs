@@ -49,6 +49,9 @@ pub struct Args {
     /// A UTF-8 file with the user's memory (preferences, recent tasks): sent
     /// as `memory.set` right after the session starts. Up to 2000 characters.
     pub memory_file: Option<String>,
+    /// Full screen: send element tables of the window in front, so the brain
+    /// can act on elements instead of pixels.
+    pub foreground_elements: bool,
 }
 
 pub fn parse_args(args: &[String]) -> Result<Args, String> {
@@ -64,6 +67,7 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
         ask_confirm: false,
         memory_file: None,
         live: None,
+        foreground_elements: false,
     };
     let mut it = args.iter();
     while let Some(flag) = it.next() {
@@ -79,6 +83,7 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
             "--approve-unknown-focus" => a.approve_unknown_focus = true,
             "--ask-confirm" => a.ask_confirm = true,
             "--memory-file" => a.memory_file = Some(value()?),
+            "--foreground-elements" => a.foreground_elements = true,
             "--live" => a.live = Some(value()?),
             "--help" | "-h" => return Err(USAGE.into()),
             other => return Err(format!("unknown argument {other}\n{USAGE}")),
@@ -108,13 +113,16 @@ pub fn parse_args(args: &[String]) -> Result<Args, String> {
     {
         return Err("--live needs a provider spec such as gemini-live:MODEL, or \"\" for the default".into());
     }
+    if a.foreground_elements && a.private.is_some() {
+        return Err("--foreground-elements is for the whole screen; --private already reads its app".into());
+    }
     if a.text.as_ref().is_some_and(|text| text.trim().is_empty()) {
         return Err("--text needs a non-empty request".into());
     }
     Ok(a)
 }
 
-pub const USAGE: &str = "usage: --fake [--brain URL] [--text TEXT] [--mode dry-run|background|guide|drive] [--drive-consent] [--approve-unknown-focus] [--ask-confirm] [--memory-file PATH] [--live PROVIDER] [--private NAME] [--seconds N]";
+pub const USAGE: &str = "usage: --fake [--brain URL] [--text TEXT] [--mode dry-run|background|guide|drive] [--drive-consent] [--approve-unknown-focus] [--ask-confirm] [--memory-file PATH] [--live PROVIDER] [--private NAME] [--foreground-elements] [--seconds N]";
 
 /// The fake app instance `--private` binds to in fake runs.
 pub const FAKE_TARGET: TargetBinding = TargetBinding {
@@ -215,6 +223,7 @@ pub fn run_with_output(
     let mut cfg = ClientConfig::new(client_name);
     cfg.mode = a.mode;
     cfg.drive_consent = a.mode == Mode::Drive && a.drive_consent;
+    cfg.foreground_elements = a.foreground_elements && a.private.is_none();
     if (a.approve_unknown_focus || a.ask_confirm) && (cfg.drive_consent || a.mode == Mode::Background) {
         cfg.confirm = if a.ask_confirm {
             ConfirmPolicy::Ask

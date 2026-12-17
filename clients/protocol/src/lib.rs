@@ -97,7 +97,9 @@ pub const BRAIN_TO_CLIENT: [&str; 15] = [
 ];
 
 /// Capabilities this skeleton implements. `live` and `voice.out` come later.
-pub const CAPABILITIES: [&str; 2] = ["ax.query", "ax.elements"];
+/// ax.elements: element tables of the bound target app. ax.elements.foreground:
+/// on the whole screen, element tables of the window in front only.
+pub const CAPABILITIES: [&str; 3] = ["ax.query", "ax.elements", "ax.elements.foreground"];
 
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 #[serde(rename_all = "kebab-case")]

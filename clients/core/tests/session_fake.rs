@@ -791,3 +791,63 @@ fn stop_cuts_a_wait_short_and_drops_what_follows() {
     let once = ["key_down shift", "key_up shift"];
     assert_eq!(posted, [once, once].concat(), "never `press a`");
 }
+
+#[test]
+fn full_screen_tables_hold_the_window_in_front_and_act_only_while_it_stays_there() {
+    let (client_end, brain_end) = mem_pair();
+    let (backends, h) = fakes::backends(None);
+    let mut cfg = ClientConfig::new("freedive-test/0.1");
+    cfg.mode = Mode::DryRun;
+    cfg.foreground_elements = true;
+    let mut brain = Brain(brain_end);
+    brain.say("session.created", json!({"session": "s_1", "brain": "freedive/0.2"}));
+    let mut c = Client::new(cfg, client_end, backends);
+    c.start(Duration::from_secs(1)).unwrap();
+    let create = brain.expect("session.create");
+    let caps = create["capabilities"].as_array().unwrap();
+    assert!(caps.contains(&json!("ax.elements.foreground")), "{caps:?}");
+    assert!(
+        !caps.contains(&json!("ax.elements")),
+        "no target app: not the private-mode tables"
+    );
+
+    // Nothing in front: no table, nothing read.
+    assert!(c.capture_once().unwrap());
+    brain.expect("media");
+    brain.expect(ev::FRAME_META);
+    assert!(brain.idle(), "no window in front, no table");
+    assert!(h.ax_reads.borrow().is_empty());
+
+    // A window in front: its elements, and only that window is read.
+    *h.front.borrow_mut() = Some((APP, 77));
+    *h.tree.borrow_mut() = vec![button("Salvar rascunho", [100, 100, 200, 40], true)];
+    assert!(c.capture_once().unwrap());
+    brain.expect("media");
+    brain.expect(ev::FRAME_META);
+    let table = brain.expect("ax.elements");
+    assert_eq!(table["elements"][0]["title"], json!("Salvar rascunho"));
+    assert_eq!(*h.only.borrow(), Some(77));
+    assert_eq!(h.ax_reads.borrow().last(), Some(&APP));
+    let t = table["table"].as_str().unwrap().to_string();
+
+    let press = |c: &mut Client<MemTransport>, brain: &mut Brain| {
+        command(
+            brain,
+            c,
+            json!([{"cmd_id": "p", "line": "press #1", "frame_seq": 2, "mode": "dry-run",
+                    "element": {"table": t, "n": 1}}]),
+        )
+    };
+    let r = press(&mut c, &mut brain);
+    assert_eq!(r[0]["observed"]["planned"], json!(["ax press #1"]), "{r:?}");
+
+    // The user switched to another app: the table's element is not pressed there.
+    let other = TargetBinding {
+        pid: 999,
+        start_time: 5,
+    };
+    *h.front.borrow_mut() = Some((other, 88));
+    let r = press(&mut c, &mut brain);
+    assert_eq!(r[0]["error"], json!("stale_target"), "{r:?}");
+    assert!(h.acted.borrow().is_empty() && h.posted.borrow().is_empty());
+}

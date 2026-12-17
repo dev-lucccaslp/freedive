@@ -31,6 +31,12 @@ pub trait Capture {
     fn active_display(&self) -> Option<u32> {
         None
     }
+    /// The window in front and its process, for full-screen element tables.
+    /// None when there is none, or when it is kept out of screen captures
+    /// (a window the user's screenshots never show is never read either).
+    fn foreground(&self) -> Option<(TargetBinding, isize)> {
+        None
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -48,6 +54,9 @@ pub trait Accessibility {
     /// Act on an element without the pointer (invoke, focus, set value).
     /// Returns the `observed.via` value: ax-press, ax-focus, ax-insert, ax-value.
     fn act(&mut self, target: TargetBinding, element: &AxElement, action: &AxAction) -> Result<&'static str, String>;
+    /// Read only this top-level window of the target (full screen: the window
+    /// in front), not every window of its process. None: all of them.
+    fn only_window(&mut self, _window: Option<isize>) {}
 }
 
 pub trait Input {

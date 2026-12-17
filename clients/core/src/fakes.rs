@@ -21,6 +21,8 @@ pub struct FakeCapture {
     /// The owner the next frames report (Private mode). None = full screen.
     pub owner: Option<TargetBinding>,
     pub grabs: Rc<RefCell<u32>>,
+    /// The window in front and its process (full-screen element tables).
+    pub front: Rc<RefCell<Option<(TargetBinding, isize)>>>,
 }
 
 impl FakeCapture {
@@ -36,6 +38,7 @@ impl FakeCapture {
             windows: Vec::new(),
             owner: None,
             grabs: Rc::new(RefCell::new(0)),
+            front: Rc::new(RefCell::new(None)),
         }
     }
 }
@@ -61,6 +64,9 @@ impl Capture for FakeCapture {
     fn windows(&self) -> Vec<WindowInfo> {
         self.windows.clone()
     }
+    fn foreground(&self) -> Option<(TargetBinding, isize)> {
+        *self.front.borrow()
+    }
     fn grab(&mut self, _display: u32, plan: &CapturePlan) -> Result<Frame, String> {
         *self.grabs.borrow_mut() += 1;
         // The fixture stands in for whatever the plan allows; Private-mode
@@ -80,9 +86,14 @@ pub struct FakeAccessibility {
     pub tree: Rc<RefCell<Vec<AxNode>>>,
     pub acted: Rc<RefCell<Vec<(String, AxAction)>>>,
     pub reads: Rc<RefCell<Vec<TargetBinding>>>,
+    /// The window the reads are limited to (None: all of the target's).
+    pub only: Rc<RefCell<Option<isize>>>,
 }
 
 impl Accessibility for FakeAccessibility {
+    fn only_window(&mut self, window: Option<isize>) {
+        *self.only.borrow_mut() = window;
+    }
     fn tree(&mut self, target: TargetBinding, _region: [f64; 4], _frame: [u32; 2]) -> Result<Vec<AxNode>, String> {
         self.reads.borrow_mut().push(target);
         Ok(self.tree.borrow().clone())
@@ -185,6 +196,8 @@ pub struct FakeHandles {
     pub released: Rc<RefCell<Vec<Vec<String>>>>,
     pub fail_after: Rc<RefCell<Option<usize>>>,
     pub alive: Rc<RefCell<HashMap<u32, u64>>>,
+    pub front: Rc<RefCell<Option<(TargetBinding, isize)>>>,
+    pub only: Rc<RefCell<Option<isize>>>,
 }
 
 /// Fake backends. `target` makes the fake capture report frames from that
@@ -213,6 +226,8 @@ pub fn backends(target: Option<TargetBinding>) -> (Backends, FakeHandles) {
         released: input.released.clone(),
         fail_after: input.fail_after.clone(),
         alive: probe.alive.clone(),
+        front: capture.front.clone(),
+        only: ax.only.clone(),
     };
     (
         Backends {

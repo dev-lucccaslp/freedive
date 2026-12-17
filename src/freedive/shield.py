@@ -118,6 +118,47 @@ def find_private(lines: list[list[Word]]) -> list[tuple[str, tuple[float, float,
     return out
 
 
+def private_text(text: str) -> tuple[str, list[str]]:
+    """The same rules on plain text (an accessibility element's name or value):
+    each private thing replaced by a marker. (text, kinds found)."""
+    words = [Word(w, (0.0, 0.0, 0.0, 0.0)) for w in text.split(" ")]
+    found = find_private([words])
+    if not found:
+        return text, []
+    kinds: list[str] = []
+    out = text
+    for kind, pattern, check in (("cnpj", _CNPJ, _cnpj_ok), ("cpf", _CPF, _cpf_ok), ("card", _CARD, _luhn_ok)):
+        def sub(m, kind=kind, check=check):
+            if check(re.sub(r"\D", "", m.group())):
+                kinds.append(kind)
+                return "[oculto pelo FreeDive]"
+            return m.group()
+        out = pattern.sub(sub, out)
+    def cvv(m):
+        kinds.append("cvv")
+        return m.group().replace(m.group(1), "[oculto pelo FreeDive]")
+    out = _CVV.sub(cvv, out)
+    if _BALANCE.search(out):
+        out, k = _MONEY.subn("[oculto pelo FreeDive]", out)
+        kinds += ["balance"] * k
+    return out, kinds
+
+
+def redact_elements(elements: list, keys: tuple[str, ...]) -> list[str]:
+    """Covers private text in an element table's text fields, in place.
+    Returns the kinds covered (for the log)."""
+    kinds: list[str] = []
+    for e in elements:
+        if not isinstance(e, dict):
+            continue
+        for k in keys:
+            v = e.get(k)
+            if isinstance(v, str) and v:
+                e[k], found = private_text(v)
+                kinds += found
+    return kinds
+
+
 # ---------------------------------------------------------------- recognizing and covering
 
 TESSERACT_TIMEOUT_S = 6.0

@@ -58,6 +58,8 @@ pub struct WinAx {
     /// Live elements of the last read, indexed by `UiaElement::handle`.
     store: Vec<IUIAutomationElement>,
     last: Vec<UiaElement>,
+    /// Full screen: only this top-level window is read (the one in front).
+    only: Option<isize>,
 }
 
 impl WinAx {
@@ -78,6 +80,7 @@ impl WinAx {
                 uia,
                 cache,
                 store: Vec::new(),
+                only: None,
                 last: Vec::new(),
             })
         }
@@ -180,6 +183,9 @@ impl Accessibility for WinAx {
         // Only the target's own top-level windows: no other process is read.
         let windows = probe::windows();
         for (hwnd, _) in winlist::paint_order(&windows, target).into_iter().rev() {
+            if self.only.is_some_and(|w| w != hwnd) {
+                continue; // full screen: the window in front only, not the app's others
+            }
             // A Store app is read from its CoreWindow: the frame around it
             // belongs to the frame host, and to_ax drops other processes' nodes.
             let (pid, root) = probe::owner_of(probe::hwnd(hwnd));
@@ -197,6 +203,10 @@ impl Accessibility for WinAx {
         }
         let start = probe::memo_start_time();
         Ok(self.last.iter().map(|e| uia::to_ax(e, &start)).collect())
+    }
+
+    fn only_window(&mut self, window: Option<isize>) {
+        self.only = window;
     }
 
     fn act(&mut self, target: TargetBinding, element: &AxElement, action: &AxAction) -> Result<&'static str, String> {

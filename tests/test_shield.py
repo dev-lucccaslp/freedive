@@ -90,3 +90,11 @@ def test_covers_them_on_a_real_frame_on_linux():
     out, covered = asyncio.run(shield.redact(buf.getvalue()))
     assert sorted(covered) == ["balance", "card", "cpf"]
     assert out != buf.getvalue()
+
+
+def test_private_text_on_plain_strings():
+    assert shield.private_text("CPF 529.982.247-25") == ("CPF [oculto pelo FreeDive]", ["cpf"])
+    assert shield.private_text("Cartão 5500 0000 0000 0004")[1] == ["card"]
+    assert shield.private_text("Saldo: R$ 1.234,56")[0] == "Saldo: [oculto pelo FreeDive]"
+    assert shield.private_text("Preço: R$ 6,12") == ("Preço: R$ 6,12", []), "a price is not a balance"
+    assert shield.private_text("Pedido 12345678901")[1] == [], "11 digits that are not a valid CPF stay"

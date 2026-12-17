@@ -466,6 +466,7 @@ class Settings:
     bar_voice: bool = True  # the bar opens listening (Ctrl+D switches to typing)
     action_speed: str = "instant"  # Tela toda: how long FreeDive's own cursor glides to each spot
     fast_steps: bool = True  # Claude plan: Haiku runs the plain steps, the chosen model plans and fixes
+    screen_elements: bool = True  # whole screen: the window in front's controls go to the model, clicked by name
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
     plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
     routines: dict = field(default_factory=dict)  # name -> requests, done again in order (routines.py)
@@ -794,7 +795,8 @@ def memory_text(s: Settings, skip: str = "", conversation: str = "", spoken: boo
 
 
 def client_command(exe: str, port: int, text: str, mode: str, app: str | None, seconds: int,
-                   drive_consent: bool = False, memory_file: str | None = None) -> list[str]:
+                   drive_consent: bool = False, memory_file: str | None = None,
+                   screen_elements: bool = False) -> list[str]:
     text = " ".join(text.split())
     if not text:
         raise RequestError("Escreva o que o FreeDive deve fazer.")
@@ -815,6 +817,11 @@ def client_command(exe: str, port: int, text: str, mode: str, app: str | None, s
         cmd.append("--ask-confirm")
     if app:
         cmd += ["--private", app]
+    elif screen_elements:
+        # The whole screen: the client also reads the window in front's controls
+        # (only that window, never one hidden from captures), so the model can
+        # press "Salvar" by name instead of guessing where it is.
+        cmd.append("--foreground-elements")
     if memory_file:
         cmd += ["--memory-file", memory_file]
     cmd += ["--seconds", str(seconds)]

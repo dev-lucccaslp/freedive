@@ -602,3 +602,13 @@ def test_timings_panel_from_the_brain_clocks():
     assert rows["Tela reagiu (média)"] == "120 ms"
     assert rows["Ações"] == "2" and rows["Total"] == "4,2 s"
     assert core.timing_summary({}, 3.0) == [], "nothing measured, no panel"
+
+
+def test_whole_screen_requests_can_read_the_window_in_front():
+    base = ("fd.exe", 9, "abre o menu", )
+    drive = core.client_command(*base, "drive", None, 60, drive_consent=True, screen_elements=True)
+    assert "--foreground-elements" in drive
+    assert "--foreground-elements" not in core.client_command(*base, "drive", None, 60, drive_consent=True)
+    app = core.client_command(*base, "background", "msedge", 60, screen_elements=True)
+    assert "--foreground-elements" not in app and "--private" in app, "No app already reads its app"
+    assert core.Settings().screen_elements is True
