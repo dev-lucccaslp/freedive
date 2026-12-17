@@ -10,7 +10,7 @@
   <img src="https://img.shields.io/badge/API%20key-not%20needed-1FA971" alt="No API key needed">
   <a href="https://freedive.run"><img src="https://img.shields.io/badge/site-freedive.run-4AA3DC" alt="freedive.run"></a>
   <a href="https://github.com/sponsors/dev-lucccaslp"><img src="https://img.shields.io/badge/sponsor-GitHub-E8756D?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
-  <a href="https://x.com/_freedrive"><img src="https://img.shields.io/badge/follow-%40__freedrive-0F1720?logo=x&logoColor=white" alt="Follow FreeDive on X"></a>
+  <a href="https://x.com/_freedive"><img src="https://img.shields.io/badge/follow-%40__freedive-0F1720?logo=x&logoColor=white" alt="Follow FreeDive on X"></a>
 </p>
 
 <p align="center"><b>A Skydive-style screen agent for Windows and Linux. Say it, it dives in.</b><br>
