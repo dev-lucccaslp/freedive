@@ -978,7 +978,12 @@ def describe_command(line: str) -> tuple[str, str] | None:
     verb, _, rest = line.partition(" ")
     verb = verb.lower()
     target = rest.split()[0] if rest.split() and rest.split()[0].startswith("#") else ""
-    on = f" no elemento {target}" if target else ""
+    # A question from the brain names the element: press #10 (button "Finalizar compra").
+    named = re.search(r'\((?:[^"()]*)"((?:[^"\\]|\\.)*)"\)\s*$', rest) if target else None
+    name = re.sub(r"\\(.)", r"\1", named.group(1)) if named else ""
+    if named:
+        rest = rest[: named.start()].rstrip()
+    on = f" em “{name}”" if name else f" no elemento {target}" if target else ""
     if verb == "say":
         return "say", _quoted(rest)
     if verb == "done":
@@ -992,7 +997,7 @@ def describe_command(line: str) -> tuple[str, str] | None:
         return "act", f"{what}{on}" if target else f"{what} na tela"
     if verb == "press":
         if target:
-            return "act", f"Acionando o elemento {target}"
+            return "act", f"Apertando “{name}”" if name else f"Acionando o elemento {target}"
         return "act", f"Tecla {rest.strip()}"
     if verb == "scroll":
         return "act", "Rolando a tela"

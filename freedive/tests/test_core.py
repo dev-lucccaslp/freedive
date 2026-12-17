@@ -613,3 +613,10 @@ def test_whole_screen_requests_can_read_the_window_in_front():
     app = core.client_command(*base, "background", "msedge", 60, screen_elements=True)
     assert "--foreground-elements" not in app and "--private" in app, "No app already reads its app"
     assert core.Settings().screen_elements is True
+
+
+def test_a_question_names_the_element_it_is_about():
+    assert core.describe_command('press #10 (button "Finalizar compra")') == ("act", "Apertando “Finalizar compra”")
+    assert core.describe_command('type #3 "oi" (field "Mensagem")') == ("act", "Digitando “oi” em “Mensagem”")
+    assert core.describe_command('press #10 (button in "Excluir conversa")')[1] == "Apertando “Excluir conversa”"
+    assert core.describe_command("press #4") == ("act", "Acionando o elemento #4"), "without a name, as before"

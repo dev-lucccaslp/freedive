@@ -213,11 +213,34 @@ def visible_app_executables() -> list[str]:
             pid = wintypes.DWORD()
             user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
             if pid.value != own and (exe := _exe_of(pid.value)):
+                if exe.lower() == "applicationframehost.exe":
+                    exe = _hosted_app_exe(hwnd) or exe  # a Store app: the app inside the frame
                 names.append(exe)
         return True
 
     user32.EnumWindows(each, 0)
     return names
+
+
+def _hosted_app_exe(frame: int) -> str | None:
+    """A Store app's window is a frame owned by ApplicationFrameHost; the app
+    itself (CalculatorApp.exe, Notepad.exe) owns the CoreWindow inside it."""
+    found: list[str] = []
+
+    @WNDENUMPROC
+    def child(hwnd, _):
+        cls = ctypes.create_unicode_buffer(64)
+        user32.GetClassNameW(hwnd, cls, 64)
+        if cls.value == "Windows.UI.Core.CoreWindow":
+            pid = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+            if exe := _exe_of(pid.value):
+                found.append(exe)
+                return False
+        return True
+
+    user32.EnumChildWindows(frame, child, 0)
+    return found[0] if found else None
 
 
 # ---------------------------------------------------------------- job object
