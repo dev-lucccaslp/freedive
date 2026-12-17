@@ -108,6 +108,13 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:14px 14px 18px;d
 
 .run{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:8px;user-select:text}
 .run .q{font-weight:600;font-size:14.5px;letter-spacing:-.01em}
+.shotbtn{justify-self:start;font:inherit;font-size:12.5px;font-weight:600;color:var(--blue);background:var(--sky);border:0;border-radius:999px;padding:5px 12px;cursor:pointer}
+.shotbox{position:fixed;inset:0;z-index:50;background:rgba(8,12,18,.82);display:grid;grid-template-rows:1fr auto;gap:12px;padding:18px}
+.shotbox .pair{display:grid;gap:12px;grid-auto-rows:minmax(0,1fr);overflow:auto}
+.shotbox figure{margin:0;display:grid;gap:6px;min-height:0}
+.shotbox figcaption{color:#fff;font-weight:600;font-size:13px}
+.shotbox img{width:100%;height:100%;object-fit:contain;border-radius:10px;background:#000}
+.shotbox .close{justify-self:center;font:inherit;font-weight:600;border:0;border-radius:999px;padding:8px 22px;cursor:pointer}
 .meta{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-size:11.5px;font-weight:500;padding:2px 8px;border-radius:999px;background:var(--sky);color:var(--blue)}
 .chip.sim{background:var(--seg);color:var(--muted)}
@@ -392,8 +399,38 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   const end = r.status === 'running'
    ? `<div class="end"><span class="dots"><i></i><i></i><i></i></span>${r.steps.length ? 'Trabalhando' : 'Olhando a tela'}</div>`
    : `<div class="end ${r.status === 'done' ? 'ok' : 'bad'}"><b>${esc(r.title)}</b>${r.detail ? ' · ' + esc(r.detail) : ''}</div>`;
-  return `<article class="run"><div class="q">${esc(r.text)}</div><div class="meta"><span class="chip ${r.mode === 'dry-run' ? 'sim' : ''}">${esc(MODE_NAME[r.mode] || r.mode)}</span>${r.app ? `<span class="chip">só em ${esc(r.app)}</span>` : ''}</div>${steps ? `<div class="steps">${steps}</div>` : ''}${end}</article>`;
+  const shots = r.shots && r.shots.length && /^\d+$/.test(r.shot || '')
+   ? `<button type="button" class="shotbtn" data-shot="${r.shot}" data-w="${r.shots.filter(w => w === 'before' || w === 'after').join(',')}">Antes e depois</button>` : '';
+  return `<article class="run"><div class="q">${esc(r.text)}</div><div class="meta"><span class="chip ${r.mode === 'dry-run' ? 'sim' : ''}">${esc(MODE_NAME[r.mode] || r.mode)}</span>${r.app ? `<span class="chip">só em ${esc(r.app)}</span>` : ''}</div>${steps ? `<div class="steps">${steps}</div>` : ''}${end}${shots}</article>`;
  };
+
+ // Before and after: the pictures stay on this PC; fetched with the window's token, shown as data URLs.
+ const shotURL = async (id, w) => {
+  const r = await fetch(`/api/shot?id=${id}&w=${w}`, {headers: {'X-FD': T}});
+  if (!r.ok) return '';
+  const b = await r.blob();
+  return await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+ };
+ document.addEventListener('click', async e => {
+  const btn = e.target.closest && e.target.closest('.shotbtn');
+  if (!btn) return;
+  const box = document.createElement('div');
+  box.className = 'shotbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Antes e depois');
+  box.innerHTML = '<div class="pair"></div><button type="button" class="close">Fechar</button>';
+  const close = () => { box.remove(); btn.focus(); };
+  box.querySelector('.close').onclick = close;
+  box.addEventListener('keydown', k => { if (k.key === 'Escape') close(); });
+  document.body.appendChild(box);
+  box.querySelector('.close').focus();
+  for (const w of btn.dataset.w.split(',').filter(Boolean)) {
+   const url = await shotURL(btn.dataset.shot, w);
+   if (!url) continue;
+   const fig = document.createElement('figure');
+   fig.innerHTML = `<figcaption>${w === 'before' ? 'Antes' : 'Depois'}</figcaption><img alt="A tela ${w === 'before' ? 'antes' : 'depois'} do pedido">`;
+   fig.querySelector('img').src = url;
+   box.querySelector('.pair').appendChild(fig);
+  }
+ });
 
  const dark = matchMedia('(prefers-color-scheme: dark)');
  let theme = 'system';

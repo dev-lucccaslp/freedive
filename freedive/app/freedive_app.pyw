@@ -49,6 +49,8 @@ DATA = HOME / "data"
 SETTINGS = DATA / "settings.json"
 LOGS = DATA / "logs"
 RUNS = DATA / "runs"
+HISTORY = DATA / "history"  # before/after pictures of the latest requests, on this PC only
+HISTORY_KEEP = 20
 MEMORY_FILE = DATA / "memory.txt"
 CHAT_MEMORY = DATA / "memory-chat.txt"  # what a question asked while a request runs gets as context  # what the next request's model gets as memory
 CLIENT = HOME / "bin" / osapi.CLIENT_EXE
@@ -563,6 +565,8 @@ class Run:
     title: str = ""
     detail: str = ""
     started: float = dataclasses.field(default_factory=time.monotonic)
+    shot: str = ""  # its before/after pictures in data/history (Tela toda and No app only)
+    shots: list = dataclasses.field(default_factory=list)  # which are there: "before", "after"
 
 
 class FreeDive:
@@ -834,6 +838,9 @@ class FreeDive:
         if mode == "drive":
             self.bubble.agent("Tire a mão do mouse e do teclado: vou usar a tela. Esc duas vezes para parar.")
         self.bump()
+        if mode in ("drive", "background"):
+            run.shot = str(time.time_ns())
+            threading.Thread(target=self._shoot, args=(run, "before"), daemon=True, name="shot").start()
         threading.Thread(target=self._work, args=(run, cmd), daemon=True).start()
 
     def _note(self, text: str, reply: str, title: str = "Rotina") -> None:
@@ -1066,6 +1073,28 @@ class FreeDive:
             pass
         self._finish(run, core.parse_client("".join(out), "".join(err), proc.returncode))
 
+    def _shoot(self, run: Run, which: str, delay: float = 0.0) -> None:
+        """The screen as it is, kept on this PC only (data/history), for the
+        history's before and after. FreeDive's own bar and pointer are left out
+        of every capture. The newest HISTORY_KEEP requests keep theirs."""
+        if delay:
+            time.sleep(delay)
+        try:
+            from PIL import ImageGrab
+
+            img = ImageGrab.grab(all_screens=True)
+            img.thumbnail((1600, 1600))
+            HISTORY.mkdir(parents=True, exist_ok=True)
+            img.convert("RGB").save(HISTORY / f"{run.shot}-{which}.jpg", quality=70)
+            old = sorted(HISTORY.glob("*.jpg"))
+            for f in old[: max(0, len(old) - 2 * HISTORY_KEEP)]:
+                f.unlink(missing_ok=True)
+        except Exception:  # noqa: BLE001 - a picture missing never stops a request
+            return
+        with self.lock:
+            run.shots.append(which)
+        self.bump()
+
     def _finish(self, run: Run, o: core.Outcome) -> None:
         with self.lock:
             if not any(s[0] == "say" for s in run.steps):
@@ -1099,6 +1128,8 @@ class FreeDive:
                 self.convo = (self.convo + [dict(turn, at=time.time())])[-12:]
         self.bump()
         self._face = None
+        if run.shot:
+            threading.Thread(target=self._shoot, args=(run, "after", 0.6), daemon=True, name="shot").start()
         if turn is None:
             self.bubble.hide()
             self.bubble.state("idle", "")
@@ -1656,6 +1687,13 @@ def make_handler(fd: FreeDive):
                 if query.get("wait") == ["1"] and since.lstrip("-").isdigit():
                     fd.wait_change(int(since))
                 return self._json({"v": fd.v} if since == str(fd.v) else fd.state())
+            if url.path == "/api/shot":
+                q = parse_qs(url.query)
+                shot, which = q.get("id", [""])[0], q.get("w", [""])[0]
+                path = HISTORY / f"{shot}-{which}.jpg"
+                if shot.isdigit() and which in ("before", "after") and path.is_file():
+                    return self._send(200, path.read_bytes(), "image/jpeg")
+                return self._json({"error": "não encontrado"}, 404)
             if url.path == "/api/apps":
                 try:
                     return self._json({"apps": core.apps_for_picker(osapi.visible_app_executables())})
