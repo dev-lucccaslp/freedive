@@ -29,8 +29,11 @@ def top_level_names(path: Path) -> set[str]:
     return names
 
 
+APP_MODULES = ["freedive_app.pyw"] + sorted(p.name for p in APP.glob("app_*.py"))
+
+
 def test_both_platforms_have_every_name_the_app_uses():
-    app = (APP / "freedive_app.pyw").read_text(encoding="utf-8")
+    app = "\n".join((APP / m).read_text(encoding="utf-8") for m in APP_MODULES)
     used = set(re.findall(r"osapi\.(\w+)\b", app)) - {"py"}
     assert used, "the app goes through osapi"
     assert "winapi." not in app.replace("winapi.py", ""), "no direct Windows calls left in the app"
@@ -126,3 +129,26 @@ def test_guide_drawings_render_where_they_go():
     # The circle's ring is coral at its edge, and its middle stays see-through.
     assert img.getpixel((500 + 40 - 2 - x0, 400 - y0))[3] > 0
     assert img.getpixel((500 - x0, 400 - y0))[3] == 0
+
+
+def test_every_installer_copies_every_app_module():
+    """install.ps1, install.sh (and so the Linux package) and the Windows
+    installer's payload each list the app's files by hand: none may miss one."""
+    import re as _re
+
+    root = APP.parent
+    lists = {
+        "install.ps1": (root / "install.ps1").read_text(encoding="utf-8"),
+        "install.sh": (root / "install.sh").read_text(encoding="utf-8"),
+        "windows-installer.yml": (root.parent / ".github" / "workflows" / "windows-installer.yml").read_text(encoding="utf-8"),
+    }
+    imported = set()
+    for m in APP_MODULES:
+        for name in _re.findall(r"^(?:from|import) (\w+)", (APP / m).read_text(encoding="utf-8"), _re.M):
+            if (APP / f"{name}.py").exists():
+                imported.add(f"{name}.py")
+    assert {"app_paths.py", "app_window.py", "freedive_core.py"} <= imported
+    shared = imported - {"winapi.py", "linuxapi.py", "bar.py", "x11layer.py"}
+    for where, text in lists.items():
+        missing = sorted(f for f in shared if f not in text)
+        assert not missing, f"{where} does not copy {missing}"
