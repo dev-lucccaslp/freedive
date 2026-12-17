@@ -105,7 +105,7 @@ that needs no key and no network. Change it any time in Settings (the gear).
 
 - **Privacy shield.** Before the screen goes to the AI, FreeDive covers ID numbers (CPF, CNPJ),
   card numbers, security codes and account balances, on your PC, with Windows' own text
-  recognition (about 20 ms a frame). The model is told the boxes are FreeDive's and works around them.
+  recognition (about 20 ms a frame) or, on Linux, Tesseract (`sudo apt install tesseract-ocr`). The model is told the boxes are FreeDive's and works around them.
 - **Both plans, no key.** It runs on the ChatGPT or Claude plan you already pay for. With both
   signed in, when one hits its usage limit mid-request, the other goes on with the same step.
 - **Instant.** Common commands ("rola pra baixo", "nova aba", "abre o Chrome") run in half a
@@ -314,7 +314,7 @@ Gemini Live or OpenAI Realtime hears you and watches the screen continuously.
 
 | What | Goes to | When |
 |---|---|---|
-| Screen frames (in In app: that app's windows only), with ID numbers, cards and balances covered by the privacy shield on Windows | the model you picked (through the CLI, your OpenAI or Anthropic account) | once per planning turn, while a request runs |
+| Screen frames (in In app: that app's windows only), with ID numbers, cards and balances covered by the privacy shield (Windows, and Linux with tesseract-ocr) | the model you picked (through the CLI, your OpenAI or Anthropic account) | once per planning turn, while a request runs |
 | Before/after pictures of the screen | nowhere: `data\history`, the latest 20 requests | Whole screen and In app requests |
 | The request, the conversation of the last 15 minutes, your notes | the same model | with each request |
 | Your voice | by default nowhere: transcribed on your PC | unless you pick OpenAI's transcription or a realtime Live model |

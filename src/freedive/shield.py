@@ -1,14 +1,15 @@
 """Privacy shield: private data is covered on the screenshot before it goes
 to the model.
 
-Windows' own text recognition (Windows.Media.Ocr, on this PC, about 20 ms a
-frame) reads the frame; CPF and CNPJ numbers, card numbers (checked with the
+Windows' own text recognition (Windows.Media.Ocr, about 20 ms a frame) or,
+on Linux, Tesseract (the `tesseract` program from the distribution, under a
+second a frame) reads the frame; CPF and CNPJ numbers, card numbers (checked with the
 Luhn sum), security codes and account balances are covered with a solid box,
 and the model is told that the boxes are FreeDive's. Nothing is sent
 anywhere to do this.
 
-Where the recognizer is missing (Linux, or the `shield` extra not installed)
-`available()` is False and frames go as they are; the app says so. A frame
+Where the recognizer is missing (the `shield` extra on Windows, the
+tesseract-ocr package on Linux) `available()` is False and frames go as they are; the app says so. A frame
 the recognizer fails on also goes as it is, logged: the shield helps, it is
 not a guarantee.
 
@@ -119,8 +120,64 @@ def find_private(lines: list[list[Word]]) -> list[tuple[str, tuple[float, float,
 
 # ---------------------------------------------------------------- recognizing and covering
 
+TESSERACT_TIMEOUT_S = 6.0
+
+
+def _tesseract() -> str | None:
+    import shutil
+
+    return shutil.which("tesseract")
+
+
+def _tesseract_langs(exe: str) -> str:
+    """por+eng+spa, as far as they are installed (eng at least)."""
+    import subprocess
+
+    try:
+        have = set(subprocess.run([exe, "--list-langs"], capture_output=True, text=True, timeout=5).stdout.split())
+    except (OSError, subprocess.SubprocessError):
+        have = set()
+    return "+".join([lang for lang in ("por", "eng", "spa") if lang in have] or ["eng"])
+
+
+def parse_tsv(tsv: str) -> list[list[Word]]:
+    """Tesseract's TSV output as lines of words (level 5 rows, grouped by
+    block, paragraph and line)."""
+    lines: dict[tuple[str, str, str], list[Word]] = {}
+    for row in tsv.splitlines()[1:]:
+        cols = row.split("\t")
+        if len(cols) < 12 or cols[0] != "5" or not cols[11].strip():
+            continue
+        try:
+            x, y, w, h = (float(c) for c in cols[6:10])
+        except ValueError:
+            continue
+        lines.setdefault((cols[2], cols[3], cols[4]), []).append(Word(cols[11].strip(), (x, y, w, h)))
+    return list(lines.values())
+
+
+async def _recognize_tesseract(jpeg: bytes) -> list[list[Word]]:
+    import asyncio
+    import subprocess
+
+    exe = _tesseract()
+    if exe is None:
+        return []
+
+    def run() -> str:
+        out = subprocess.run([exe, "stdin", "stdout", "-l", _tesseract_langs(exe), "--psm", "11", "tsv"],
+                             input=jpeg, capture_output=True, timeout=TESSERACT_TIMEOUT_S)
+        if out.returncode != 0:
+            raise RuntimeError("tesseract failed")
+        return out.stdout.decode("utf-8", "replace")
+
+    return parse_tsv(await asyncio.to_thread(run))
+
+
 def available() -> bool:
-    """The Windows text recognizer is here (and has a language)."""
+    """A text recognizer is here: Windows' own (with a language), or Tesseract on Linux."""
+    if sys.platform.startswith("linux"):
+        return _tesseract() is not None
     if sys.platform != "win32":
         return False
     try:
@@ -136,6 +193,8 @@ def available() -> bool:
 
 
 async def _recognize(jpeg: bytes) -> list[list[Word]]:
+    if sys.platform != "win32":
+        return await _recognize_tesseract(jpeg)
     from winrt.windows.graphics.imaging import BitmapDecoder
     from winrt.windows.media.ocr import OcrEngine
     from winrt.windows.storage.streams import DataWriter, InMemoryRandomAccessStream

@@ -101,6 +101,7 @@ fi
 rm -rf "$SRC_COPY"
 "$PY" -B -c "import freedive.cli, pydantic_core; print('  cérebro ok')" || fail "o cérebro não carrega"
 "$PY" -B -c "import Xlib, secretstorage" || fail "faltam os módulos do app para Linux"
+have tesseract || warn "sem tesseract: o escudo de privacidade fica desligado (Ubuntu: sudo apt install tesseract-ocr tesseract-ocr-por)"
 "$PY" -B -c "import tkinter" 2>/dev/null || warn "este Python não tem tkinter: a gota na tela fica de fora (Ubuntu: sudo apt install python3-tk)"
 if "$PY" -B -c "from freedive.audio import local_speech as l; import sys; sys.exit(0 if l.runtime_available() else 1)"; then
   if [ "$VOICE" = 1 ] && ! "$PY" -B -c "from freedive.audio import local_speech as l; import sys; sys.exit(0 if l.installed('parakeet:v3') else 1)"; then

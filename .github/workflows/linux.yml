@@ -46,6 +46,10 @@ jobs:
         run: |
           python3 -m venv .venv
           .venv/bin/python -m pip install --quiet --disable-pip-version-check -e '.[dev]'
+      - name: Privacy shield with Tesseract (real text recognition)
+        run: |
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por fonts-dejavu-core
+          .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_shield.py
       - name: End to end on Xvfb (real X11, AT-SPI and GTK windows)
         run: FREEDIVE_PYTHON="$PWD/.venv/bin/python" clients/linux/scripts/e2e.sh
 

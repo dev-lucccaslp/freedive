@@ -60,3 +60,33 @@ def test_covers_them_on_a_real_frame():
     out, covered = asyncio.run(shield.redact(buf.getvalue()))
     assert sorted(covered) == ["balance", "card", "cpf"]
     assert out != buf.getvalue()
+
+
+def test_tesseract_tsv_lines():
+    tsv = ("level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+           "4\t1\t1\t1\t1\t0\t60\t60\t300\t30\t-1\t\n"
+           "5\t1\t1\t1\t1\t1\t60\t60\t40\t30\t95\tCPF:\n"
+           "5\t1\t1\t1\t1\t2\t110\t60\t180\t30\t93\t529.982.247-25\n"
+           "5\t1\t2\t1\t1\t1\t60\t120\t80\t30\t90\tSaldo\n"
+           "5\t1\t2\t1\t1\t2\t150\t120\t10\t30\t10\t \n")
+    lines = shield.parse_tsv(tsv)
+    assert [[w.text for w in line] for line in lines] == [["CPF:", "529.982.247-25"], ["Saldo"]]
+    assert lines[0][1].box == (110.0, 60.0, 180.0, 30.0)
+    assert [k for k, _ in shield.find_private(lines)] == ["cpf"]
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux") or not shield.available(), reason="tesseract needed")
+def test_covers_them_on_a_real_frame_on_linux():
+    from PIL import Image, ImageDraw, ImageFont
+
+    img = Image.new("RGB", (1280, 720), "white")
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype("DejaVuSans.ttf", 24)
+    for i, t in enumerate(["Saldo disponivel", "R$ 12.345,67", "CPF: 529.982.247-25",
+                           "Numero do cartao: 5500 0000 0000 0004", "Preco do euro hoje: R$ 6,12"]):
+        d.text((60, 60 + i * 60), t, fill="black", font=f)
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=90)
+    out, covered = asyncio.run(shield.redact(buf.getvalue()))
+    assert sorted(covered) == ["balance", "card", "cpf"]
+    assert out != buf.getvalue()
