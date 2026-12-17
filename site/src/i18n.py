@@ -255,6 +255,14 @@ T = {
     "inst_p": ("Sem administrador. Atalho no Menu Iniciar e na Área de Trabalho.",
                "No administrator needed. A shortcut in the Start menu and on the desktop.",
                "Sin administrador. Acceso directo en el menú Inicio y en el escritorio."),
+    "inst_dl": ("Baixar para Windows", "Download for Windows", "Descargar para Windows"),
+    "inst_dl_note": ("Windows 10 e 11, sem administrador. Ao abrir, o Windows pode avisar que o editor é desconhecido "
+                     "(o instalador ainda não é assinado): Mais informações, depois Executar assim mesmo.",
+                     "Windows 10 and 11, no administrator. Windows may warn that the publisher is unknown "
+                     "(the installer is not signed yet): More info, then Run anyway.",
+                     "Windows 10 y 11, sin administrador. Windows puede avisar que el editor es desconocido "
+                     "(el instalador aún no está firmado): Más información, luego Ejecutar de todas formas."),
+    "inst_src": ("Ou compile do código · PowerShell", "Or build from source · PowerShell", "O compílalo desde el código · PowerShell"),
     "inst_tools": ("# ferramentas, uma vez só", "# tools, once", "# herramientas, una sola vez"),
     "inst_where": ("Instala em %USERPROFILE%\\FreeDive", "Installs to %USERPROFILE%\\FreeDive", "Se instala en %USERPROFILE%\\FreeDive"),
     "inst_linux": ("Linux (beta) · bash", "Linux (beta) · bash", "Linux (beta) · bash"),

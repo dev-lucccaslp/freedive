@@ -32,7 +32,17 @@ Code CLI signed in on your PC, so no API key is needed. Speech is turned into te
 
 ## Install
 
-Windows 10 or 11. You build it from this repository; no administrator rights are needed.
+**Windows 10 or 11: [download FreeDive-Setup.exe](https://github.com/dev-lucccaslp/freedive/releases/latest/download/FreeDive-Setup.exe)**
+and open it. No administrator, git, Rust or terminal. It installs into `%USERPROFILE%\FreeDive`,
+adds a **FreeDive** shortcut to the Start menu (and, if you tick it, the desktop), and at the end
+downloads a Python for FreeDive and the brain's libraries into that folder (internet needed once).
+Tick "Download the on-device voice now" to get the speech model (about 670 MB) right away; else the
+app offers it in Settings > Voice. Windows may warn that the publisher is unknown, because the
+installer is not signed yet: More info, then Run anyway. Uninstall it from Windows' Apps list.
+
+### Build from source
+
+No administrator rights are needed.
 
 ```powershell
 winget install Rustlang.Rustup          # Rust
@@ -329,7 +339,7 @@ brings an app forward on another monitor, the next screenshot follows it.
 
 ## Roadmap
 
-- A signed installer, so you do not need to build it yourself.
+- A signed installer (today's FreeDive-Setup.exe is not signed yet).
 - Pause and resume after a takeover, as Skydive does when you stop moving the pointer.
 - Custom instructions in Settings ("use Outlook for email").
 - More languages for the interface (it speaks Portuguese today; requests work in any language).

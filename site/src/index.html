@@ -65,6 +65,8 @@ section{padding:clamp(88px,11vw,140px) 0}
  background:var(--accent);color:var(--on-accent);font:600 16px/1 var(--sans);text-decoration:none;white-space:nowrap;cursor:pointer;
  transition:transform .2s var(--ease),background .2s,box-shadow .2s;box-shadow:0 8px 20px -10px rgb(31 111 178/.7)}
 .btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(1px) scale(.98)}
+.install .dl{display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 auto 26px;text-align:center}
+.install .dl small{color:var(--muted);max-width:62ch;font-size:13px;line-height:1.5}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);box-shadow:none}
 .btn.ghost:hover{background:var(--surface)}
 .btn.sm{min-height:36px;padding:0 16px;font-size:14px}
@@ -580,8 +582,12 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
  <div class="wrap">
   <h2 class="rv">{{t.inst_h}}</h2>
   <p class="sub rv" style="--i:1">{{t.inst_p}}</p>
+  <div class="dl rv" style="--i:2">
+   <a class="btn" href="https://github.com/dev-lucccaslp/freedive/releases/latest/download/FreeDive-Setup.exe"><svg class="i" aria-hidden="true"><use href="#i-windows-logo"/></svg>{{t.inst_dl}}</a>
+   <small>{{t.inst_dl_note}}</small>
+  </div>
   <div class="term rv" style="--i:2">
-   <div class="thead"><span>PowerShell</span><button id="copy" type="button" data-target="cmd" data-copy="{{a.copy}}" data-copied="{{a.copied}}" data-fail="{{a.copy_fail}}"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>{{t.copy}}</span></button></div>
+   <div class="thead"><span>{{t.inst_src}}</span><button id="copy" type="button" data-target="cmd" data-copy="{{a.copy}}" data-copied="{{a.copied}}" data-fail="{{a.copy_fail}}"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>{{t.copy}}</span></button></div>
 <pre id="cmd"><span class="c">{{t.inst_tools}}</span>
 <span class="p">› </span>winget install Rustlang.Rustup astral-sh.uv
 <span class="p">› </span>winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
