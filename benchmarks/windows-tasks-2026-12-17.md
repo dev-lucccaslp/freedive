@@ -8,8 +8,10 @@ real model (Claude Sonnet through the Claude Code CLI), real clicks.
 | Tela toda, by pixels (before) | 4/8 | 15.2 s | 1.7 s | 8 |
 | Tela toda, by element, Haiku steps on | 6/8 | 13.4 s | 1.9 s | 8 |
 | Tela toda, by element, Haiku steps off | 7/8 | 7.3 s | 1.7 s | 6 |
-| **Tela toda, by element, Haiku off, scroll fixed (final)** | **7/8** | **8.5 s** | **1.7 s** | **5** |
-| No app (final) | 7/8 | 9.6 s | 1.7 s | 5 |
+| Tela toda, by element, Haiku off, scroll fixed (0.6.0) | 7/8 | 8.5 s | 1.7 s | 5 |
+| No app (0.6.0) | 7/8 | 9.6 s | 1.7 s | 5 |
+| **Tela toda, + clicks snapped to elements, press-once rule** | **8/8** | **6.9 s** | **1.5 s** | **6** |
+| **No app, same** | **8/8** | **10.2 s** | **1.4 s** | **6.5** |
 
 Bugs it found and that are fixed:
 
@@ -20,7 +22,8 @@ Bugs it found and that are fixed:
 - Scrolling: pixels were sent as wheel lines, upwards on Windows.
 - Haiku steps repeated actions (a counter clicked 12 times for 3); off by default now.
 
-Still failing, next to work on:
+Fixed after 0.6.0, and now 8/8 in both modes:
 
-- Tela toda, rolar: "Carregar mais" clicked 3 times too many (Itens: 100 for 40).
-- No app, lista: the city was not applied ("Cidade:"), a dropdown in a background window.
+- A left click inside a listed button is pressed as that element: the model had
+  clicked the taskbar at the screen's edge trying to reach "Carregar mais".
+- The prompt says to press a load-more or add button once per turn and look first.
