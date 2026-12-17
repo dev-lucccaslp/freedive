@@ -165,16 +165,24 @@ def norm(text: str) -> str:
     return " ".join(text.split()).casefold().rstrip(".")
 
 
-def window_titled(title: str, exe_hint: str | None = None) -> int:
+def windows_titled(title: str, prefix: bool = False) -> list[int]:
+    """Visible windows with this title (or starting with it and a space:
+    File Explorer adds " – Explorador de Arquivos")."""
     found: list[int] = []
 
     @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
     def cb(h, _):
-        if user32.IsWindowVisible(h) and title_of(h) == title:
+        t = title_of(h)
+        if user32.IsWindowVisible(h) and (t == title or prefix and t.startswith(title + " ")):
             found.append(h)
         return True
 
     user32.EnumWindows(cb, 0)
+    return found
+
+
+def window_titled(title: str, prefix: bool = False) -> int:
+    found = windows_titled(title, prefix)
     return found[0] if found else 0
 
 
@@ -229,7 +237,7 @@ class Target:
             (self.folder / "foto.png").write_bytes(b"")
             subprocess.Popen(["explorer.exe", str(self.folder)])
             for _ in range(30):
-                self.hwnd = window_titled(self.folder.name)
+                self.hwnd = window_titled(self.folder.name, prefix=True)
                 if self.hwnd:
                     time.sleep(1.0)
                     return ""
@@ -250,8 +258,14 @@ class Target:
         kind = self.task.get("app", "page")
         if kind == "page" and self.edge:
             close_profile(self.edge, self.profile)
+        elif kind == "explorer":
+            # Every window of the test folder (one may be left from an earlier run);
+            # WM_CLOSE closes the window only, never explorer.exe itself.
+            for h in windows_titled(self.folder.name, prefix=True):
+                user32.PostMessageW(h, 0x0010, 0, 0)
+            time.sleep(1.0)
         elif self.hwnd:
-            user32.PostMessageW(self.hwnd, 0x0010, 0, 0)  # WM_CLOSE: only this window, never explorer.exe itself
+            user32.PostMessageW(self.hwnd, 0x0010, 0, 0)  # WM_CLOSE: only this window
             time.sleep(1.0)
 
 
