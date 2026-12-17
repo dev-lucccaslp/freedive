@@ -1,0 +1,17 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Correio: Caixa de entrada</title><style>body{font:17px "Segoe UI",system-ui,sans-serif;margin:0;background:#eef2f6;color:#18212b}main{max-width:720px;margin:40px auto;background:#fff;border:1px solid #d6dde5;border-radius:12px;padding:28px 36px}h1{font-size:24px;margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 6px}input[type=text],input[type=email],select,textarea{width:100%;box-sizing:border-box;font:inherit;padding:9px 11px;border:1px solid #b9c3ce;border-radius:8px}button{font:inherit;font-weight:600;padding:9px 18px;margin:12px 8px 0 0;border-radius:8px;border:1px solid #9aa8b6;background:#fff;cursor:pointer}button.primary{background:#1f6feb;color:#fff;border:0}.row{display:flex;gap:16px}.row>*{flex:1}</style>
+<style>main{max-width:900px}.mail{display:flex;gap:14px;align-items:center;padding:12px 6px;border-bottom:1px solid #e3e8ee}.mail b{min-width:170px}.mail span{flex:1;color:#3a4756}#leitura{margin-top:18px;padding:16px;border:1px solid #d6dde5;border-radius:10px;display:none}</style></head><body><main>
+<h1>Caixa de entrada</h1><div id="lista"></div>
+<section id="leitura" aria-label="Mensagem aberta"><h2 id="assunto"></h2><p id="corpo"></p>
+<label for="resp">Responder</label><textarea id="resp" rows="3"></textarea>
+<button class="primary" onclick="enviar()">Enviar</button><button onclick="arquivar(atual)">Arquivar</button></section>
+<script>
+const mails=[{de:'Marina Costa',assunto:'Orçamento da reforma',corpo:'Segue o orçamento atualizado. Pode confirmar que recebeu?'},
+{de:'Loja Ponto Azul',assunto:'Promoção de fim de ano',corpo:'Até 40% de desconto em bicicletas.'},
+{de:'Pedro Lima',assunto:'Jogo de sábado',corpo:'Vai ter jogo às 10h?'},
+{de:'Banco Exemplo',assunto:'Fatura disponível',corpo:'Sua fatura de dezembro está disponível.'}];
+let atual=-1;const lista=document.getElementById('lista');
+function draw(){lista.innerHTML='';mails.forEach((m,i)=>{if(m.arq)return;const d=document.createElement('div');d.className='mail';d.innerHTML='<b></b><span></span>';d.querySelector('b').textContent=m.de;d.querySelector('span').textContent=m.assunto;const a=document.createElement('button');a.textContent='Abrir';a.setAttribute('aria-label','Abrir: '+m.assunto);a.onclick=()=>abrir(i);const r=document.createElement('button');r.textContent='Arquivar';r.setAttribute('aria-label','Arquivar: '+m.assunto);r.onclick=()=>arquivar(i);d.appendChild(a);d.appendChild(r);lista.appendChild(d)})}
+function abrir(i){atual=i;const m=mails[i];document.getElementById('leitura').style.display='block';assunto.textContent=m.assunto+' — '+m.de;corpo.textContent=m.corpo;document.title='Correio: aberto '+m.assunto}
+function arquivar(i){if(i<0)return;mails[i].arq=true;document.title='Arquivado: '+mails[i].assunto;draw()}
+function enviar(){if(atual<0)return;document.title='Enviado para '+mails[atual].de+': '+resp.value.trim()}
+draw();</script></main></body></html>
