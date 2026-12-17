@@ -354,10 +354,11 @@ pub mod tests {
         let mut bus = FakeBus::fixture();
         let names = |listed: &[Listed]| listed.iter().filter_map(|l| l.title.clone()).collect::<Vec<_>>();
         let (_, listed) = read_tree(&mut bus, target, &probe, [100.0, 100.0, 400.0, 300.0], [800, 600], true).unwrap();
-        assert!(
-            names(&listed).is_empty(),
-            "a window that is not active is not read: {:?}",
-            names(&listed)
+        // Only the application itself (no window, no control) is left.
+        assert_eq!(
+            names(&listed),
+            vec!["gtk_fixture".to_string()],
+            "a window that is not active is not read"
         );
         let w = obj(":1.5", "/w");
         bus.nodes.get_mut(&w).unwrap().0.states[0] |= 1 << state::ACTIVE;
