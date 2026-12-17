@@ -45,3 +45,15 @@ no and nothing went out); nothing was sent when nobody asked.
 
 Found and fixed: No app did not list Store apps (Calculator); a confirmation read
 "Acionando o elemento #10" instead of the button's name.
+
+## Speed (21 tasks, Tela toda)
+
+Where the time goes (24 runs): the model is 93% of it, about half before its first
+token; explicit waits and the gaps between turns are 7% each.
+
+| Configuration | Done | Median time | Median first action |
+|---|---|---|---|
+| Thinking on, 1920-wide screenshots | 21/21 | 9.6 s | 2.5 s |
+| Thinking off | 20/21 | 9.6 s | 2.2 s |
+| Thinking on, 1280-wide screenshots | 20/21 (a refused press, fixed below) | 8.8 s | 1.9 s |
+| **Defaults now: thinking on, 1280 wide, refused press clicks the element** | **21/21** | **8.4 s** | **1.8 s** |
