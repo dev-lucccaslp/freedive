@@ -206,7 +206,8 @@ class FreeDive(Features):
                                    for k, v in core.LIVE_PROVIDERS.items()],
                 "model_label": core.model_label(self.settings),
                 "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "voice_hotkey", "seconds", "theme", "effort",
-                                                        "bubble", "action_speed", "fast_steps", "screen_elements", "shield", "plan_fallback")},
+                                                        "bubble", "action_speed", "fast_steps", "screen_elements", "think_first", "frame_width",
+                                                        "shield", "plan_fallback")},
                 "history": self.settings.history,
                 "memory": {"on": self.settings.memory_on, "notes": list(self.settings.memory_notes),
                            "recent": len(self.settings.history)},
@@ -364,7 +365,8 @@ class FreeDive(Features):
         try:
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                     stdin=subprocess.PIPE if asking else subprocess.DEVNULL,
-                                    env=core.client_env(dict(os.environ), run.mode, self.settings.action_speed),
+                                    env=core.client_env(dict(os.environ), run.mode, self.settings.action_speed,
+                                                        self.settings.frame_width),
                                     **osapi.POPEN)
         except OSError as e:
             self._finish(run, core.Outcome(False, [], 0, [], False, str(e)))
@@ -886,6 +888,13 @@ class FreeDive(Features):
             fast_steps = body.get("fast_steps") is not False if "fast_steps" in body else self.settings.fast_steps
             screen_elements = body.get("screen_elements") is not False if "screen_elements" in body \
                 else self.settings.screen_elements
+            think_first = body.get("think_first") is not False if "think_first" in body else self.settings.think_first
+            try:
+                frame_width = int(body.get("frame_width", self.settings.frame_width))
+            except (TypeError, ValueError):
+                frame_width = self.settings.frame_width
+            if not 640 <= frame_width <= 1920:
+                raise core.RequestError("A largura da imagem vai de 640 a 1920.")
             shield = body.get("shield") is not False if "shield" in body else self.settings.shield
             plan_fallback = body.get("plan_fallback") is not False if "plan_fallback" in body else self.settings.plan_fallback
             voice = {
@@ -901,7 +910,8 @@ class FreeDive(Features):
             self.settings = dataclasses.replace(self.settings, provider=provider, model=model, language=language,
                                                 hotkey=hotkey, voice_hotkey=voice_hotkey, seconds=seconds, theme=theme, effort=effort,
                                                 live_provider=live_provider, bubble=bubble, action_speed=speed,
-                                                fast_steps=fast_steps, screen_elements=screen_elements, shield=shield,
+                                                fast_steps=fast_steps, screen_elements=screen_elements,
+                                                think_first=think_first, frame_width=frame_width, shield=shield,
                                                 plan_fallback=plan_fallback, **voice)
             core.save_settings(SETTINGS, self.settings)
         self.bubble.set_enabled(bubble)

@@ -469,6 +469,8 @@ class Settings:
     # default: on the task benchmark it was slower and missed more (it repeats steps).
     fast_steps: bool = False
     screen_elements: bool = True  # whole screen: the window in front's controls go to the model, clicked by name
+    think_first: bool = True  # Claude plan: hidden extended thinking before each step (off: faster)
+    frame_width: int = 1920  # widest screenshot sent to the model (640-1920): smaller is fewer image tokens
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
     plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
     routines: dict = field(default_factory=dict)  # name -> requests, done again in order (routines.py)
@@ -524,6 +526,8 @@ def load_settings(path: Path) -> Settings:
         s.voice_name = ""
     if s.effort not in EFFORTS:
         s.effort = "low"
+    if not isinstance(s.frame_width, int) or isinstance(s.frame_width, bool) or not 640 <= s.frame_width <= 1920:
+        s.frame_width = 1920
     if s.theme not in THEMES:
         s.theme = "system"
     if s.bar_pos not in BAR_POSITIONS:
@@ -617,6 +621,9 @@ def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | 
         env[FALLBACK_ENV] = other
     if settings is not None and settings.shield:
         env[SHIELD_ENV] = "1"
+    env.pop(THINKING_ENV, None)
+    if settings is not None and not settings.think_first and settings.provider == "claude-code":
+        env[THINKING_ENV] = "off"
     if settings is not None and (fast := fast_planner_spec(settings)):
         env[FAST_PROVIDER_ENV] = fast
     env["PYTHONIOENCODING"] = "utf-8"
@@ -625,6 +632,7 @@ def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | 
 
 
 FAST_PROVIDER_ENV = "FREEDIVE_FAST_PROVIDER"
+THINKING_ENV = "FREEDIVE_CLAUDE_THINKING"
 SHIELD_ENV = "FREEDIVE_SHIELD"
 FALLBACK_ENV = "FREEDIVE_FALLBACK_PROVIDER"
 _OTHER_PLAN = {"chatgpt": "claude-code", "claude-code": "chatgpt"}
@@ -749,11 +757,17 @@ ACTION_SPEEDS = {"deliberate": ("Cuidadosa", 65), "balanced": ("Equilibrada", 10
 AGENT_CURSOR_ENV = "FREEDIVE_AGENT_CURSOR"
 
 
-def client_env(base: dict[str, str], mode: str, speed: str) -> dict[str, str]:
-    """The client's environment: Tela toda asks for the agent's own cursor."""
-    env = {k: v for k, v in base.items() if k != AGENT_CURSOR_ENV}
+FRAME_WIDTH_ENV = "FREEDIVE_FRAME_WIDTH"
+
+
+def client_env(base: dict[str, str], mode: str, speed: str, frame_width: int = 1920) -> dict[str, str]:
+    """The client's environment: Tela toda asks for the agent's own cursor;
+    the screenshot width cap goes along when it is below the client's own."""
+    env = {k: v for k, v in base.items() if k not in (AGENT_CURSOR_ENV, FRAME_WIDTH_ENV)}
     if mode == "drive":
         env[AGENT_CURSOR_ENV] = str(ACTION_SPEEDS.get(speed, ACTION_SPEEDS["balanced"])[1])
+    if 640 <= frame_width < 1920:
+        env[FRAME_WIDTH_ENV] = str(frame_width)
     return env
 
 

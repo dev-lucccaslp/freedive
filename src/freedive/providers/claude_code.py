@@ -337,4 +337,7 @@ def create(model: str, config: Any) -> ClaudeCodeProvider:
     data_dir = Path(getattr(config, "data_dir", "") or Path.home() / ".freedive").expanduser()
     # Effort per planner turn: FREEDIVE_CLAUDE_EFFORT (low, medium, high, xhigh, max); unset = the CLI's default.
     effort = (os.environ.get("FREEDIVE_CLAUDE_EFFORT") or "").strip().lower()
-    return ClaudeCodeProvider(model, claude_bin=find_claude(), workdir=str(data_dir / "claude-code-workdir"), effort=effort)
+    # FREEDIVE_CLAUDE_THINKING=off: no hidden extended thinking before each turn's commands.
+    thinking = (os.environ.get("FREEDIVE_CLAUDE_THINKING") or "on").strip().lower() != "off"
+    return ClaudeCodeProvider(model, claude_bin=find_claude(), workdir=str(data_dir / "claude-code-workdir"), effort=effort,
+                              thinking=thinking)

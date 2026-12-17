@@ -306,7 +306,7 @@ impl WinCapture {
     }
 
     fn encode(&self, img: Bgra, owner: Option<TargetBinding>) -> Result<Frame, String> {
-        let img = frame::downscale(img, frame::MAX_WIDTH);
+        let img = frame::downscale(img, frame::max_width());
         Ok(Frame {
             jpeg: self.jpeg.encode(&img)?,
             width: img.width,

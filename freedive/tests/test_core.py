@@ -620,3 +620,13 @@ def test_a_question_names_the_element_it_is_about():
     assert core.describe_command('type #3 "oi" (field "Mensagem")') == ("act", "Digitando “oi” em “Mensagem”")
     assert core.describe_command('press #10 (button in "Excluir conversa")')[1] == "Apertando “Excluir conversa”"
     assert core.describe_command("press #4") == ("act", "Acionando o elemento #4"), "without a name, as before"
+
+
+def test_the_screenshot_width_and_thinking_reach_the_client_and_brain():
+    env = core.client_env({"FREEDIVE_FRAME_WIDTH": "999"}, "drive", "instant", 1280)
+    assert env[core.FRAME_WIDTH_ENV] == "1280"
+    assert core.FRAME_WIDTH_ENV not in core.client_env({"FREEDIVE_FRAME_WIDTH": "999"}, "drive", "instant"), "full width: unset"
+    on = core.brain_env({}, {}, core.Settings(provider="claude-code"))
+    off = core.brain_env({}, {}, core.Settings(provider="claude-code", think_first=False))
+    assert core.THINKING_ENV not in on and off[core.THINKING_ENV] == "off"
+    assert core.THINKING_ENV not in core.brain_env({}, {}, core.Settings(provider="chatgpt", think_first=False))

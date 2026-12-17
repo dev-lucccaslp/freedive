@@ -15,6 +15,30 @@ pub struct Bgra {
 /// frames over 16 MP, and models see less detail than this anyway).
 pub const MAX_WIDTH: u32 = 1920;
 
+/// The frame width cap for this run: `FREEDIVE_FRAME_WIDTH` (640-1920) when
+/// set, else MAX_WIDTH. A smaller frame is fewer image tokens for the model.
+pub fn max_width() -> u32 {
+    width_from(std::env::var("FREEDIVE_FRAME_WIDTH").ok().as_deref())
+}
+
+fn width_from(v: Option<&str>) -> u32 {
+    v.and_then(|s| s.trim().parse::<u32>().ok())
+        .filter(|w| (640..=MAX_WIDTH).contains(w))
+        .unwrap_or(MAX_WIDTH)
+}
+
+#[cfg(test)]
+mod width_tests {
+    #[test]
+    fn frame_width_comes_from_the_environment_within_bounds() {
+        assert_eq!(super::width_from(None), 1920);
+        assert_eq!(super::width_from(Some("1280")), 1280);
+        assert_eq!(super::width_from(Some("100")), 1920, "too small: ignored");
+        assert_eq!(super::width_from(Some("4000")), 1920, "never above the cap");
+        assert_eq!(super::width_from(Some("abc")), 1920);
+    }
+}
+
 /// Whether a captured frame's content size has pixels to read. Windows
 /// Graphics Capture sends 0x0 (or negative) sizes while a window is
 /// minimized or being resized; such a frame is skipped.
