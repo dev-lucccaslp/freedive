@@ -263,7 +263,7 @@ class Utterances:
 
     FRAME = 480  # 20 ms
 
-    def __init__(self, end_ms: int = 800, min_ms: int = 350, max_s: float = 30.0, pre_ms: int = 300):
+    def __init__(self, end_ms: int = 550, min_ms: int = 350, max_s: float = 30.0, pre_ms: int = 300):
         self.end_frames = end_ms // 20
         self.min_frames = min_ms // 20
         self.max_frames = int(max_s * 50)
@@ -335,7 +335,7 @@ def live_command(exe: str, port: int, provider: str, mode: str, app: str | None,
     return cmd + ["--seconds", str(LIVE_SECONDS)]
 
 
-REVIEW_SECONDS = 4  # Skydive's pattern: a short pause to review, then it goes on
+REVIEW_SECONDS = 2  # Skydive's pattern: a short pause to review, then it goes on (once per request)
 _SENSITIVE = re.compile(
     r"pag(ar|amento|ue)|pay|compr(ar|a)|buy|checkout|carrinho|cart(ao|ão)|card|cvv|cvc|pix|transfer|boleto|"
     r"banc|bank|senha|password|pass\b|pwd|login|log in|sign in|entrar|credencia|credential|token|c(o|ó)digo|code",
@@ -433,7 +433,7 @@ class Settings:
     memory_notes: list[str] = field(default_factory=list)  # what the user asked it to remember
     bar_pos: str = "center"  # the bar at the top of the screen: left, center or right
     bar_voice: bool = True  # the bar opens listening (Ctrl+D switches to typing)
-    action_speed: str = "balanced"  # Tela toda: how long FreeDive's own cursor glides to each spot
+    action_speed: str = "instant"  # Tela toda: how long FreeDive's own cursor glides to each spot
 
     def add_note(self, text: str) -> str:
         """Keep a note (the newest first); returns it as kept."""
@@ -488,7 +488,7 @@ def load_settings(path: Path) -> Settings:
     if s.bar_pos not in BAR_POSITIONS:
         s.bar_pos = "center"
     if s.action_speed not in ACTION_SPEEDS:
-        s.action_speed = "balanced"
+        s.action_speed = "instant"
     if not 10 <= s.seconds <= 3600:
         s.seconds = DEFAULT_TASK_SECONDS
     s.history = [h for h in s.history if isinstance(h, str)][:15]
@@ -651,7 +651,8 @@ BAR_POSITIONS = ("left", "center", "right")
 # Tela toda: the companion (the Drop) flies to each spot before it clicks, as
 # FreeDive's does, and the user's pointer goes back where it was. Speed, as in
 # FreeDive's settings: its flight speed, in percent (0.55-1.2 s at 100).
-ACTION_SPEEDS = {"deliberate": ("Cuidadosa", 65), "balanced": ("Equilibrada", 100), "fast": ("Rápida", 160)}
+ACTION_SPEEDS = {"deliberate": ("Cuidadosa", 65), "balanced": ("Equilibrada", 100), "fast": ("Rápida", 160),
+                 "instant": ("Instantânea", 400)}
 AGENT_CURSOR_ENV = "FREEDIVE_AGENT_CURSOR"
 
 

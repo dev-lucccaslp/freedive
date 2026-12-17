@@ -592,6 +592,7 @@ class FreeDive:
         if env and env not in self.keys:  # a realtime model chosen before, without its key: the plan instead
             self.settings.live_provider = core.LOCAL_LIVE
         self.asks: dict[str, dict] = {}  # risk questions waiting for the user
+        self.reviewed_run: int | None = None  # the request whose review already went on: no second pause
         self.ask_writers: dict[str, object] = {}
         self.port = 0
 
@@ -943,6 +944,13 @@ class FreeDive:
         if not core.is_sensitive(raw) and osapi.can_watch_input():
             # Sending, deleting: a short pause to review, as Skydive does. The
             # user cancels by touching the mouse or keyboard; otherwise it goes on.
+            # One pause per request: once it went on, the next steps go at once.
+            if self.reviewed_run is not None and self.reviewed_run == self._run_id():
+                try:
+                    writer(core.frame_answer(confirm_id, True))
+                except core.RequestError:
+                    pass
+                return
             threading.Thread(target=self._review, args=(confirm_id, summary, writer), daemon=True,
                              name="review").start()
             return
@@ -955,6 +963,10 @@ class FreeDive:
         if hwnd := osapi.find_app_window(TITLE):
             osapi.restore_quietly(hwnd)
         self.bump()
+
+    def _run_id(self) -> int | None:
+        with self.lock:
+            return self.runs[-1].id if self.runs and self.runs[-1].status == "running" else None
 
     def _note_step(self, kind: str, text: str) -> None:
         with self.lock:
@@ -979,7 +991,9 @@ class FreeDive:
             self.bubble.end_ask()
             return  # the request already ended
         self.bubble.end_ask()
-        if not approved:
+        if approved:
+            self.reviewed_run = self._run_id()
+        else:
             self.bubble.agent("Cancelado: você assumiu o controle.")
         self._note_step("act" if approved else "error",
                         "Revisado, seguiu" if approved else "Cancelado por você durante a revisão")

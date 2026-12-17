@@ -416,6 +416,8 @@ def test_agent_cursor_lines_and_env():
     assert core.client_env({"PATH": "x", core.AGENT_CURSOR_ENV: "9"}, "background", "fast") == {"PATH": "x"}
     assert core.client_env({}, "drive", "nonsense")[core.AGENT_CURSOR_ENV] == "100"
     assert core.client_env({}, "drive", "fast")[core.AGENT_CURSOR_ENV] == "160"
+    assert core.Settings().action_speed == "instant", "the cursor goes at once by default"
+    assert core.client_env({}, "drive", "instant")[core.AGENT_CURSOR_ENV] == "400"
 
 
 def test_the_drop_flies_like_freedives():
