@@ -35,6 +35,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import freedive_core as core
 import instant
+import routines
 from overlay import Overlay
 
 if sys.platform == "win32":
@@ -614,6 +615,10 @@ class FreeDive:
         if env and env not in self.keys:  # a realtime model chosen before, without its key: the plan instead
             self.settings.live_provider = core.LOCAL_LIVE
         self.asks: dict[str, dict] = {}  # risk questions waiting for the user
+        self.settings.routines = routines.clean(self.settings.routines)
+        self.recording: tuple[str, list[str]] | None = None  # "grava a rotina X": its name and the requests so far
+        self.routine_running = False
+        self._last_request: tuple[str, str, str | None] | None = None  # for "faz de novo"
         self._last_scroll: tuple[int, float] | None = None  # the last instant scroll, for "mais um pouco"
         self.reviewed_run: int | None = None  # the request whose review already went on: no second pause
         self.ask_writers: dict[str, object] = {}
@@ -769,7 +774,14 @@ class FreeDive:
                 raise core.RequestError("Espere o pedido atual terminar, ou pare com Esc duas vezes.")
             if self.live.running() and not from_live:
                 raise core.RequestError("O ao vivo está ligado: é só falar. Desligue-o para pedir por texto.")
-            act = instant.match(text) if mode in ("drive", "dry-run") else None
+            rc = routines.parse(text)
+            act = instant.match(text) if mode in ("drive", "dry-run") and rc is None else None
+        if rc is not None and self._routine_command(rc, text, mode, app):
+            return
+        if self.recording is not None and not self.routine_running:
+            self.recording[1].append(" ".join(text.split())[:routines.MAX_STEP_CHARS])
+        if not self.routine_running:
+            self._last_request = (text, mode, app)
         if act is not None and self._instant(act, text, mode):
             return
         with self.lock:
@@ -823,6 +835,95 @@ class FreeDive:
             self.bubble.agent("Tire a mão do mouse e do teclado: vou usar a tela. Esc duas vezes para parar.")
         self.bump()
         threading.Thread(target=self._work, args=(run, cmd), daemon=True).start()
+
+    def _note(self, text: str, reply: str, title: str = "Rotina") -> None:
+        """A request FreeDive answered itself (routines): in the history and the bar."""
+        with self.lock:
+            self.runs.append(Run(id=len(self.runs) + 1, text=" ".join(text.split()), mode=self.settings.mode, app=None,
+                                 status="done", title=title, steps=[["say", reply]]))
+        self.bubble.user(" ".join(text.split()))
+        self.bubble.agent(reply)
+        self.bubble.state("done")
+        self.bump()
+
+    def _routine_command(self, rc: "routines.Command", text: str, mode: str, app: str | None) -> bool:
+        """Record, save, run, list or delete a routine; repeat the last request.
+        False when it is not one after all (a routine not found: the model takes it)."""
+        saved = self.settings.routines
+        if rc.kind == "record":
+            self.recording = (rc.name, [])
+            self._note(text, f"Gravando a rotina “{rc.name}”. Faça os pedidos; diga “para de gravar” no fim.")
+        elif rc.kind == "stop":
+            if self.recording is None:
+                self._note(text, "Nenhuma rotina está sendo gravada.")
+                return True
+            name, steps = self.recording
+            self.recording = None
+            if not steps:
+                self._note(text, f"A rotina “{name}” ficou vazia; não salvei.")
+                return True
+            self._save_routine(name, steps)
+            self._note(text, f"Rotina “{name}” salva com {len(steps)} passo{'s' if len(steps) != 1 else ''}. "
+                             f"Diga “roda a rotina {name}” para repetir.")
+        elif rc.kind == "define":
+            self._save_routine(rc.name, list(rc.steps))
+            self._note(text, f"Rotina “{rc.name}” salva: " + "; ".join(rc.steps) + ".")
+        elif rc.kind == "list":
+            self._note(text, ("Suas rotinas: " + "; ".join(f"{n} ({len(v)} passos)" for n, v in saved.items()) + ".")
+                       if saved else "Você ainda não tem rotinas. Diga “grava a rotina” e um nome para começar.")
+        elif rc.kind == "delete":
+            if rc.name not in saved:
+                self._note(text, f"Não achei a rotina “{rc.name}”.")
+                return True
+            with self.lock:
+                del saved[rc.name]
+                core.save_settings(SETTINGS, self.settings)
+            self._note(text, f"Rotina “{rc.name}” apagada.")
+        elif rc.kind == "again":
+            if not self._last_request:
+                self._note(text, "Ainda não há um pedido para repetir.")
+                return True
+            last, last_mode, last_app = self._last_request
+            self.start_run(last, last_mode, last_app, from_live=True)
+        elif rc.kind == "run":
+            if rc.name not in saved:
+                return False
+            steps = list(saved[rc.name])
+            self._last_request = (text, mode, app)  # "faz de novo" runs the routine again
+            self.routine_running = True
+            threading.Thread(target=self._run_routine, args=(rc.name, steps, mode, app), daemon=True,
+                             name="routine").start()
+        return True
+
+    def _save_routine(self, name: str, steps: list[str]) -> None:
+        with self.lock:
+            if name not in self.settings.routines and len(self.settings.routines) >= routines.MAX_ROUTINES:
+                raise core.RequestError(f"Já são {routines.MAX_ROUTINES} rotinas: apague uma antes.")
+            self.settings.routines[name] = steps[:routines.MAX_STEPS]
+            core.save_settings(SETTINGS, self.settings)
+
+    def _run_routine(self, name: str, steps: list[str], mode: str, app: str | None) -> None:
+        """Each step in order: instant ones at once, the others through the model;
+        a step that does not finish stops the routine."""
+        try:
+            for i, step in enumerate(steps, 1):
+                self.bubble.state("working", f"Rotina {name}: passo {i} de {len(steps)}")
+                before = len(self.runs)
+                try:
+                    self.start_run(step, mode, app, from_live=True)
+                except core.RequestError as e:
+                    self._note(step, f"A rotina “{name}” parou no passo {i}: {e}")
+                    return
+                end = time.monotonic() + max(30, self.settings.seconds)
+                while self.running() and time.monotonic() < end:
+                    time.sleep(0.2)
+                last = self.runs[-1] if len(self.runs) > before else None
+                if last is None or last.status not in ("done",):
+                    self._note(step, f"A rotina “{name}” parou no passo {i}: {last.title if last else 'não começou'}.")
+                    return
+            self._note(f"rotina {name}", f"Rotina “{name}” feita: {len(steps)} passo{'s' if len(steps) != 1 else ''}.")
+        finally:
+            self.routine_running = False
 
     def _instant(self, act: "instant.Action", text: str, mode: str) -> bool:
         """A short, safe request done at once, with no model (instant.py): in

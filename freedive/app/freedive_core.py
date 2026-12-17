@@ -468,6 +468,7 @@ class Settings:
     fast_steps: bool = True  # Claude plan: Haiku runs the plain steps, the chosen model plans and fixes
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
     plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
+    routines: dict = field(default_factory=dict)  # name -> requests, done again in order (routines.py)
 
     def add_note(self, text: str) -> str:
         """Keep a note (the newest first); returns it as kept."""

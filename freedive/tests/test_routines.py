@@ -1,0 +1,34 @@
+"""Routines (app/routines.py): which requests are routine commands."""
+
+import routines as R
+
+
+def test_record_stop_run_list_delete_again():
+    assert R.parse("Grava a rotina bom dia") == R.Command("record", "bom dia")
+    assert R.parse("para de gravar") == R.Command("stop")
+    assert R.parse("roda a rotina Bom Dia") == R.Command("run", "bom dia")
+    assert R.parse("rotina bom dia") == R.Command("run", "bom dia")
+    assert R.parse("run routine morning") == R.Command("run", "morning")
+    assert R.parse("lista as rotinas") == R.Command("list")
+    assert R.parse("minhas rotinas") == R.Command("list")
+    assert R.parse("apaga a rotina bom dia") == R.Command("delete", "bom dia")
+    assert R.parse("faz de novo") == R.Command("again")
+    assert R.parse("Repete") == R.Command("again")
+
+
+def test_define_in_one_go():
+    c = R.parse("cria a rotina bom dia: abre o Chrome; nova aba; abre a pasta Downloads")
+    assert c.kind == "define" and c.name == "bom dia"
+    assert c.steps == ("abre o Chrome", "nova aba", "abre a pasta Downloads")
+    c = R.parse("salva a rotina relatório: abre o Excel e depois rola pra baixo")
+    assert c.name == "relatorio" and c.steps == ("abre o Excel", "rola pra baixo")
+
+
+def test_ordinary_requests_are_not_routine_commands():
+    for t in ("abre o Chrome", "rola pra baixo", "manda mensagem pro Natan", "grava um áudio", "para", ""):
+        assert R.parse(t) is None, t
+
+
+def test_clean_keeps_only_sane_routines():
+    got = R.clean({"Bom Dia": ["abre o Chrome", 3, ""], "": ["x"], "vazia": [], 7: ["x"], "ok": "não é lista"})
+    assert got == {"bom dia": ["abre o Chrome"]}
