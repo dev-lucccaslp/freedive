@@ -703,9 +703,11 @@ def read_controls(hwnd: int, timeout: float = 8.0) -> list[dict]:
 
     items = read()
     # Chrome, Edge and other Chromium windows build the page's accessibility tree
-    # only once something asks for it: the first read finds just the title bar's
-    # buttons. Asked once, the page is there a moment later.
-    if len(items) <= 4:
+    # only once something asks for it: the first reads find just the title bar's
+    # buttons, and the page shows up a moment later (up to about a second).
+    for _ in range(3):
+        if len(items) > 4:
+            break
         time.sleep(0.4)
         again = read()
         if len(again) > len(items):
