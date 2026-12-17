@@ -469,6 +469,7 @@ class Settings:
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
     plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
     routines: dict = field(default_factory=dict)  # name -> requests, done again in order (routines.py)
+    schedules: dict = field(default_factory=dict)  # routine name -> {"at": "HH:MM", "days": [0..6], "mode"}
     update_check: str = "ask"  # ask | on | off: look once a day for a new version on GitHub (asked first)
     update_checked: float = 0.0  # when it last looked (epoch seconds)
 

@@ -768,6 +768,7 @@ class FreeDive:
         self.bump()
 
         self.check_update()
+        threading.Thread(target=self._scheduler, daemon=True, name="scheduler").start()
 
         def go():
             self.accounts = detect_accounts()
@@ -927,6 +928,25 @@ class FreeDive:
                 return True
             last, last_mode, last_app = self._last_request
             self.start_run(last, last_mode, last_app, from_live=True)
+        elif rc.kind == "schedule":
+            if rc.name not in saved:
+                self._note(text, f"Não achei a rotina “{rc.name}”. Crie antes: “grava a rotina {rc.name}”.")
+                return True
+            if mode == "drive" and not self.drive_consent:
+                raise core.RequestError("Aceite os termos do Tela toda na janela do FreeDive primeiro.")
+            with self.lock:
+                self.settings.schedules[rc.name] = {"at": rc.at, "days": list(rc.days), "mode": mode}
+                core.save_settings(SETTINGS, self.settings)
+            when = "todo dia" if len(rc.days) == 7 else "de segunda a sexta" if rc.days == (0, 1, 2, 3, 4) else \
+                ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][rc.days[0]] if len(rc.days) == 1 \
+                else "nos dias escolhidos"
+            self._note(text, f"Rotina “{rc.name}” agendada: {when} às {rc.at}, no modo {({'dry-run': 'Simulação', 'background': 'No app', 'drive': 'Tela toda', 'guide': 'Guia'}).get(mode, mode)}, "
+                             f"enquanto o FreeDive estiver aberto.")
+        elif rc.kind == "unschedule":
+            with self.lock:
+                had = self.settings.schedules.pop(rc.name, None)
+                core.save_settings(SETTINGS, self.settings)
+            self._note(text, f"Rotina “{rc.name}” sem horário agora." if had else f"A rotina “{rc.name}” não tinha horário.")
         elif rc.kind == "run":
             if rc.name not in saved:
                 return False
@@ -936,6 +956,31 @@ class FreeDive:
             threading.Thread(target=self._run_routine, args=(rc.name, steps, mode, app), daemon=True,
                              name="routine").start()
         return True
+
+    def _scheduler(self) -> None:
+        """Runs the routines whose time has come (routines.due), while FreeDive is open."""
+        import datetime
+
+        last: dict[str, str] = {}
+        while True:
+            time.sleep(15)
+            try:
+                now = datetime.datetime.now()
+                for name in routines.due(self.settings.schedules, now, last):
+                    last[name] = now.strftime("%Y-%m-%d %H:%M")
+                    sch = self.settings.schedules[name]
+                    steps = list(self.settings.routines.get(name, []))
+                    mode = sch.get("mode", "dry-run")
+                    if not steps or self.running() or self.routine_running:
+                        continue  # nothing to run, or busy: the next time it comes round
+                    if mode == "drive" and not self.drive_consent:
+                        mode = "dry-run"
+                    self.routine_running = True
+                    self._note(f"rotina {name} (agendada)", f"Começando a rotina “{name}” das {sch['at']}.")
+                    threading.Thread(target=self._run_routine, args=(name, steps, mode, None), daemon=True,
+                                     name="routine-scheduled").start()
+            except Exception:  # noqa: BLE001 - a bad entry never stops the clock
+                continue
 
     def _save_routine(self, name: str, steps: list[str]) -> None:
         with self.lock:

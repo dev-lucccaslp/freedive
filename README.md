@@ -217,6 +217,7 @@ pause, so "rola pra baixo" acts about half a second after you stop talking.
 | "roda a rotina bom dia" (or "rotina bom dia") | runs it, step by step |
 | "lista as rotinas", "apaga a rotina bom dia" | lists, deletes |
 | "faz de novo" | repeats the last request or routine |
+| "roda a rotina bom dia todo dia às 9h", "... de segunda a sexta às 8h30", "tira o horário da rotina bom dia" | runs it at that time, in the mode it was scheduled in, while FreeDive is open |
 
 Steps that are instant commands run with no model; the others go to the model as ordinary requests.
 A step that does not finish stops the routine.

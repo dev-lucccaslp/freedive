@@ -37,3 +37,26 @@ def test_ordinary_requests_are_not_routine_commands():
 def test_clean_keeps_only_sane_routines():
     got = R.clean({"Bom Dia": ["abre o Chrome", 3, ""], "": ["x"], "vazia": [], 7: ["x"], "ok": "não é lista"})
     assert got == {"bom dia": ["abre o Chrome"]}
+
+
+def test_schedules():
+    c = R.parse("roda a rotina relatório todo dia às 9h")
+    assert (c.kind, c.name, c.at, c.days) == ("schedule", "relatorio", "09:00", (0, 1, 2, 3, 4, 5, 6))
+    c = R.parse("agenda a rotina bom dia de segunda a sexta às 8h30")
+    assert (c.at, c.days) == ("08:30", (0, 1, 2, 3, 4))
+    assert R.parse("roda a rotina x toda segunda às 6 da tarde").at == "18:00"
+    assert R.parse("schedule routine morning every day at 9").at == "09:00"
+    assert R.parse("tira o horário da rotina relatório") == R.Command("unschedule", "relatorio")
+    assert R.parse("roda a rotina bom dia") == R.Command("run", "bom dia")
+
+
+def test_due_once_a_minute_on_its_days():
+    import datetime
+
+    sch = {"a": {"at": "09:00", "days": [0, 1, 2, 3, 4]}, "b": {"at": "09:01", "days": [0]}}
+    monday9 = datetime.datetime(2026, 12, 21, 9, 0, 30)
+    last = {}
+    assert R.due(sch, monday9, last) == ["a"]
+    last["a"] = monday9.strftime("%Y-%m-%d %H:%M")
+    assert R.due(sch, monday9, last) == [], "not twice in the same minute"
+    assert R.due(sch, datetime.datetime(2026, 12, 26, 9, 0), {}) == [], "Saturday is not one of its days"
