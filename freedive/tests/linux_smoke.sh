@@ -39,7 +39,7 @@ PORT=$(printf '%s' "$URL" | sed -E 's#http://127.0.0.1:([0-9]+)/.*#\1#')
 TOKEN=$(printf '%s' "$URL" | sed -E 's#.*[?&]t=([^&]+).*#\1#')
 echo "window server on port $PORT"
 
-curl -fsS "$URL" | grep -q "<title>FreeDive</title>" || fail "the window page did not load"
+curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$URL" | grep -q "<title>FreeDive</title>" || fail "the window page did not load"
 curl -fsS -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:$PORT/api/state" | grep -q 403 && true
 STATE=$(curl -fsS -H "X-FD: $TOKEN" "http://127.0.0.1:$PORT/api/state") || fail "/api/state refused the token"
 printf '%s' "$STATE" | python3 -c '
