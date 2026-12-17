@@ -581,7 +581,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
   <h2 class="rv">{{t.inst_h}}</h2>
   <p class="sub rv" style="--i:1">{{t.inst_p}}</p>
   <div class="term rv" style="--i:2">
-   <div class="thead"><span>PowerShell</span><button id="copy" type="button" data-copy="{{a.copy}}" data-copied="{{a.copied}}" data-fail="{{a.copy_fail}}"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>{{t.copy}}</span></button></div>
+   <div class="thead"><span>PowerShell</span><button id="copy" type="button" data-target="cmd" data-copy="{{a.copy}}" data-copied="{{a.copied}}" data-fail="{{a.copy_fail}}"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>{{t.copy}}</span></button></div>
 <pre id="cmd"><span class="c">{{t.inst_tools}}</span>
 <span class="p">› </span>winget install Rustlang.Rustup astral-sh.uv
 <span class="p">› </span>winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
@@ -591,6 +591,19 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 <span class="p">› </span>cd freedive
 <span class="p">› </span>powershell -ExecutionPolicy Bypass -File freedive\install.ps1</pre>
    <div class="tfoot">{{t.inst_where}}</div>
+  </div>
+  <div class="term rv" style="--i:3">
+   <div class="thead"><span>{{t.inst_linux}}</span><button type="button" data-target="cmd-linux" data-copy="{{a.copy}}" data-copied="{{a.copied}}" data-fail="{{a.copy_fail}}"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>{{t.copy}}</span></button></div>
+<pre id="cmd-linux"><span class="c">{{t.inst_tools}}</span>
+<span class="p">$ </span>curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+<span class="p">$ </span>curl -LsSf https://astral.sh/uv/install.sh | sh
+<span class="p">$ </span>sudo apt install build-essential chromium pulseaudio-utils
+
+<span class="c"># FreeDive</span>
+<span class="p">$ </span>git clone https://github.com/dev-lucccaslp/freedive
+<span class="p">$ </span>cd freedive
+<span class="p">$ </span>bash freedive/install.sh</pre>
+   <div class="tfoot">{{t.inst_linux_where}}</div>
   </div>
   <div class="req rv" style="--i:3"><span><b>Rust</b>{{t.req_rust}}</span><span><b>{{t.req_bt_t}}</b>{{t.req_bt}}</span><span><b>uv</b>{{t.req_uv}}</span></div>
  </div>

@@ -646,7 +646,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
   <h2 class="rv">Instálalo en minutos.</h2>
   <p class="sub rv" style="--i:1">Sin administrador. Acceso directo en el menú Inicio y en el escritorio.</p>
   <div class="term rv" style="--i:2">
-   <div class="thead"><span>PowerShell</span><button id="copy" type="button" data-copy="Copiar comandos" data-copied="Copiado" data-fail="Selecciona y copia arriba"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar comandos</span></button></div>
+   <div class="thead"><span>PowerShell</span><button id="copy" type="button" data-target="cmd" data-copy="Copiar comandos" data-copied="Copiado" data-fail="Selecciona y copia arriba"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar comandos</span></button></div>
 <pre id="cmd"><span class="c"># herramientas, una sola vez</span>
 <span class="p">› </span>winget install Rustlang.Rustup astral-sh.uv
 <span class="p">› </span>winget install Microsoft.VisualStudio.BuildTools --override "--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
@@ -656,6 +656,19 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
 <span class="p">› </span>cd freedive
 <span class="p">› </span>powershell -ExecutionPolicy Bypass -File freedive\install.ps1</pre>
    <div class="tfoot">Se instala en %USERPROFILE%\FreeDive</div>
+  </div>
+  <div class="term rv" style="--i:3">
+   <div class="thead"><span>Linux (beta) · bash</span><button type="button" data-target="cmd-linux" data-copy="Copiar comandos" data-copied="Copiado" data-fail="Selecciona y copia arriba"><svg aria-hidden="true"><use href="#i-copy"/></svg><span>Copiar comandos</span></button></div>
+<pre id="cmd-linux"><span class="c"># herramientas, una sola vez</span>
+<span class="p">$ </span>curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+<span class="p">$ </span>curl -LsSf https://astral.sh/uv/install.sh | sh
+<span class="p">$ </span>sudo apt install build-essential chromium pulseaudio-utils
+
+<span class="c"># FreeDive</span>
+<span class="p">$ </span>git clone https://github.com/dev-lucccaslp/freedive
+<span class="p">$ </span>cd freedive
+<span class="p">$ </span>bash freedive/install.sh</pre>
+   <div class="tfoot">Se instala en ~/.local/share/freedive, sin sudo. Funciona en X11 y Wayland.</div>
   </div>
   <div class="req rv" style="--i:3"><span><b>Rust</b>compila el cliente nativo</span><span><b>Build Tools con C++</b>el linker de Microsoft</span><span><b>uv</b>el Python del cerebro</span></div>
  </div>

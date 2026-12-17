@@ -200,14 +200,13 @@
  });
 
  // ---- copy the install commands
- const cb = $('#copy');
- if (cb) {
+ document.querySelectorAll('.term button[data-target]').forEach(cb => {
   const label = $('span', cb);
   cb.addEventListener('click', async () => {
-   const text = $('#cmd').innerText.replace(/^› /gm, '');
+   const text = document.getElementById(cb.dataset.target).innerText.replace(/^[›$] /gm, '');
    try { await navigator.clipboard.writeText(text); label.textContent = cb.dataset.copied; }
    catch { label.textContent = cb.dataset.fail; }
    setTimeout(() => { label.textContent = cb.dataset.copy; }, 2200);
   });
- }
+ });
 })();
