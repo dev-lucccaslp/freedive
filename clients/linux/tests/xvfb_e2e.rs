@@ -228,6 +228,7 @@ fn xvfb_end_to_end() {
             approve_unknown_focus: false,
             ask_confirm: false,
             memory_file: None,
+            foreground_elements: false,
         };
         assert!(real.monitor.is_some(), "the XInput2 monitor started");
         let monitor = freedive_linux::require_monitor(Mode::DryRun, real.monitor).unwrap();
