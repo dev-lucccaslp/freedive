@@ -7,6 +7,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/Linux-beta-FCC624?logo=linux&logoColor=black" alt="Linux (beta)">
+  <a href="https://github.com/dev-lucccaslp/freedive/releases/latest"><img src="https://img.shields.io/github/downloads/dev-lucccaslp/freedive/total?label=downloads&color=4AA3DC" alt="Downloads of FreeDive-Setup.exe"></a>
   <img src="https://img.shields.io/badge/API%20key-not%20needed-1FA971" alt="No API key needed">
   <a href="https://freedive.run"><img src="https://img.shields.io/badge/site-freedive.run-4AA3DC" alt="freedive.run"></a>
   <a href="https://github.com/sponsors/dev-lucccaslp"><img src="https://img.shields.io/badge/sponsor-GitHub-E8756D?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
