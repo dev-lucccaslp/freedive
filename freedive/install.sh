@@ -74,11 +74,17 @@ done
 [ -n "$BROWSER" ] || warn "nenhum navegador Chromium encontrado (Chromium, Chrome, Edge ou Brave): a janela do FreeDive abre num deles"
 have parec || have arecord || warn "sem parec nem arecord: o microfone direto não funciona (a voz pela janela funciona)"
 FEATURES=""
-PIPEWIRE_LIB=0
-{ ldconfig -p 2>/dev/null | grep -q 'libpipewire-0\.3\.so\.0'; } && PIPEWIRE_LIB=1
+# The package's client with Wayland capture needs libpipewire and a recent glibc:
+# it is used only where every library it links loads (ldd finds them all).
+PIPEWIRE_OK=0
+if [ "$PREBUILT" = 1 ] && [ -x "$ROOT/bin/freedive-linux-pipewire" ] && have ldd &&
+   ldd "$ROOT/bin/freedive-linux-pipewire" >/dev/null 2>&1 &&
+   ! ldd "$ROOT/bin/freedive-linux-pipewire" 2>&1 | grep -q 'not found'; then
+  PIPEWIRE_OK=1
+fi
 if [ "$PREBUILT" = 1 ]; then
-  [ "$PIPEWIRE_LIB" = 1 ] && [ -x "$ROOT/bin/freedive-linux-pipewire" ] ||
-    warn "sem a biblioteca do PipeWire: no Wayland a captura de tela fica de fora (no X11 funciona)"
+  [ "$PIPEWIRE_OK" = 1 ] ||
+    warn "sem a biblioteca do PipeWire (ou com uma glibc antiga): no Wayland a captura de tela fica de fora (no X11 funciona)"
   echo "  Python ok, cliente já compilado${BROWSER:+, navegador: $BROWSER}"
 else
   if have pkg-config && pkg-config --exists libpipewire-0.3 && have clang; then
@@ -134,7 +140,7 @@ fi
 if [ "$PREBUILT" = 1 ]; then
   step "Instalando o cliente nativo (já compilado)"
   CLIENT="$ROOT/bin/freedive-linux"
-  [ "$PIPEWIRE_LIB" = 1 ] && [ -x "$ROOT/bin/freedive-linux-pipewire" ] && CLIENT="$ROOT/bin/freedive-linux-pipewire"
+  [ "$PIPEWIRE_OK" = 1 ] && CLIENT="$ROOT/bin/freedive-linux-pipewire"
   install -m 755 "$CLIENT" "$DEST/bin/freedive-linux"
 else
   step "Compilando o cliente nativo (pode levar alguns minutos na primeira vez)"

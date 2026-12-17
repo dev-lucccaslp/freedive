@@ -24,9 +24,9 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  package:
-    name: Build the package
-    runs-on: ubuntu-22.04
+  pipewire:
+    name: Client with Wayland capture (Ubuntu 24.04, PipeWire 1.x)
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -40,19 +40,41 @@ jobs:
         run: |
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
           rustup default "$RUST_TOOLCHAIN"
-      - name: Client (X11)
+      - name: Build
+        run: |
+          cargo build --locked --release --manifest-path clients/Cargo.toml -p freedive-linux --bin freedive-linux --features pipewire
+          mkdir -p pw && cp clients/target/release/freedive-linux pw/freedive-linux-pipewire
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-pipewire
+          path: pw/freedive-linux-pipewire
+          if-no-files-found: error
+
+  package:
+    name: Build the package
+    needs: pipewire
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Client (X11, for older glibc too)
         run: |
           cargo build --locked --release --manifest-path clients/Cargo.toml -p freedive-linux --bin freedive-linux
           mkdir -p clients-out && cp clients/target/release/freedive-linux clients-out/freedive-linux
-      - name: Client with Wayland capture (PipeWire)
-        continue-on-error: true
-        run: |
-          cargo build --locked --release --manifest-path clients/Cargo.toml -p freedive-linux --bin freedive-linux --features pipewire
-          cp clients/target/release/freedive-linux clients-out/freedive-linux-pipewire
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-pipewire
+          path: clients-out
       - name: Package
         run: |
-          pw=""; [ -x clients-out/freedive-linux-pipewire ] && pw=clients-out/freedive-linux-pipewire
-          bash freedive/packaging/linux/make-package.sh out clients-out/freedive-linux $pw
+          chmod 755 clients-out/freedive-linux-pipewire
+          bash freedive/packaging/linux/make-package.sh out clients-out/freedive-linux clients-out/freedive-linux-pipewire
           tar -tzf out/FreeDive-linux-x86_64.tar.gz | head -40
       - uses: actions/upload-artifact@v4
         with:
@@ -84,6 +106,7 @@ jobs:
               bash /tmp/FreeDive-linux-x86_64/install.sh --no-voice-model --no-launch
               D=\$HOME/.local/share/freedive
               test -x \$D/bin/freedive-linux
+              cmp \$D/bin/freedive-linux /tmp/FreeDive-linux-x86_64/bin/freedive-linux
               if ldd \$D/bin/freedive-linux | grep \"not found\"; then exit 1; fi
               \$D/runtime/bin/python3 -B -c \"import freedive.cli, Xlib, secretstorage; print(\\\"brain ok\\\")\"
               test -x \$HOME/.local/bin/freedive
@@ -91,6 +114,21 @@ jobs:
               bash \$D/uninstall.sh --yes
               test ! -e \$HOME/.local/bin/freedive
               echo \"install and uninstall ok\"
+            "
+          '
+      - name: With libpipewire, the Wayland client is the one installed
+        run: |
+          docker run --rm -v "$PWD:/w:ro" ubuntu:24.04 bash -euc '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq
+            apt-get install -y -qq python3 python3-venv ca-certificates libpipewire-0.3-0t64 >/dev/null
+            useradd -m tester
+            su tester -c "
+              set -e
+              tar -xzf /w/FreeDive-linux-x86_64.tar.gz -C /tmp
+              bash /tmp/FreeDive-linux-x86_64/install.sh --no-voice-model --no-launch
+              cmp \$HOME/.local/share/freedive/bin/freedive-linux /tmp/FreeDive-linux-x86_64/bin/freedive-linux-pipewire
+              echo \"pipewire client ok\"
             "
           '
       - name: The client also loads on Ubuntu 22.04 and Debian 12
