@@ -457,3 +457,16 @@ def test_the_shield_covers_private_text_in_element_tables(monkeypatch):
             assert "Search" in texts, "the rest of the table is untouched"
 
     asyncio.run(run())
+
+
+def test_a_click_inside_a_listed_button_becomes_a_press_of_it():
+    t = table(FIELD, SEARCH, SEND, RESULT)
+    p = LineParser(width=W, height=H, elements=t)
+    out = p.feed("click 100 15\nclick 10 15\nclick 100 15 right\nclick 110 80\n")
+    assert out[0].verb == "el_press" and out[0].args["el"] == 2, "inside Search: pressed"
+    assert out[0].as_written == "click 100 15", "the model sees what it wrote"
+    assert out[1].verb == "click", "a text field keeps its pixel click (where the caret lands)"
+    assert out[2].verb == "click", "a right click stays a click"
+    assert out[3].verb == "click", "outside every element"
+    other = table(SEARCH, size=(W * 2, H * 2))
+    assert LineParser(width=W, height=H, elements=other).feed("click 100 15\n")[0].verb == "click", "another frame size"

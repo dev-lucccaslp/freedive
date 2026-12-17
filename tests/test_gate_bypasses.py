@@ -250,7 +250,10 @@ def test_an_icon_button_named_only_by_its_help_asks(monkeypatch):
 def test_an_unnamed_button_falls_back_to_its_named_ancestor(monkeypatch):
     icon = el(9, "AXButton", None, 60, 70, ancestor="Delete conversation")
     ran, asked = run(monkeypatch, [REPORT, icon], 'click 70 74\ndone "gone"\n')
-    assert asked == ['click 70 74 (button in "Delete conversation")'] and not any(x.startswith("click") for x in ran)
+    # The click lands inside the listed button, so it is pressed as that element
+    # (commands.snap_to_element); the gate still reads the named ancestor and asks.
+    assert asked == ['press #9 (button in "Delete conversation")']
+    assert not any(x.startswith(("click", "press")) for x in ran)
 
 
 def test_an_id_counts_when_the_title_is_an_icon():

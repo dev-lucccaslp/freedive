@@ -683,8 +683,51 @@ class LineParser:
             if stripped:
                 self.prose.append(stripped)
             return []
+        p = snap_to_element(p, self.elements, self.width, self.height)
         self.count += 1
         return [p]
+
+
+# Roles a plain left click is a press of. Text fields stay pixel clicks: where
+# in the field the caret lands can matter.
+SNAP_ROLES = {
+    "button", "link", "checkbox", "radio", "tab", "menuitem",
+    "AXButton", "AXLink", "AXCheckBox", "AXRadioButton", "AXTab", "AXMenuItem", "AXMenuButton", "AXPopUpButton",
+}
+
+
+def snap_to_element(p, elements, width: int | None, height: int | None):
+    """A single left click on a point inside a listed button, link, checkbox,
+    tab or menu item becomes `press #N` on it (the smallest such element there).
+
+    Pressing an element goes through the app's accessibility layer: it cannot
+    miss by a few pixels, cannot land on something drawn over it (the taskbar,
+    a window that came up), and the safety gate reads the element's name. The
+    model's own line stays its `source`, so it sees what it wrote."""
+    if not (isinstance(p, Command) and p.verb == "click" and elements is not None):
+        return p
+    a = p.args
+    if a.get("button", "left") != "left" or a.get("count", 1) != 1:
+        return p
+    if hasattr(elements, "fits") and width and height and not elements.fits(width, height):
+        return p  # the table is for another frame size: its rects would not match
+    x, y = a.get("x"), a.get("y")
+    if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+        return p
+    best = None
+    for n, el in getattr(elements, "elements", {}).items():
+        if el.get("role") not in SNAP_ROLES or el.get("enabled") is False:
+            continue
+        ex, ey, ew, eh = el.get("x", 0), el.get("y", 0), el.get("w", 0), el.get("h", 0)
+        if ex <= x < ex + ew and ey <= y < ey + eh and (best is None or ew * eh < best[1]):
+            best = (n, ew * eh)
+    if best is None:
+        return p
+    snapped = parse_line(f"press #{best[0]}", width=width, height=height, index=p.index, elements=elements)
+    if not isinstance(snapped, Command):
+        return p
+    snapped.source = p.as_written
+    return snapped
 
 
 def parse_all(

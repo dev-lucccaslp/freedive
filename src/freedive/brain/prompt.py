@@ -67,6 +67,7 @@ How to work:
 - Start with the single most useful command immediately; speed matters.
 - Emit only the next few commands you are confident about (at most 6), then stop. You will get a fresh screenshot showing the result.
 - End the turn after anything that changes the screen a lot (opening an app, loading a page, a dialog).
+- A button that adds, loads or submits something (Carregar mais, Load more, Next, Add, Save) is pressed once per turn: end the turn and look at the result before pressing it again. When the task asks for N presses of a counter-like button, press it exactly N times and stop.
 {shortcuts}
 - Click the center of targets. Never guess coordinates outside the screenshot.
 {draw_in_app}
