@@ -432,8 +432,12 @@ brings an app forward on another monitor, the next screenshot follows it.
 ## Development
 
 ```powershell
-# Python: the app's decisions, and the brain
-python -m pytest freedive/tests tests --ignore=tests/test_install_script.py
+# Python: one environment with the pinned dependencies, the tests' and the shield's.
+# Keep it at a short path: the Windows OCR packages (shield) break past 260 characters.
+uv venv --python 3.13 $HOME\.freedive-dev
+uv pip install --python $HOME\.freedive-dev\Scripts\python.exe -e ".[dev,local-stt,shield]"
+# The app's decisions, and the brain
+& $HOME\.freedive-dev\Scripts\python.exe -m pytest freedive/tests tests --ignore=tests/test_install_script.py
 # Rust: the native client (a short target folder avoids Windows' 260-character path limit)
 $env:CARGO_TARGET_DIR = "$env:TEMP\fft"
 cargo test --locked --manifest-path clients\Cargo.toml --workspace
@@ -442,7 +446,9 @@ cargo clippy --locked --manifest-path clients\Cargo.toml --workspace --all-targe
 
 | Path | What it is |
 |---|---|
-| `freedive/app/freedive_app.pyw` | the app: local server, runs, the bar's and the companion's wiring |
+| `freedive/app/freedive_app.pyw` | the app: state, requests, the bar's and the companion's wiring |
+| `freedive/app/app_*.py` | its parts: paths, the brain's process, voice, a request, instant actions and routines, the local server and window |
+| `freedive/app/instant.py`, `routines.py`, `numbered.py` | instant commands, routines, numbers on the controls (no model) |
 | `freedive/app/freedive_core.py` | every decision, no UI (tested) |
 | `freedive/app/companion.py` | the companion: its flight, states and drawing |
 | `freedive/app/overlay.py` | the bar and Guide's drawings (Tk) |
