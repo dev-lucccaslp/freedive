@@ -439,7 +439,17 @@ impl Capture for WinCapture {
         self.streams.retain(|k, _| *k < 0 || live.contains(k));
         let mut images: Vec<(Bgra, [f64; 4], [f64; 4])> = Vec::new();
         for (hwnd, rect, part) in wanted {
-            let img = self.window_image(hwnd)?.clone();
+            // A window that Windows will not capture (a dropdown list's popup,
+            // say) is left out of the frame instead of failing the request:
+            // leaving one out only ever shows less. Its contents still reach the
+            // model through the element table.
+            let img = match self.window_image(hwnd) {
+                Ok(img) => img.clone(),
+                Err(_) => {
+                    self.streams.remove(&hwnd);
+                    continue;
+                }
+            };
             // Checked again after the read: a Store frame can be handed to
             // another app between the check above and the capture. Its pixels
             // are dropped, never composited.
