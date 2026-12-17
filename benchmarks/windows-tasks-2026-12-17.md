@@ -1,0 +1,26 @@
+# Task benchmark, Windows, 2026-12-17
+
+`tools/bench/run_bench.py`: 8 everyday tasks on pages of its own, one run each,
+real model (Claude Sonnet through the Claude Code CLI), real clicks.
+
+| Configuration | Done | Median time (done) | Median first action | Median actions |
+|---|---|---|---|---|
+| Tela toda, by pixels (before) | 4/8 | 15.2 s | 1.7 s | 8 |
+| Tela toda, by element, Haiku steps on | 6/8 | 13.4 s | 1.9 s | 8 |
+| Tela toda, by element, Haiku steps off | 7/8 | 7.3 s | 1.7 s | 6 |
+| **Tela toda, by element, Haiku off, scroll fixed (final)** | **7/8** | **8.5 s** | **1.7 s** | **5** |
+| No app (final) | 7/8 | 9.6 s | 1.7 s | 5 |
+
+Bugs it found and that are fixed:
+
+- Tela toda: FreeDive's own bar caught clicks near the top of the screen (the
+  model cannot see it), and typed text became a new request there.
+- No app: a click was refused where another window covered the app's window.
+- No app: opening a dropdown list broke the next screenshot.
+- Scrolling: pixels were sent as wheel lines, upwards on Windows.
+- Haiku steps repeated actions (a counter clicked 12 times for 3); off by default now.
+
+Still failing, next to work on:
+
+- Tela toda, rolar: "Carregar mais" clicked 3 times too many (Itens: 100 for 40).
+- No app, lista: the city was not applied ("Cidade:"), a dropdown in a background window.
