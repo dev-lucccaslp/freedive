@@ -255,10 +255,12 @@ class Bar:
 
     # ---- mouse: buttons, drag to a top corner
     def _hit(self, x: float, y: float) -> str:
-        for name, (x0, y0, x1, y1) in self.rects.items():
-            if x0 <= x <= x1 and y0 <= y <= y1:
+        """The button or field under the point; the pill (drag) only where none is."""
+        inside = [n for n, (x0, y0, x1, y1) in self.rects.items() if x0 <= x <= x1 and y0 <= y <= y1]
+        for name in inside:
+            if name != "pill":
                 return name
-        return ""
+        return "pill" if inside else ""
 
     def _hover(self, e) -> None:
         hit = self._hit(e.x, e.y)

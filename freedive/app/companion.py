@@ -536,8 +536,13 @@ class Companion:
 
     # ---- frames
     def visible(self, now: float) -> bool:
-        """Always on screen (Settings turns it off)."""
-        return self.enabled
+        """On screen while FreeDive is in use (the bar open, listening, a request),
+        and a moment more to finish a check or an error; gone when the bar is
+        closed. Settings turns it off altogether."""
+        if not self.enabled:
+            return False
+        recent = any(t is not None and now - t < 1.2 for t in (self.burst_at, self.error_at))
+        return self.engaged or recent
 
     def wake(self) -> None:
         if not self.ticking:

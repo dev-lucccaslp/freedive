@@ -575,6 +575,7 @@ class FreeDive:
                                     redirect=lambda text, mode, app: self.redirect(text, mode, app, spoken=True))
         self.convo: list[dict] = []  # the conversation going on: each request, what was done, the reply
         self.bar_is_open = False
+        self.dismissed = False  # the bar closed by the user: the pointer goes too, until they speak or ask
         self.bar_mode = self.settings.mode if self.settings.mode in core.BAR_MODES else "dry-run"
         self.bar_error = ""
         if osapi.HAS_BAR:
@@ -612,7 +613,8 @@ class FreeDive:
         if not hasattr(self, "_face"):
             return
         live = self.live.running()
-        engaged = bool(self.bar_is_open or live or self.running())
+        speaking = live and (self.local_live.user_active or self.local_live.agent_active)
+        engaged = bool(self.bar_is_open or self.running() or (live and (not self.dismissed or speaking)))
         if engaged != self._engaged:
             self._engaged = engaged
             self.bubble.engaged(engaged)
@@ -778,6 +780,7 @@ class FreeDive:
             self.settings.remember(run.text)
             core.save_settings(SETTINGS, self.settings)
             self.stop_asked = False
+            self.dismissed = False
         self.bubble.clear_ink()  # a new request starts with a clean screen
         self.bubble.clear_reply()
         self._face = None
@@ -1077,7 +1080,7 @@ class FreeDive:
             prev = osapi.foreground()
             if prev == main:
                 prev = 0
-        self.bar_is_open, self.bar_error = True, ""
+        self.bar_is_open, self.bar_error, self.dismissed = True, "", False
         self.bubble.bar_open(prev, focus)
         self.sync_bar()
         if focus and self.settings.bar_voice and not self.live.running():
@@ -1090,7 +1093,7 @@ class FreeDive:
     def close_bar(self) -> None:
         """X or the shortcut again: the bar goes, and stops listening. A
         request that runs goes on (Stop, or Esc twice, stops it)."""
-        self.bar_is_open = False
+        self.bar_is_open, self.dismissed = False, True
         if self.local_live.listening_in_bar():
             self.local_live.stop()
         self.bubble.bar_close()
