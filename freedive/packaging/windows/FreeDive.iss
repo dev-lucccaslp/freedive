@@ -14,6 +14,9 @@
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
+#ifndef NumericVersion
+  #define NumericVersion "0.0.0"
+#endif
 #ifndef Payload
   #define Payload "payload"
 #endif
@@ -23,9 +26,10 @@ AppId={{6E0B5C1D-7A2F-4F3B-9D6E-F12E0D9C4A71}
 AppName=FreeDive
 AppVersion={#AppVersion}
 AppVerName=FreeDive {#AppVersion}
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
 VersionInfoProductName=FreeDive
-VersionInfoProductVersion={#AppVersion}
+VersionInfoProductVersion={#NumericVersion}
+VersionInfoProductTextVersion={#AppVersion}
 VersionInfoDescription=FreeDive Setup
 AppPublisher=FreeDive
 AppPublisherURL=https://freedive.run

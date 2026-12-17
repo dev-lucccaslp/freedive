@@ -38,6 +38,8 @@ jobs:
           $py = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart("v") } else { $v = "$py-dev.${{ github.run_number }}" }
           "version=$v" >> $env:GITHUB_OUTPUT
+          # The file's binary version must be numbers only (a dev build's "-dev.N" is not).
+          "numeric=$($v -replace '[^0-9.].*$', '')" >> $env:GITHUB_OUTPUT
           Write-Host "FreeDive $v (brain $py)"
 
       - name: Rust
@@ -92,7 +94,7 @@ jobs:
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
-          & $iscc /Qp "/DAppVersion=${{ steps.v.outputs.version }}" "/DPayload=$PWD\payload" /O"$PWD\out" freedive\packaging\windows\FreeDive.iss
+          & $iscc /Qp "/DAppVersion=${{ steps.v.outputs.version }}" "/DNumericVersion=${{ steps.v.outputs.numeric }}" "/DPayload=$PWD\payload" /O"$PWD\out" freedive\packaging\windows\FreeDive.iss
           if ($LASTEXITCODE -ne 0) { exit 1 }
           Get-Item out\FreeDive-Setup.exe | Select-Object Name, Length
 
