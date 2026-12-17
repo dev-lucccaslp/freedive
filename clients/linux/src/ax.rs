@@ -14,6 +14,8 @@ pub struct AtspiAx<S: Source> {
     /// Objects behind the last tree read (the session re-reads right before acting).
     listed: Vec<Listed>,
     last_target: Option<TargetBinding>,
+    /// Full screen: only the application's active window is read.
+    active_only: bool,
 }
 
 impl<S: Source> AtspiAx<S> {
@@ -23,16 +25,30 @@ impl<S: Source> AtspiAx<S> {
             probe,
             listed: Vec::new(),
             last_target: None,
+            active_only: false,
         }
     }
 }
 
 impl<S: Source> Accessibility for AtspiAx<S> {
     fn tree(&mut self, target: TargetBinding, region: [f64; 4], frame: [u32; 2]) -> Result<Vec<AxNode>, String> {
-        let (roots, listed) = atspi::read_tree(&mut self.src, target, self.probe.as_ref(), region, frame)?;
+        let (roots, listed) = atspi::read_tree(
+            &mut self.src,
+            target,
+            self.probe.as_ref(),
+            region,
+            frame,
+            self.active_only,
+        )?;
         self.listed = listed;
         self.last_target = Some(target);
         Ok(roots)
+    }
+
+    fn only_window(&mut self, window: Option<isize>) {
+        // AT-SPI does not name X windows: the window in front is the one the
+        // toolkit marks ACTIVE.
+        self.active_only = window.is_some();
     }
 
     fn act(&mut self, target: TargetBinding, element: &AxElement, action: &AxAction) -> Result<&'static str, String> {

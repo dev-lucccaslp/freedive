@@ -46,6 +46,7 @@ struct Atoms {
     wm_pid: u32,
     wm_state: u32,
     wm_state_hidden: u32,
+    active_window: u32,
 }
 
 /// One X connection with what every backend needs from it.
@@ -69,6 +70,7 @@ impl X11 {
             wm_pid: atom(b"_NET_WM_PID")?,
             wm_state: atom(b"_NET_WM_STATE")?,
             wm_state_hidden: atom(b"_NET_WM_STATE_HIDDEN")?,
+            active_window: atom(b"_NET_ACTIVE_WINDOW")?,
         };
         Ok(X11 {
             conn,
@@ -85,6 +87,19 @@ impl X11 {
             .and_then(|c| c.reply().ok())
             .and_then(|r| r.value32().map(|v| v.collect()))
             .unwrap_or_default()
+    }
+
+    /// The window in front (`_NET_ACTIVE_WINDOW`, set by the window manager)
+    /// and the pid its client says it has (`_NET_WM_PID`).
+    pub fn active(&self) -> Option<(Window, u32)> {
+        let w = *self
+            .prop32(self.root, self.atoms.active_window, AtomEnum::WINDOW, 1)
+            .first()?;
+        if w == x11rb::NONE {
+            return None;
+        }
+        let pid = *self.prop32(w, self.atoms.wm_pid, AtomEnum::CARDINAL, 1).first()?;
+        Some((w, pid))
     }
 
     /// Top-level ancestor (child of the root) of `w`.
@@ -556,6 +571,13 @@ impl Capture for X11Capture {
 
     fn display_bounds(&self, display: u32) -> Option<[f64; 4]> {
         self.x.monitors().get(display.checked_sub(1)? as usize).copied()
+    }
+
+    fn foreground(&self) -> Option<(TargetBinding, isize)> {
+        // Full-screen element tables: the window in front and its process.
+        let (w, pid) = self.x.active()?;
+        let start_time = self.probe.start_time(pid)?;
+        Some((TargetBinding { pid, start_time }, w as isize))
     }
 
     fn windows(&self) -> Vec<WindowInfo> {

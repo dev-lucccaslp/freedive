@@ -45,6 +45,8 @@ pub const ROLE_PASSWORD_TEXT: u32 = 40;
 
 /// AtspiStateType bits used here.
 pub mod state {
+    /// The application's window in front.
+    pub const ACTIVE: u32 = 1;
     pub const ENABLED: u32 = 8;
     pub const SENSITIVE: u32 = 24;
     pub const SHOWING: u32 = 25;
@@ -210,6 +212,8 @@ struct Walk<'a> {
     frame: [u32; 2],
     nodes: usize,
     listed: Vec<Listed>,
+    /// Full screen: only the application's active window (the one in front).
+    active_only: bool,
 }
 
 impl Walk<'_> {
@@ -235,6 +239,11 @@ impl Walk<'_> {
         // The application root has no SHOWING state; below it, hidden
         // subtrees (other tabs, closed menus) are skipped.
         if depth > 0 && !has_state(&info.states, state::SHOWING) {
+            return None;
+        }
+        // Full screen reads the window in front only: the application's other
+        // windows (behind it, not in the screenshot) are not walked.
+        if depth == 1 && self.active_only && !has_state(&info.states, state::ACTIVE) {
             return None;
         }
         let secure = info.secure();
@@ -294,6 +303,7 @@ pub fn read_tree(
     probe: &dyn ProcessProbe,
     region: [f64; 4],
     frame: [u32; 2],
+    active_only: bool,
 ) -> Result<(Vec<AxNode>, Vec<Listed>), String> {
     let apps = target_apps(src, target, probe)?;
     let buses = apps.iter().map(|a| (a.bus.clone(), true)).collect();
@@ -306,6 +316,7 @@ pub fn read_tree(
         frame,
         nodes: 0,
         listed: Vec::new(),
+        active_only,
     };
     let mut roots = Vec::new();
     for app in &apps {
@@ -335,6 +346,28 @@ pub mod tests {
     use super::*;
     use freedive_client_core::privacy::element_table;
     use std::collections::HashMap;
+
+    #[test]
+    fn full_screen_reads_only_the_active_window() {
+        let target = TargetBinding { pid: 10, start_time: 7 };
+        let probe = Alive(HashMap::from([(10, 7), (20, 9)]));
+        let mut bus = FakeBus::fixture();
+        let names = |listed: &[Listed]| listed.iter().filter_map(|l| l.title.clone()).collect::<Vec<_>>();
+        let (_, listed) = read_tree(&mut bus, target, &probe, [100.0, 100.0, 400.0, 300.0], [800, 600], true).unwrap();
+        assert!(
+            names(&listed).is_empty(),
+            "a window that is not active is not read: {:?}",
+            names(&listed)
+        );
+        let w = obj(":1.5", "/w");
+        bus.nodes.get_mut(&w).unwrap().0.states[0] |= 1 << state::ACTIVE;
+        let (_, listed) = read_tree(&mut bus, target, &probe, [100.0, 100.0, 400.0, 300.0], [800, 600], true).unwrap();
+        assert!(
+            names(&listed).contains(&"Go".to_string()),
+            "the active window is: {:?}",
+            names(&listed)
+        );
+    }
 
     #[test]
     fn a_terminal_is_not_a_text_field() {
@@ -604,7 +637,15 @@ pub mod tests {
         let target = TargetBinding { pid: 10, start_time: 7 };
         let probe = Alive(HashMap::from([(10, 7), (20, 9)]));
         // Frame shows global [100,100,400,300] at 800x600 (scale 2).
-        let (roots, listed) = read_tree(&mut bus, target, &probe, [100.0, 100.0, 400.0, 300.0], [800, 600]).unwrap();
+        let (roots, listed) = read_tree(
+            &mut bus,
+            target,
+            &probe,
+            [100.0, 100.0, 400.0, 300.0],
+            [800, 600],
+            false,
+        )
+        .unwrap();
         assert!(
             bus.info_reads.iter().all(|o| o.bus != ":1.9"),
             "the other app's objects are never read, even embedded"
@@ -656,7 +697,7 @@ pub mod tests {
             pid: 10,
             start_time: 99,
         };
-        let (roots, listed) = read_tree(&mut bus, reused, &probe, [0.0, 0.0, 10.0, 10.0], [10, 10]).unwrap();
+        let (roots, listed) = read_tree(&mut bus, reused, &probe, [0.0, 0.0, 10.0, 10.0], [10, 10], false).unwrap();
         assert!(roots.is_empty() && listed.is_empty() && bus.info_reads.is_empty());
     }
 
