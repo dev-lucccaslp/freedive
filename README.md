@@ -6,6 +6,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/Linux-beta-FCC624?logo=linux&logoColor=black" alt="Linux (beta)">
   <img src="https://img.shields.io/badge/API%20key-not%20needed-1FA971" alt="No API key needed">
   <a href="https://freedive.run"><img src="https://img.shields.io/badge/site-freedive.run-4AA3DC" alt="freedive.run"></a>
   <a href="https://github.com/sponsors/dev-lucccaslp"><img src="https://img.shields.io/badge/sponsor-GitHub-E8756D?logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub"></a>
@@ -37,8 +38,8 @@ Windows 10 or 11. You build it from this repository; no administrator rights are
 winget install Rustlang.Rustup          # Rust
 winget install astral-sh.uv             # Python, managed by uv
 # plus Visual Studio Build Tools with "Desktop development with C++"
-git clone https://github.com/dev-lucccaslp/free-dive
-cd free-dive
+git clone https://github.com/dev-lucccaslp/freedive
+cd freedive
 powershell -ExecutionPolicy Bypass -File freedive\install.ps1
 ```
 
@@ -52,6 +53,38 @@ SHA-256), and adds a **FreeDive** shortcut to the Start menu and the desktop.
 | `-KeepBuild` | keeps the Rust build folder, so the next install is faster |
 | `-NoVoiceModel` | skips the speech model download (the app offers it later) |
 | `-NoShortcuts` | no Start menu or desktop shortcut |
+
+### Linux (beta)
+
+X11 or Wayland, built from this repository into your home folder, no `sudo`.
+
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh   # Rust
+curl -LsSf https://astral.sh/uv/install.sh | sh                  # Python, managed by uv
+sudo apt install build-essential chromium pulseaudio-utils       # Debian/Ubuntu; Fedora: gcc chromium pulseaudio-utils
+git clone https://github.com/dev-lucccaslp/freedive
+cd freedive
+bash freedive/install.sh
+```
+
+It installs into `~/.local/share/freedive`, adds the `freedive` command and a **FreeDive** entry
+in your applications menu. Options: `--dest DIR`, `--no-voice-model`, `--keep-build`, `--no-launch`.
+For Wayland screen capture, install `libpipewire-0.3-dev` and `clang` before it.
+
+How it differs from Windows:
+
+- **The window** opens in Chromium, Chrome, Edge or Brave (app mode).
+- **Keys** go to the desktop keyring (GNOME Keyring, KWallet). Without one, use your ChatGPT or
+  Claude plan, or Ollama.
+- **Ctrl+Space** brings FreeDive's window forward on X11. Wayland does not let apps take the
+  keyboard, so there the shortcut (a GNOME custom shortcut FreeDive creates) turns on the voice,
+  and **Ctrl+Shift+Space** does the same everywhere. On KDE Wayland, make a shortcut to
+  `freedive --bar` yourself.
+- **The companion** needs a compositor (GNOME and KDE have one). On Wayland it rests in the corner
+  of the screen instead of following the pointer. X11 has no way to keep it out of screenshots,
+  so the model may see it.
+- **The review pause** (cancel by touching the mouse) runs where the desktop reports input idle
+  time: X11 and GNOME. Elsewhere every question waits for your answer in the window.
 
 **First run.** FreeDive looks for a signed-in Codex CLI (your ChatGPT plan), then Claude Code
 (your Claude plan), then a saved key; with none of them it starts on **Demo**, a scripted model
@@ -269,6 +302,9 @@ powershell -ExecutionPolicy Bypass -File $HOME\FreeDive\uninstall.ps1
 It removes the shortcuts, the `FreeDive/...` keys in Credential Manager and the install folder.
 `-KeepKeys` and `-KeepData` keep the keys and your settings.
 
+On Linux: `bash ~/.local/share/freedive/uninstall.sh` (also removes the keyring entries and the
+GNOME shortcuts; `--keep-keys`, `--keep-data`).
+
 ## FAQ
 
 **Do I need an API key?** No. If the Codex CLI (ChatGPT) or Claude Code is signed in on your PC,
@@ -316,8 +352,11 @@ cargo clippy --locked --manifest-path clients\Cargo.toml --workspace --all-targe
 | `freedive/app/companion.py` | the companion: its flight, states and drawing |
 | `freedive/app/overlay.py` | the bar and Guide's drawings (Tk) |
 | `freedive/app/ui.html` | the window and Settings |
-| `freedive/install.ps1`, `uninstall.ps1` | install and remove |
-| `clients/windows` | the native Windows client (Rust) |
+| `freedive/app/winapi.py`, `linuxapi.py` | the OS calls, one module per OS with the same names |
+| `freedive/app/x11layer.py` | Linux: the companion's and Guide's see-through layers |
+| `freedive/install.ps1`, `uninstall.ps1` | install and remove on Windows |
+| `freedive/install.sh`, `uninstall.sh` | install and remove on Linux |
+| `clients/windows`, `clients/linux` | the native clients (Rust) |
 | `src/freedive` | the brain (Python) |
 
 `FREEDIVE_DEV=1` writes the window's address to `data/dev-url.txt` so a script can drive the

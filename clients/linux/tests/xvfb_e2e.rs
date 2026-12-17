@@ -223,6 +223,11 @@ fn xvfb_end_to_end() {
             private: Some("freedive-fixture".into()),
             fake: false,
             seconds: 20,
+            drive_consent: false,
+            live: None,
+            approve_unknown_focus: false,
+            ask_confirm: false,
+            memory_file: None,
         };
         assert!(real.monitor.is_some(), "the XInput2 monitor started");
         let monitor = freedive_linux::require_monitor(Mode::DryRun, real.monitor).unwrap();
