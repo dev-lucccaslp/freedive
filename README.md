@@ -101,6 +101,23 @@ How it differs from Windows:
 (your Claude plan), then a saved key; with none of them it starts on **Demo**, a scripted model
 that needs no key and no network. Change it any time in Settings (the gear).
 
+## Why FreeDive
+
+- **Privacy shield.** Before the screen goes to the AI, FreeDive covers ID numbers (CPF, CNPJ),
+  card numbers, security codes and account balances, on your PC, with Windows' own text
+  recognition (about 20 ms a frame). The model is told the boxes are FreeDive's and works around them.
+- **Both plans, no key.** It runs on the ChatGPT or Claude plan you already pay for. With both
+  signed in, when one hits its usage limit mid-request, the other goes on with the same step.
+- **Instant.** Common commands ("rola pra baixo", "nova aba", "abre o Chrome") run in half a
+  second with no model. See [Instant commands](#instant-commands).
+- **Routines.** Record once and run it again: see [Routines](#routines).
+- **Before and after.** Each Whole screen or In app request keeps a picture of the screen before
+  and after, on your PC only (the latest 20), so you can check what changed.
+- **Teaches instead of doing.** Guide mode points and explains where to click: for learning a new
+  system, or for anyone who finds the mouse hard.
+- **Light.** A 14 MB installer, no administrator, runs on a modest PC.
+- **For teams.** It fills in forms and works legacy systems that have no API, the way a person would.
+
 ## How it works
 
 ```mermaid
@@ -190,6 +207,19 @@ only says what it would do). Said or typed, in Portuguese, English or Spanish, a
 Anything longer, and anything that types, presses Enter, deletes or sends, goes to the model and its
 review as before. For speech, a short request ends after 0.4 s of quiet and is transcribed during that
 pause, so "rola pra baixo" acts about half a second after you stop talking.
+
+## Routines
+
+| Say or type | Does |
+|---|---|
+| "grava a rotina bom dia" ... "para de gravar" | records the requests in between |
+| "cria a rotina bom dia: abre o Chrome; nova aba; abre a pasta Downloads" | saves it in one go |
+| "roda a rotina bom dia" (or "rotina bom dia") | runs it, step by step |
+| "lista as rotinas", "apaga a rotina bom dia" | lists, deletes |
+| "faz de novo" | repeats the last request or routine |
+
+Steps that are instant commands run with no model; the others go to the model as ordinary requests.
+A step that does not finish stops the routine.
 
 ## The companion
 
@@ -283,7 +313,8 @@ Gemini Live or OpenAI Realtime hears you and watches the screen continuously.
 
 | What | Goes to | When |
 |---|---|---|
-| Screen frames (in In app: that app's windows only) | the model you picked (through the CLI, your OpenAI or Anthropic account) | once per planning turn, while a request runs |
+| Screen frames (in In app: that app's windows only), with ID numbers, cards and balances covered by the privacy shield on Windows | the model you picked (through the CLI, your OpenAI or Anthropic account) | once per planning turn, while a request runs |
+| Before/after pictures of the screen | nowhere: `data\history`, the latest 20 requests | Whole screen and In app requests |
 | The request, the conversation of the last 15 minutes, your notes | the same model | with each request |
 | Your voice | by default nowhere: transcribed on your PC | unless you pick OpenAI's transcription or a realtime Live model |
 | The action and the screen, for the safety check | OpenAI, when its key is saved (offline otherwise, and always offline with Ollama or Demo) | before clicks and typing |

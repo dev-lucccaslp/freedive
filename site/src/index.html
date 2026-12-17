@@ -202,6 +202,21 @@ footer .lang ul{top:auto;bottom:calc(100% + 8px)}
 .logos svg{width:22px;height:22px;fill:currentColor}
 
 /* how it works: a line the drop travels along */
+.why .wgrid{display:grid;gap:14px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:28px}
+.why .wcard{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;align-content:start;gap:8px}
+.why .wcard h3{font-size:17px;letter-spacing:-.01em;margin:4px 0 0}
+.why .wcard p{color:var(--muted);font-size:14.5px;line-height:1.55;margin:0}
+.why .wcard .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--bg2);color:var(--accent)}
+.why .wcard .ic svg{width:21px;height:21px}
+.why .wbig{grid-column:span 2;grid-row:span 2;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 14%,var(--surface)),var(--surface) 70%)}
+.why .wbig h3{font-size:24px}.why .wbig p{font-size:16px;max-width:44ch}
+.why .wwide{grid-column:span 2}
+.why .wred{display:grid;gap:10px;margin-top:14px;max-width:320px}
+.why .wred span{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--ink2)}
+.why .wred i{display:block;height:16px;width:120px;border-radius:6px;background:light-dark(#3a3f48,#525a66)}
+.why .wred i.w{width:170px}
+@media (max-width:900px){.why .wgrid{grid-template-columns:1fr 1fr}.why .wbig{grid-column:span 2;grid-row:auto}}
+@media (max-width:640px){.why .wgrid{grid-template-columns:1fr}.why .wbig,.why .wwide{grid-column:auto}}
 .how h2{max-width:14ch}
 .track{list-style:none;padding:0;position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:36px;margin-top:64px}
 .track::before,.track::after{content:"";position:absolute;left:22px;right:22px;top:21px;height:2px;border-radius:2px;background:var(--line)}
@@ -455,6 +470,23 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
    <li class="step rv" style="--i:2"><span class="ic"><svg aria-hidden="true"><use href="#i-cursor-click"/></svg></span><h3>{{t.how3_t}}</h3><p>{{t.how3_p}}</p></li>
    <li class="step rv" style="--i:3"><span class="ic"><svg aria-hidden="true"><use href="#i-hand-palm"/></svg></span><h3>{{t.how4_t}}</h3><p>{{t.how4_p}}</p></li>
   </ol>
+ </div>
+</section>
+
+<section class="why" id="diferente">
+ <div class="wrap">
+  <h2 class="rv">{{t.why_h}}</h2>
+  <div class="wgrid">
+   <article class="wcard wbig rv"><span class="ic"><svg aria-hidden="true"><use href="#i-shield-check"/></svg></span><h3>{{t.w1_t}}</h3><p>{{t.w1_p}}</p>
+    <div class="wred" aria-hidden="true"><span>CPF <i></i></span><span>{{t.w1_card}} <i class="w"></i></span><span>{{t.w1_bal}} <i></i></span></div></article>
+   <article class="wcard wwide rv" style="--i:1"><span class="ic"><svg aria-hidden="true"><use href="#i-arrows-left-right"/></svg></span><h3>{{t.w2_t}}</h3><p>{{t.w2_p}}</p></article>
+   <article class="wcard rv" style="--i:2"><span class="ic"><svg aria-hidden="true"><use href="#i-lightning"/></svg></span><h3>{{t.w3_t}}</h3><p>{{t.w3_p}}</p></article>
+   <article class="wcard rv" style="--i:3"><span class="ic"><svg aria-hidden="true"><use href="#i-repeat"/></svg></span><h3>{{t.w4_t}}</h3><p>{{t.w4_p}}</p></article>
+   <article class="wcard rv"><span class="ic"><svg aria-hidden="true"><use href="#i-clock-counter-clockwise"/></svg></span><h3>{{t.w5_t}}</h3><p>{{t.w5_p}}</p></article>
+   <article class="wcard rv" style="--i:1"><span class="ic"><svg aria-hidden="true"><use href="#i-chalkboard-teacher"/></svg></span><h3>{{t.w6_t}}</h3><p>{{t.w6_p}}</p></article>
+   <article class="wcard rv" style="--i:2"><span class="ic"><svg aria-hidden="true"><use href="#i-feather"/></svg></span><h3>{{t.w7_t}}</h3><p>{{t.w7_p}}</p></article>
+   <article class="wcard rv" style="--i:3"><span class="ic"><svg aria-hidden="true"><use href="#i-buildings"/></svg></span><h3>{{t.w8_t}}</h3><p>{{t.w8_p}}</p></article>
+  </div>
  </div>
 </section>
 
