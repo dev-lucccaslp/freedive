@@ -12,6 +12,7 @@ elsewhere.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import re
 import shutil
@@ -106,6 +107,10 @@ def main() -> None:
         raise SystemExit("brand.svg: no drop")
     src = (src.replace("{{BRAND}}", brand.strip()).replace("{{ICONS}}", icons())
            .replace("{{DROP_D}}", m.group(1)).replace("{{DROP}}", drop(m.group(1))))
+    # Browsers keep a favicon by its address: the address changes with the picture.
+    iconv = hashlib.sha256((HERE / "public" / "logo.svg").read_bytes()
+                           + (HERE / "public" / "apple-touch-icon.png").read_bytes()).hexdigest()[:8]
+    src = src.replace("{{ICONV}}", iconv)
     out = HERE / "public"
     for lang, (_, path, _, _) in LANGS.items():
         html_ = page(src, lang)

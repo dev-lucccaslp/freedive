@@ -56,6 +56,10 @@ RIPPLE_S = 0.6
 GUIDE_HOLD_S = 6.0
 
 STATES = ("idle", "listening", "thinking", "working", "waiting", "paused", "error", "done")
+# The countdown tag before something is sent: "Enviar para Ana · em 3 s".
+COUNTDOWN = "{summary} · em {secs} s"
+CANCEL_HINT = "Esc ou mouse cancela"
+
 WORDS = {"idle": "", "listening": "Ouvindo", "thinking": "Pensando", "working": "Mergulhando",
          "waiting": "Esperando você", "paused": "Pausado", "error": "Erro", "done": "Pronto"}
 LABEL_LIMIT = 40
@@ -755,8 +759,8 @@ class Companion:
         if self.confirm:
             c = self.confirm
             secs = math.ceil(max(0.0, c["total"] - (time.monotonic() - c["start"])))
-            text = f"{c['summary']} · em {secs} s"
-            hint = "Esc ou mouse cancela"
+            text = COUNTDOWN.format(summary=c["summary"], secs=secs)
+            hint = CANCEL_HINT
             fh = self._font(10.5 * s * SS, "regular")
             width = (10 + 6 + 7) * s + f.getlength(text) / SS + 8 * s + fh.getlength(hint) / SS + 12 * s
         elif self.label:
