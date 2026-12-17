@@ -112,6 +112,10 @@ that needs no key and no network. Change it any time in Settings (the gear).
 
 ## Why FreeDive
 
+- **Timings.** Each finished request has a "Tempos" panel: time to the first action, how long the
+  model took to start and to write each step, how fast the screen reacted, and the total.
+- **Click check.** When the screen changes after a click but not around the point clicked, the model
+  is told to check the click landed before it goes on.
 - **Privacy shield.** Before the screen goes to the AI, FreeDive covers ID numbers (CPF, CNPJ),
   card numbers, security codes and account balances, on your PC, with Windows' own text
   recognition (about 20 ms a frame) or, on Linux, Tesseract (`sudo apt install tesseract-ocr`). The model is told the boxes are FreeDive's and works around them.
@@ -212,6 +216,9 @@ only says what it would do). Said or typed, in Portuguese, English or Spanish, a
 | "aumenta o zoom", "zoom out", "zoom normal" | zoom |
 | "seleciona tudo", "copia", "desfaz", "troca de janela", "mostra a área de trabalho" | keys |
 | "abre o Chrome", "abre a calculadora", "abre o bloco de notas", "abre a pasta Downloads" | apps and folders |
+| "mostra os números", "show the numbers" | a numbered badge on each clickable control of the window in front (up to 48, read with Windows UI Automation; Windows only for now) |
+| "clica no 2", "click 12", "número 7" | clicks that control and puts the pointer back; never on Send, Delete, Pay or Sign out, and in Dry run it only says which |
+| "esconde os números" | takes the badges away (they also go after 25 s) |
 
 Anything longer, and anything that types, presses Enter, deletes or sends, goes to the model and its
 review as before. For speech, a short request ends after 0.4 s of quiet and is transcribed during that
