@@ -435,6 +435,7 @@ class Settings:
     bar_pos: str = "center"  # the bar at the top of the screen: left, center or right
     bar_voice: bool = True  # the bar opens listening (Ctrl+D switches to typing)
     action_speed: str = "instant"  # Tela toda: how long FreeDive's own cursor glides to each spot
+    fast_steps: bool = True  # Claude plan: Haiku runs the plain steps, the chosen model plans and fixes
 
     def add_note(self, text: str) -> str:
         """Keep a note (the newest first); returns it as kept."""
@@ -567,9 +568,25 @@ def brain_env(base: dict[str, str], keys: dict[str, str], settings: "Settings | 
             env.pop(p.effort_env, None)
     if settings is not None and (var := PROVIDERS[settings.provider].effort_env):
         env[var] = settings.effort
+    env.pop(FAST_PROVIDER_ENV, None)
+    if settings is not None and (fast := fast_planner_spec(settings)):
+        env[FAST_PROVIDER_ENV] = fast
     env["PYTHONIOENCODING"] = "utf-8"
     env["PYTHONUTF8"] = "1"
     return env
+
+
+FAST_PROVIDER_ENV = "FREEDIVE_FAST_PROVIDER"
+FAST_CLAUDE = "claude-code:haiku"
+
+
+def fast_planner_spec(s: "Settings") -> str | None:
+    """The faster model for plain steps (the brain's fast planner), or None:
+    Claude Haiku under the Claude plan, unless the plan already is Haiku."""
+    if not s.fast_steps or s.provider != "claude-code":
+        return None
+    main = s.model_spec()
+    return None if main == FAST_CLAUDE or "haiku" in main.lower() else FAST_CLAUDE
 
 
 class RequestError(ValueError):

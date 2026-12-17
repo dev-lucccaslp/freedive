@@ -668,7 +668,7 @@ class FreeDive:
                                    for k, v in core.LIVE_PROVIDERS.items()],
                 "model_label": core.model_label(self.settings),
                 "settings": {k: getattr(self.settings, k) for k in ("provider", "model", "mode", "language", "hotkey", "voice_hotkey", "seconds", "theme", "effort",
-                                                        "bubble", "action_speed")},
+                                                        "bubble", "action_speed", "fast_steps")},
                 "history": self.settings.history,
                 "memory": {"on": self.settings.memory_on, "notes": list(self.settings.memory_notes),
                            "recent": len(self.settings.history)},
@@ -1319,6 +1319,7 @@ class FreeDive:
             bubble = body.get("bubble") is not False if "bubble" in body else self.settings.bubble
             speed = body.get("action_speed") if body.get("action_speed") in core.ACTION_SPEEDS \
                 else self.settings.action_speed
+            fast_steps = body.get("fast_steps") is not False if "fast_steps" in body else self.settings.fast_steps
             voice = {
                 "voice_engine": body.get("voice_engine") if body.get("voice_engine") in core.VOICE_ENGINES
                 else self.settings.voice_engine,
@@ -1332,7 +1333,7 @@ class FreeDive:
             self.settings = dataclasses.replace(self.settings, provider=provider, model=model, language=language,
                                                 hotkey=hotkey, voice_hotkey=voice_hotkey, seconds=seconds, theme=theme, effort=effort,
                                                 live_provider=live_provider, bubble=bubble, action_speed=speed,
-                                                **voice)
+                                                fast_steps=fast_steps, **voice)
             core.save_settings(SETTINGS, self.settings)
         self.bubble.set_enabled(bubble)
         if hotkey_changed:

@@ -147,8 +147,11 @@ def test_next_turn_uses_the_cli_started_ahead(monkeypatch, tmp_path):
         await asyncio.sleep(0)
         n = len(started)
         assert await turn("other prompt") == "done\n"
-        assert started[n - 1].returncode == -9, "a spare for another prompt is dropped"
+        assert started[n - 1].stdin.data == b"", "a spare for another prompt is not used"
+        await asyncio.sleep(0)
+        assert len(claude_code._SPARES) <= claude_code.SPARES_MAX
         await p.close()
+        assert all(x.returncode is not None for x in started[n - 1:] if not x.stdin.data), "close ends the waiting ones"
 
     asyncio.run(go())
 

@@ -297,7 +297,8 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   <p class="label">Preferências</p>
   <div class="group">
    <div class="fld"><label for="s-lang">Idioma dos pedidos</label><select id="s-lang"><option value="pt-BR">Português (Brasil)</option><option value="auto">Detectar</option><option value="en">Inglês</option><option value="es">Espanhol</option></select></div>
-   <div class="fld"><div class="line"><span class="grow">Companheiro na tela</span><label class="sw"><input type="checkbox" role="switch" id="s-bubble" aria-label="Companheiro na tela"><i></i></label></div><small>A gota do FreeDive fica ao lado do ponteiro e mostra o que ele está fazendo: ouvindo, pensando, trabalhando, pronto. No Tela toda ela voa até onde ele clica. O modelo não a vê.</small></div>
+   <div class="fld"><div class="line"><span class="grow">Companheiro na tela</span><label class="sw"><input type="checkbox" role="switch" id="s-bubble" aria-label="Companheiro na tela"><i></i></label></div><small>O ponteiro do FreeDive fica ao lado do seu e mostra o que ele está fazendo: ouvindo, pensando, trabalhando, pronto. No Tela toda ele voa até onde vai clicar. O modelo não o vê.</small></div>
+   <div class="fld"><div class="line"><span class="grow">Passos simples no Haiku (mais rápido)</span><label class="sw"><input type="checkbox" role="switch" id="s-fast" aria-label="Passos simples no Haiku"><i></i></label></div><small>Com o Claude: o modelo escolhido faz o plano e resolve os problemas; o Claude Haiku, mais rápido, faz os cliques e a digitação do meio. Se um passo der errado, o modelo escolhido volta.</small></div>
    <div class="fld"><label for="s-theme">Tema</label><select id="s-theme"><option value="system">Igual ao Windows</option><option value="light">Claro</option><option value="dark">Escuro</option></select></div>
    <div class="fld"><label for="s-vhotkey">Atalho da voz (liga e desliga o microfone)</label><select id="s-vhotkey"><option value="ctrl+shift+space">Ctrl + Shift + Espaço</option><option value="ctrl+alt+v">Ctrl + Alt + V</option><option value="ctrl+alt+m">Ctrl + Alt + M</option><option value="alt+shift+space">Alt + Shift + Espaço</option></select><small>Diga “desliga” para fechar a barra e parar tudo.</small></div>
    <div class="fld"><label for="s-hotkey">Atalho (abre e minimiza a barra)</label><select id="s-hotkey"><option value="ctrl+space">Ctrl + Espaço</option><option value="ctrl+alt+space">Ctrl + Alt + Espaço</option><option value="ctrl+shift+space">Ctrl + Shift + Espaço</option><option value="alt+space">Alt + Espaço</option></select></div>
@@ -784,7 +785,7 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   };
   liveNote(); $('s-live').onchange = liveNote;
   $('s-lang').value = S.settings.language; $('s-theme').value = S.settings.theme || 'system';
-  $('s-bubble').checked = S.settings.bubble !== false; $('s-hotkey').value = S.settings.hotkey; $('s-vhotkey').value = S.settings.voice_hotkey || 'ctrl+shift+space';
+  $('s-bubble').checked = S.settings.bubble !== false; $('s-fast').checked = S.settings.fast_steps !== false; $('s-hotkey').value = S.settings.hotkey; $('s-vhotkey').value = S.settings.voice_hotkey || 'ctrl+shift+space';
   $('s-secs').value = String(S.settings.seconds);
   $('s-speed').value = S.settings.action_speed || 'instant';
   if (!$('s-secs').value) $('s-secs').value = '180';
@@ -856,7 +857,7 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   try {
    const keyTyped = !!$('s-key').value.trim(), who = prov(provPick()).label || '';
    const res = await api('settings', {provider: provPick(), effort, model: $('s-model').value.trim(), key: $('s-key').value.trim() || null, clear_key: clearKey,
-    language: $('s-lang').value, theme: $('s-theme').value, live_provider: $('s-live').value, bubble: $('s-bubble').checked,
+    language: $('s-lang').value, theme: $('s-theme').value, live_provider: $('s-live').value, bubble: $('s-bubble').checked, fast_steps: $('s-fast').checked,
     voice_engine: $('s-vengine').value, voice_model: $('s-vmodel').value, speak_replies: $('s-vspeak').checked,
     voice_name: $('s-vvoice').value, send_on_release: $('s-vsend').checked, hotkey: $('s-hotkey').value, voice_hotkey: $('s-vhotkey').value, seconds: Number($('s-secs').value), action_speed: $('s-speed').value});
    closeSettings(); v = -1;

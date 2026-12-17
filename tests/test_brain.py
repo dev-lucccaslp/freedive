@@ -499,3 +499,35 @@ def test_a_change_stamped_with_the_dispatch_time_still_counts_as_a_change():
     _screen_moves_after_each_action(brain)
     result = asyncio.run(brain.run("submit the form"))
     assert result.status == "done" and result.turns == 1 and len(provider.calls) == 1
+
+
+def _two_planners(main_script, fast_script, **cfg):
+    brain, main, backend, decider = make(main_script, **cfg)
+    fast = FakeProvider(script=fast_script, chunk=5)
+    brain.fast_provider = fast
+    return brain, main, fast, backend
+
+
+def test_fast_model_runs_the_plain_steps_after_the_plan():
+    """The main model plans (turn 1); the fast one takes the next plain turn."""
+    brain, main, fast, _ = _two_planners(["click 10 10\n", 'done "ok"\n'], ['click 20 20\ndone "ok"\n'],
+                                         max_turns=4, verify_done=False)
+    result = asyncio.run(brain.run("test"))
+    assert result.status == "done"
+    assert len(main.calls) == 1, "the plan: the main model"
+    assert len(fast.calls) == 1, "the next plain step: the fast model"
+
+
+def test_a_step_gone_wrong_goes_back_to_the_main_model():
+    brain, main, fast, _ = _two_planners(["click 10 10\n", 'done "ok"\n'], ['click 20 20\n'],
+                                         max_turns=4, verify_done=False)
+    real = brain._dispatch
+
+    async def failing(cmd, timing, frame, assessment, plan):
+        await real(cmd, timing, frame, assessment, plan)
+        if cmd.raw == "click 20 20":
+            brain.feedback.append("click 20 20 failed: nothing there")
+
+    brain._dispatch = failing
+    asyncio.run(brain.run("test"))
+    assert len(fast.calls) == 1 and len(main.calls) == 2, "after the failed fast step, the main model again"

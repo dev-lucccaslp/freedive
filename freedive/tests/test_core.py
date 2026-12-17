@@ -527,3 +527,13 @@ def test_pointer_outline_points_up_left_from_its_tip():
     assert abs(tip[0] - c.TIP) < 1e-9 and abs(tip[1] - c.TIP) < 1e-9, "the tip is the hotspot"
     assert all(0 <= x <= c.SIZE and 0 <= y <= c.SIZE for x, y in pts), "inside its 28-point box"
     assert c.PCX > c.TIP + 5 and c.PCY > c.TIP + 5, "its middle is down-right of the tip"
+
+
+def test_fast_steps_put_haiku_under_the_claude_plan_only():
+    s = core.Settings(provider="claude-code")
+    assert core.fast_planner_spec(s) == "claude-code:haiku"
+    assert core.brain_env({}, {}, s)[core.FAST_PROVIDER_ENV] == "claude-code:haiku"
+    assert core.fast_planner_spec(core.Settings(provider="claude-code", model="haiku")) is None, "already Haiku"
+    assert core.fast_planner_spec(core.Settings(provider="claude-code", fast_steps=False)) is None
+    assert core.fast_planner_spec(core.Settings(provider="chatgpt")) is None
+    assert core.FAST_PROVIDER_ENV not in core.brain_env({core.FAST_PROVIDER_ENV: "x"}, {}, core.Settings(provider="chatgpt"))

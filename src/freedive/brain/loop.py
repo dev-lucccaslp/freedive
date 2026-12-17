@@ -87,6 +87,11 @@ def moves_focus(cmd: Command) -> bool:
     return v == "press" and not set(a["keys"]) <= MODIFIER_KEYS
 
 
+# Feedback that sends the next turn back to the main model (see Brain.fast_provider).
+FAST_ESCALATE_WORDS = ("failed", "refused", "not drawn", "denied", "did not", "no effect", "nothing changed",
+                       "interrupted", "not found", "could not")
+
+
 @dataclass
 class BrainConfig:
     max_turns: int = 6
@@ -252,8 +257,14 @@ class Brain:
         pointer=None,
         elements=None,
         app_notes=None,
+        fast_provider: Provider | None = None,
     ):
         self.provider = provider
+        # Two planners on one plan: `main` makes the plan (the first turn) and
+        # takes over whenever a step goes wrong; `fast` (a smaller model, e.g.
+        # Claude Haiku) runs the plain steps in between. None = main only.
+        self.main_provider, self.fast_provider = provider, fast_provider
+        self._escalate = True
         # The user's per-app notes (app_notes.AppNotes); None = none sent.
         self.app_notes = app_notes
         # Pointer lane for `point "..."` lines; None = not available here.
@@ -1280,6 +1291,8 @@ class Brain:
             draw_visible=self.cfg.draw_visible,
         )
         messages = [Message("system", prompt), Message("user", context)]
+        fast = self.fast_provider is not None and turn > 1 and not self._escalate and not self.cfg.guide
+        self.provider = self.fast_provider if fast else self.main_provider
         self.print(
             f"turn {turn}: frame #{frame.seq} age {1000 * (request_t - obs_t):.0f} ms, "
             f"{frame.width}x{frame.height}, {len(frame.jpeg) // 1024} KB -> {self.provider.name}"
@@ -1292,6 +1305,7 @@ class Brain:
             request_t=request_t,
             context=logged,
             elements=len(table) if table else 0,
+            model=str(getattr(self.provider, "name", "") or ""),
         )
 
         parser = LineParser(width=frame.width, height=frame.height, space=self.space, elements=table if table else None)
@@ -1742,11 +1756,21 @@ class Brain:
             try:
                 n, stopped = await turn_task
             except Exception as exc:
+                if (self.provider is self.fast_provider and self.fast_provider is not None
+                        and not self.killswitch.stopped and not self._escalate):
+                    # The small model failed this turn: the main one takes it again.
+                    self._escalate = True
+                    self._log("fast_failed", turn=turn, error=error_text(exc)[:200])
+                    turn -= 1
+                    continue
                 result.status, result.error = "error", error_text(exc)
                 if self._model_failed:
                     result.failed_model = str(getattr(self.provider, "name", "") or "the model")[:80]
                 break
             result.commands += n
+            # The next turn goes back to the main model when this one went wrong.
+            self._escalate = n == 0 or self._refused_turn or any(
+                word in f for f in self.feedback for word in FAST_ESCALATE_WORDS)
             if self.killswitch.stopped:  # also when a line stopped it after the stream ended
                 result.status, result.summary = "stopped", self.killswitch.reason or "stopped"
                 break

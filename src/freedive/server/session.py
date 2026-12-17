@@ -3,6 +3,7 @@
 import asyncio
 import json
 import math
+import os
 import struct
 import sys
 import time
@@ -36,7 +37,29 @@ from ..tasks.routines import Recording
 from ..elements import ElementStore
 from ..types import Frame
 from .dispatch import DryRunOnly, MissingKey, SessionBrain, WireGate, WireSink, scripted
-from . import routines
+
+
+def fast_planner(main_spec: str, cfg):
+    """The smaller model for plain steps (Brain.fast_provider), or None.
+    FREEDIVE_FAST_PROVIDER, set by the desktop app, names it; only the same
+    local CLI family as the plan's model is taken (claude-code:haiku under
+    claude-code:sonnet), so it never sends the screen anywhere new."""
+    spec = (os.environ.get("FREEDIVE_FAST_PROVIDER") or "").strip()
+    if not spec or not main_spec or spec == main_spec:
+        return None
+    if split_spec(spec)[0] != "claude-code" or split_spec(main_spec)[0] != "claude-code":
+        return None
+    try:
+        fast = get_provider(spec, cfg)
+    except Exception as exc:  # noqa: BLE001 - the plan's model alone, as before
+        log(f"fast planner skipped: {type(exc).__name__}")
+        return None
+    if hasattr(fast, "thinking"):
+        fast.thinking = False  # plain steps: no hidden thinking, the answer at once
+    return fast
+
+
+from . import routines  # noqa: E402
 
 HEADER = struct.Struct(">BdI")
 ACTION_TIMES_KEPT = 200
@@ -781,8 +804,10 @@ class Session:
         sink = WireSink(self, scripted=planning and scripted(provider or cfg.provider))
         sink.held.keys = list(self.state.get("held", []))
         guide = self.mode == "guide"
+        main_spec = provider or cfg.provider
         b = SessionBrain(
-            provider=model or get_provider(provider or cfg.provider, cfg),
+            provider=model or get_provider(main_spec, cfg),
+            fast_provider=None if model else fast_planner(main_spec, cfg),
             decider=decision,
             ring=self.ring,
             executor=sink,

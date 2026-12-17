@@ -114,7 +114,7 @@ class ClaudeCodeProvider:
     coordinate_space = "pixels"
 
     def __init__(self, model: str = "", *, claude_bin: str | None = None, workdir: str | None = None,
-                 turn_timeout_s: float = 90.0, effort: str = "", prewarm: bool = True):
+                 turn_timeout_s: float = 90.0, effort: str = "", prewarm: bool = True, thinking: bool = True):
         self.model = "" if model in ("", "default") else model
         self.name = f"claude-code:{self.model or 'default'}"
         self.claude_bin = claude_bin
@@ -123,9 +123,12 @@ class ClaudeCodeProvider:
         self.effort = effort if effort in EFFORTS else ""
         self.timing = StreamTiming()
         self.prewarm = prewarm
+        # False: no extended thinking (MAX_THINKING_TOKENS=0). For the fast
+        # planner's plain steps, where hidden thinking only adds seconds.
+        self.thinking = thinking
 
     def _key(self, system: str) -> tuple:
-        return (self.claude_bin, self.model, self.effort, self.workdir, system)
+        return (self.claude_bin, self.model, self.effort, self.thinking, self.workdir, system)
 
     async def _spawn(self, system: str):
         Path(self.workdir).mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -134,6 +137,8 @@ class ClaudeCodeProvider:
             f.write(system)
         env = chatgpt.child_env(self.claude_bin)
         env.update({k: os.environ[k] for k in _CONFIG_VARS if k in os.environ})
+        if not self.thinking:
+            env["MAX_THINKING_TOKENS"] = "0"
         try:
             proc = await asyncio.create_subprocess_exec(
                 *argv(self.claude_bin, self.model, system_file, self.effort),
@@ -146,38 +151,40 @@ class ClaudeCodeProvider:
         return proc, system_file
 
     def _take_spare(self, system: str):
-        """The CLI started ahead, if it fits this turn; else it goes."""
-        global _SPARE
-        spare, _SPARE = _SPARE, None
+        """The CLI started ahead for this model and prompt, if it is still good."""
+        _drop_stale()
+        spare = _SPARES.pop(self._key(system), None)
         if spare is None:
             return None
-        key, proc, system_file, loop, born = spare
-        if (key == self._key(system) and loop is asyncio.get_running_loop() and proc.returncode is None
-                and time.monotonic() - born < SPARE_MAX_AGE_S):
+        _, proc, system_file, loop, _ = spare
+        if loop is asyncio.get_running_loop() and proc.returncode is None:
             return proc, system_file
         _discard(spare)
         return None
 
     def _start_spare(self, system: str) -> None:
-        """Starts the next turn's CLI now, while this turn's commands run. One
-        for the whole process: the next request's first turn uses it too."""
-        global _SPARE_TASK
-        if not self.prewarm or (_SPARE_TASK is not None and not _SPARE_TASK.done()):
+        """Starts the next turn's CLI now, while this turn's commands run. At
+        most one per model and prompt, and SPARES_MAX in all, for the whole
+        process: the next request's first turn uses it too."""
+        key = self._key(system)
+        if not self.prewarm or key in _SPARES or key in _SPARE_TASKS:
             return
         loop = asyncio.get_running_loop()
-        key = self._key(system)
 
         async def go():
-            global _SPARE
             try:
                 proc, system_file = await self._spawn(system)
             except Exception:  # noqa: BLE001 - the next turn simply starts its own
                 return
-            if _SPARE is not None:
-                _discard(_SPARE)
-            _SPARE = (key, proc, system_file, loop, time.monotonic())
+            finally:
+                _SPARE_TASKS.pop(key, None)
+            if key in _SPARES:
+                _discard(_SPARES.pop(key))
+            _SPARES[key] = (key, proc, system_file, loop, time.monotonic())
+            while len(_SPARES) > SPARES_MAX:  # the oldest goes
+                _discard(_SPARES.pop(min(_SPARES, key=lambda k: _SPARES[k][4])))
 
-        _SPARE_TASK = loop.create_task(go())
+        _SPARE_TASKS[key] = loop.create_task(go())
 
     async def close(self) -> None:
         close_spare()
@@ -273,8 +280,15 @@ class ClaudeCodeProvider:
             self.timing.mark_done()
 
 
-_SPARE: tuple | None = None  # (key, proc, system file, loop, born): one CLI waiting, for the whole process
-_SPARE_TASK: asyncio.Task | None = None
+SPARES_MAX = 2  # the plan's model and the fast one (Haiku) each keep one waiting
+_SPARES: dict[tuple, tuple] = {}  # key -> (key, proc, system file, loop, born)
+_SPARE_TASKS: dict[tuple, asyncio.Task] = {}
+
+
+def _drop_stale() -> None:
+    now = time.monotonic()
+    for key in [k for k, v in _SPARES.items() if now - v[4] >= SPARE_MAX_AGE_S or v[1].returncode is not None]:
+        _discard(_SPARES.pop(key))
 
 
 def _discard(spare: tuple) -> None:
@@ -294,12 +308,12 @@ def _discard(spare: tuple) -> None:
 
 def close_spare() -> None:
     """Ends the waiting CLI (shutdown, tests)."""
-    global _SPARE
-    if _SPARE_TASK is not None and not _SPARE_TASK.done():
-        _SPARE_TASK.cancel()
-    spare, _SPARE = _SPARE, None
-    if spare is not None:
-        _discard(spare)
+    for task in list(_SPARE_TASKS.values()):
+        if not task.done():
+            task.cancel()
+    _SPARE_TASKS.clear()
+    for key in list(_SPARES):
+        _discard(_SPARES.pop(key))
 
 
 atexit.register(close_spare)
