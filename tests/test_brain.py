@@ -564,3 +564,25 @@ def test_without_another_plan_the_limit_is_an_error():
     brain.main_provider = brain.provider = _OutOfPlan()
     result = asyncio.run(brain.run("test"))
     assert result.status == "error" and "limit" in result.error
+
+
+def test_spot_changed_looks_only_around_the_click():
+    import io
+
+    from PIL import Image, ImageDraw
+
+    from freedive.brain.loop import spot_changed
+
+    def frame(draw):
+        im = Image.new("RGB", (400, 300), "white")
+        draw(ImageDraw.Draw(im))
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=90)
+        return Frame(b.getvalue(), 400, 300, 0.0)
+
+    before = frame(lambda d: None)
+    far = frame(lambda d: d.rectangle((300, 220, 390, 290), fill="black"))  # a clock in a corner
+    near = frame(lambda d: d.rectangle((90, 90, 130, 130), fill="black"))  # a menu opening at the click
+    assert not spot_changed(before, far, 100, 100), "a change far from the click is not the click"
+    assert spot_changed(before, near, 100, 100)
+    assert spot_changed(before, far, None, None), "no point: cannot tell, so changed"

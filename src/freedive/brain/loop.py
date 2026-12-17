@@ -95,7 +95,30 @@ PLAN_LIMIT = re.compile(r"(?i)usage limit|rate.?limit|limit (?:reached|exceeded)
 
 # Feedback that sends the next turn back to the main model (see Brain.fast_provider).
 FAST_ESCALATE_WORDS = ("failed", "refused", "not drawn", "denied", "did not", "no effect", "nothing changed",
-                       "interrupted", "not found", "could not")
+                       "interrupted", "not found", "could not", "no visible screen change", "not around the point")
+
+
+def spot_changed(before, after, x, y, radius: int = 48, threshold: float = 1.5) -> bool:
+    """Did the screen change around (x, y) between two frames (same size)?
+    True when it cannot tell (other sizes, no point, a bad image)."""
+    try:
+        import io
+
+        from PIL import Image, ImageChops, ImageStat
+
+        if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+            return True
+        a = Image.open(io.BytesIO(before.jpeg)).convert("L")
+        b = Image.open(io.BytesIO(after.jpeg)).convert("L")
+        if a.size != b.size:
+            return True
+        box = (max(0, int(x) - radius), max(0, int(y) - radius), min(a.width, int(x) + radius), min(a.height, int(y) + radius))
+        if box[2] <= box[0] or box[3] <= box[1]:
+            return True
+        diff = ImageChops.difference(a.crop(box), b.crop(box))
+        return ImageStat.Stat(diff).mean[0] >= threshold
+    except Exception:  # noqa: BLE001 - when in doubt, it changed
+        return True
 
 
 @dataclass
@@ -1049,6 +1072,9 @@ class Brain:
             if res.error is None:
                 self._last_mutating_cmd, self._changes_at_mutation = cmd, changes0
                 self._seq_at_mutation = seq0
+                # The screen before a click, to see later whether the spot itself reacted.
+                self._click_probe = (self.ring.newest(), cmd.args.get("x"), cmd.args.get("y")) \
+                    if cmd.verb in ("click", "double") else None
         status = "ok" if res.error is None else f"error: {res.error}"
         if self.cfg.dry_run and res.events:
             status = "ok, simulated"
@@ -1580,6 +1606,16 @@ class Brain:
                 self._last_dispatch_t, self.cfg.app_response_timeout_s, client_t=client_t
             )
             moved = self._moved_since_mutation(client_t)
+            probe = getattr(self, "_click_probe", None)
+            self._click_probe = None
+            if (changed is not None and probe and probe[0] is not None and self._last_mutating_cmd is not None
+                    and self._last_mutating_cmd.verb in ("click", "double")
+                    and not spot_changed(probe[0], changed, probe[1], probe[2])):
+                # Something changed, but not where it clicked: maybe a clock or a video, not the click.
+                self.feedback.append(
+                    f"The screen changed after {self._last_mutating_cmd.as_written}, but not around the point you "
+                    "clicked: check that the click hit its target before going on, and do not click it again blindly."
+                )
             if changed is None and not moved and self._last_mutating_cmd is not None:
                 cmd = self._last_mutating_cmd
                 if cmd.verb == "press" and "return" in cmd.args.get("keys", []):
