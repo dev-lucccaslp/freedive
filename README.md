@@ -344,16 +344,20 @@ The Whole screen runs were measured before the companion's flight; each click no
 
 ## FreeDive compared
 
-| | FreeDive | OpenAI Skydive |
-|---|---|---|
-| Platform | Windows 10 and 11 | macOS 26 or later only |
-| Model | your ChatGPT or Claude plan, any API key, or local | OpenAI |
-| Needs | a ChatGPT or Claude plan you already have, or a key | ChatGPT Pro, or a Business Premium seat |
-| Open source | yes, MIT | no |
-| Opens with | Ctrl+Space, a bar at the top | Control+Space, a panel at the top |
+| | FreeDive | OpenAI Skydive | Opensky |
+|---|---|---|---|
+| Platform | Windows 10 and 11, Linux (beta) | macOS 26 or later only | macOS, Windows, Linux |
+| Model | your ChatGPT or Claude plan, any API key, or local (Ollama) | OpenAI | your ChatGPT plan, API keys, or a local model |
+| Needs | a ChatGPT or Claude plan you already have, or a key | ChatGPT Pro, or a Business Premium seat | a ChatGPT plan, a key, or nothing (local) |
+| Your voice | turned into text on your PC | streamed as audio to OpenAI's model | turned into text on your computer (Mac, Windows); live mode sends it |
+| Private data on screen | ID numbers, cards and balances covered before the screen leaves your PC | OpenAI says it does not keep the images | with the local model, nothing leaves |
+| Without the AI | instant commands, scheduled routines, numbers on buttons | not stated | built-in commands run on the computer |
+| Open source | yes, MIT | no | yes, MIT |
+| Opens with | Ctrl+Space, a bar at the top | Control+Space, a panel at the top | |
 
-Skydive details as of December 2026, from OpenAI's help center. FreeDive is not affiliated with
-OpenAI.
+Details as of December 2026, from OpenAI's help center and the
+[Opensky README](https://github.com/saadkamal/opensky). FreeDive is not affiliated with either. On a Mac,
+Opensky is a good pick: FreeDive does not run there yet.
 
 ## Uninstall
 

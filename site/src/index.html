@@ -282,6 +282,9 @@ footer .lang ul{top:auto;bottom:calc(100% + 8px)}
 .mtable tbody tr{border-top:1px solid var(--line)}
 .mtable tbody th{font-size:15px;font-weight:600;color:var(--muted)}
 .mtable td{font-size:16px;color:var(--ink2)}
+.cmp .mtable thead th:first-child{width:16%}
+.cmpnote{margin-top:16px;font-size:14px;color:var(--muted)}
+.cmpnote a{color:inherit}
 .mtable td span{display:flex;gap:10px;align-items:flex-start}
 .mtable td svg{width:18px;height:18px;margin-top:3px;flex:none}
 .yes svg{color:var(--landed)}.nope svg{color:var(--muted)}
@@ -487,6 +490,28 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
    <article class="wcard rv" style="--i:2"><span class="ic"><svg aria-hidden="true"><use href="#i-feather"/></svg></span><h3>{{t.w7_t}}</h3><p>{{t.w7_p}}</p></article>
    <article class="wcard rv" style="--i:3"><span class="ic"><svg aria-hidden="true"><use href="#i-buildings"/></svg></span><h3>{{t.w8_t}}</h3><p>{{t.w8_p}}</p></article>
   </div>
+ </div>
+</section>
+
+<section class="modes cmp" id="comparar">
+ <div class="wrap">
+  <h2 class="rv">{{t.cmp_h}}</h2>
+  <p class="sub rv" style="--i:1">{{t.cmp_p}}</p>
+  <div class="mtable rv" style="--i:2" role="region" aria-label="{{a.cmp_h}}" tabindex="0">
+   <table>
+    <thead><tr><th scope="col"><span class="sr">{{t.c_sys}}</span></th><th scope="col" class="full">FreeDive</th><th scope="col">Skydive</th><th scope="col">Opensky</th></tr></thead>
+    <tbody>
+     <tr><th scope="row">{{t.c_sys}}</th><td class="full">{{t.c_sys_fd}}</td><td>{{t.c_sys_sd}}</td><td>{{t.c_sys_os}}</td></tr>
+     <tr><th scope="row">{{t.c_pay}}</th><td class="full">{{t.c_pay_fd}}</td><td>{{t.c_pay_sd}}</td><td>{{t.c_pay_os}}</td></tr>
+     <tr><th scope="row">{{t.c_ai}}</th><td class="full">{{t.c_ai_fd}}</td><td>{{t.c_ai_sd}}</td><td>{{t.c_ai_os}}</td></tr>
+     <tr><th scope="row">{{t.c_voice}}</th><td class="full">{{t.c_voice_fd}}</td><td>{{t.c_voice_sd}}</td><td>{{t.c_voice_os}}</td></tr>
+     <tr><th scope="row">{{t.c_priv}}</th><td class="full">{{t.c_priv_fd}}</td><td>{{t.c_priv_sd}}</td><td>{{t.c_priv_os}}</td></tr>
+     <tr><th scope="row">{{t.c_noai}}</th><td class="full">{{t.c_noai_fd}}</td><td>{{t.c_noai_sd}}</td><td>{{t.c_noai_os}}</td></tr>
+     <tr><th scope="row">{{t.c_lic}}</th><td class="full">{{t.c_lic_fd}}</td><td>{{t.c_lic_sd}}</td><td>{{t.c_lic_os}}</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="cmpnote rv">{{t.cmp_note}} <a href="https://github.com/saadkamal/opensky" rel="noopener noreferrer">Opensky</a> · <a href="https://techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use/" rel="noopener noreferrer">Skydive</a></p>
  </div>
 </section>
 

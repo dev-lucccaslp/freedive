@@ -285,6 +285,9 @@ footer .lang ul{top:auto;bottom:calc(100% + 8px)}
 .mtable tbody tr{border-top:1px solid var(--line)}
 .mtable tbody th{font-size:15px;font-weight:600;color:var(--muted)}
 .mtable td{font-size:16px;color:var(--ink2)}
+.cmp .mtable thead th:first-child{width:16%}
+.cmpnote{margin-top:16px;font-size:14px;color:var(--muted)}
+.cmpnote a{color:inherit}
 .mtable td span{display:flex;gap:10px;align-items:flex-start}
 .mtable td svg{width:18px;height:18px;margin-top:3px;flex:none}
 .yes svg{color:var(--landed)}.nope svg{color:var(--muted)}
@@ -562,6 +565,28 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
  </div>
 </section>
 
+<section class="modes cmp" id="comparar">
+ <div class="wrap">
+  <h2 class="rv">Lado a lado.</h2>
+  <p class="sub rv" style="--i:1">FreeDive, Skydive (de OpenAI) y Opensky, según lo que cada uno dice en público. FreeDive todavía no corre en Mac: si usas Mac, Opensky es una buena opción.</p>
+  <div class="mtable rv" style="--i:2" role="region" aria-label="Lado a lado." tabindex="0">
+   <table>
+    <thead><tr><th scope="col"><span class="sr">Sistemas</span></th><th scope="col" class="full">FreeDive</th><th scope="col">Skydive</th><th scope="col">Opensky</th></tr></thead>
+    <tbody>
+     <tr><th scope="row">Sistemas</th><td class="full">Windows y Linux (beta)</td><td>Mac (Windows anunciado, sin fecha)</td><td>Mac, Windows y Linux</td></tr>
+     <tr><th scope="row">Lo que pagas</th><td class="full">Tu suscripción de Claude o ChatGPT (sin clave de API), una clave, o un modelo local</td><td>Suscripción de ChatGPT (empezó en Pro)</td><td>Suscripción de ChatGPT, claves de API o un modelo local</td></tr>
+     <tr><th scope="row">Modelos</th><td class="full">Claude o ChatGPT (cambia solo cuando se acaba uno), Gemini, OpenRouter y otros, u Ollama en tu PC</td><td>Los de OpenAI</td><td>ChatGPT, Gemini, OpenRouter y otros, o un modelo en tu computadora</td></tr>
+     <tr><th scope="row">Tu voz</th><td class="full">Se convierte en texto en tu PC</td><td>Va como audio al modelo de OpenAI</td><td>Se convierte en texto en la computadora (Mac y Windows); el modo en vivo la envía</td></tr>
+     <tr><th scope="row">Datos en pantalla</th><td class="full">Documentos, tarjetas y saldos cubiertos antes de que la pantalla salga de tu PC; con Ollama, nada sale</td><td>OpenAI dice que no guarda las imágenes</td><td>Con el modelo local, nada sale de la computadora</td></tr>
+     <tr><th scope="row">Sin esperar a la IA</th><td class="full">Comandos al instante, rutinas con horario, números en los botones</td><td>No informado</td><td>Comandos propios que corren en la computadora</td></tr>
+     <tr><th scope="row">Código</th><td class="full">Abierto, licencia MIT</td><td>Cerrado</td><td>Abierto, licencia MIT</td></tr>
+    </tbody>
+   </table>
+  </div>
+  <p class="cmpnote rv">Comparación de diciembre de 2026, a partir de las páginas públicas de cada proyecto. ¿Algo cambió? Avísanos en GitHub. <a href="https://github.com/saadkamal/opensky" rel="noopener noreferrer">Opensky</a> · <a href="https://techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use/" rel="noopener noreferrer">Skydive</a></p>
+ </div>
+</section>
+
 <section class="dropsec" id="companheiro">
  <div class="wrap">
   <div>
@@ -658,7 +683,7 @@ footer .fine{margin-top:22px;font-size:13px;max-width:80ch}
   <h2 class="rv">Lo que sale de tu computadora.</h2>
   <p class="sub rv" style="--i:1">Solo lo necesario, solo al proveedor que elegiste. Sin telemetría.</p>
   <div class="rows">
-   <div class="row rv"><b>Imagen de la pantalla</b><p>La pantalla completa, o solo las ventanas de la app elegida, a tu suscripción o clave. En Windows, el escudo de privacidad cubre documentos, tarjetas y saldos antes.</p><span class="pill">va al proveedor</span></div>
+   <div class="row rv"><b>Imagen de la pantalla</b><p>La pantalla completa, o solo las ventanas de la app elegida, a tu suscripción o clave. En Windows y Linux, el escudo de privacidad cubre documentos, tarjetas y saldos antes.</p><span class="pill">va al proveedor</span></div>
    <div class="row rv"><b>Tu pedido</b><p>El texto que escribiste o dictaste, y la conversación de los últimos 15 minutos.</p><span class="pill">va al proveedor</span></div>
    <div class="row rv"><b>Tu voz</b><p>Por defecto, se transcribe en tu propio PC con un modelo abierto. Si eliges la transcripción de OpenAI o el modo En vivo con clave, el audio va a ese proveedor.</p><span class="pill stay">se queda en el PC por defecto</span></div>
    <div class="row rv"><b>Claves de API</b><p>Guardadas en el Administrador de credenciales de Windows.</p><span class="pill stay">se quedan en el PC</span></div>
