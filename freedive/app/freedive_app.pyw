@@ -1390,6 +1390,8 @@ def make_handler(fd: FreeDive):
     icon = (APP_DIR / "icon.png").read_bytes()
     icon_path = f"/icon-{hashlib.sha256(icon).hexdigest()[:8]}.png"
     ui = ui.replace(b"/icon.png", icon_path.encode())
+    logo_path = f"/logo-{hashlib.sha256(logo).hexdigest()[:8]}.svg"
+    ui = ui.replace(b"/logo.svg", logo_path.encode())
     csp = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; "
            "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
@@ -1429,7 +1431,7 @@ def make_handler(fd: FreeDive):
                 token = parse_qs(url.query).get("t", [""])[0]
                 # The token comes once, in the URL Edge opens; a reload has it in sessionStorage.
                 return self._send(200, ui, "text/html; charset=utf-8") if token in ("", fd.token) else self._send(403, b"", "text/plain")
-            if url.path == "/logo.svg":
+            if url.path == logo_path:
                 return self._send(200, logo, "image/svg+xml")
             if url.path == icon_path:
                 return self._send(200, icon, "image/png")
