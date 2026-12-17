@@ -1,0 +1,10 @@
+[
+  {"id": "contador", "page": "contador.html", "request": "clica em Somar 1 três vezes", "expect": "Contador: 3"},
+  {"id": "formulario", "page": "formulario.html", "request": "preenche o nome com Ana Souza e o e-mail com ana@exemplo.com, depois clica em Salvar rascunho", "expect": "Rascunho: Ana Souza <ana@exemplo.com>"},
+  {"id": "busca", "page": "busca.html", "request": "pesquisa por bicicleta e abre o segundo resultado", "expect": "Aberto: bicicleta 2"},
+  {"id": "configuracoes", "page": "configuracoes.html", "request": "liga o modo escuro, que fica na aba Aparência, e salva", "expect": "Tema: escuro (salvo)"},
+  {"id": "lista", "page": "lista.html", "request": "escolhe Curitiba na lista de cidades e clica em Aplicar", "expect": "Cidade: Curitiba"},
+  {"id": "caixas", "page": "caixas.html", "request": "marca Café e Chá e desmarca Suco", "expect": "Bebidas: Café, Chá"},
+  {"id": "rolar", "page": "rolar.html", "request": "rola até o fim da página e clica em Carregar mais", "expect": "Itens: 40"},
+  {"id": "nota", "page": "nota.html", "request": "escreve Reunião às 15h na caixa de nota e clica em Guardar", "expect": "Nota: Reunião às 15h"}
+]
