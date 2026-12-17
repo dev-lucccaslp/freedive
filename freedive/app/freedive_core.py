@@ -465,7 +465,9 @@ class Settings:
     bar_pos: str = "center"  # the bar at the top of the screen: left, center or right
     bar_voice: bool = True  # the bar opens listening (Ctrl+D switches to typing)
     action_speed: str = "instant"  # Tela toda: how long FreeDive's own cursor glides to each spot
-    fast_steps: bool = True  # Claude plan: Haiku runs the plain steps, the chosen model plans and fixes
+    # Claude plan: Haiku runs the plain steps, the chosen model plans and fixes. Off by
+    # default: on the task benchmark it was slower and missed more (it repeats steps).
+    fast_steps: bool = False
     screen_elements: bool = True  # whole screen: the window in front's controls go to the model, clicked by name
     shield: bool = True  # privacy shield: private data covered on the screen before the model sees it
     plan_fallback: bool = True  # when one plan (ChatGPT or Claude) hits its limit, the other goes on
