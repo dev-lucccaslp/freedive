@@ -42,6 +42,22 @@ OUT = HERE / "out"
 REQUEST = "onde eu salvo isso sem enviar?"
 
 
+def bring(hwnd: int) -> bool:
+    """The window in front for real (winapi.focus_app does nothing on Windows)."""
+    fg = user32.GetForegroundWindow()
+    theirs = user32.GetWindowThreadProcessId(fg, None)
+    ours = ctypes.windll.kernel32.GetCurrentThreadId()
+    user32.AttachThreadInput(ours, theirs, True)
+    try:
+        user32.ShowWindow(hwnd, 9)
+        user32.BringWindowToTop(hwnd)
+        user32.SetForegroundWindow(hwnd)
+    finally:
+        user32.AttachThreadInput(ours, theirs, False)
+    time.sleep(0.4)
+    return user32.GetForegroundWindow() == hwnd
+
+
 def freedive_procs() -> list[int]:
     ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*freedive_app*' -or "
           "($_.Name -eq 'msedge.exe' -and $_.CommandLine -like '*--app=http://127.0.0.1*') } | "
@@ -102,8 +118,10 @@ def main() -> int:
             print("a janela da demonstração não abriu")
             return 1
         user32.SetWindowPos(hwnd, -1, 0, 0, 0, 0, 0x0001 | 0x0002)  # always on top, same place and size
-        winapi.focus_app("Curso de fotografia - inscrição")
-        time.sleep(1)
+        if not bring(hwnd):
+            print("a janela da demonstração não veio para a frente (tela bloqueada?): nada foi gravado")
+            return 2
+        time.sleep(0.6)
 
         frames: list[tuple[float, Image.Image]] = []
         stop, intruded = threading.Event(), threading.Event()

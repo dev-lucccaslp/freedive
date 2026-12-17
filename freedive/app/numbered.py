@@ -18,7 +18,8 @@ MAX = 48
 KEEP_S = 60.0  # "clica no N" works this long after the numbers were shown
 _RISKY = re.compile(r"(?i)\b(?:enviar|envia|send|excluir|exclui|apagar|apaga|deletar|delete|remover|remove|pagar|pague"
                     r"|pay|comprar|compre|buy|checkout|finalizar compra|confirmar|confirm|transferir|transfer|pix"
-                    r"|sair|logout|log out|sign out|publicar|publish|postar|post|tweet|eliminar|borrar|enviar ahora)\b")
+                    r"|sair|logout|log out|sign out|publicar|publish|postar|post|tweet|eliminar|borrar|enviar ahora"
+                    r"|fechar|close|cerrar)\b")  # closing a window can lose unsaved work
 
 
 def risky(name: str) -> bool:

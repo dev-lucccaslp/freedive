@@ -21,7 +21,8 @@ def test_numbered_top_to_bottom_left_to_right_without_overlaps():
 
 
 def test_never_by_number_what_sends_deletes_or_pays():
-    for name in ("Enviar", "Send", "Excluir conversa", "Delete", "Pagar agora", "Finalizar compra", "Sair", "Publicar"):
+    for name in ("Enviar", "Send", "Excluir conversa", "Delete", "Pagar agora", "Finalizar compra", "Sair", "Publicar",
+                 "Fechar", "Close", "Cerrar"):
         assert N.risky(name), name
     for name in ("Pesquisar", "Voltar", "Configurações", "Abrir menu", "Nova aba", ""):
         assert not N.risky(name), name

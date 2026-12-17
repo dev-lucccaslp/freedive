@@ -690,14 +690,27 @@ def read_controls(hwnd: int, timeout: float = 8.0) -> list[dict]:
     from pathlib import Path
 
     script = Path(__file__).with_name("controls.ps1")
-    try:
-        out = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-                              "-Hwnd", str(int(hwnd))], capture_output=True, text=True, timeout=timeout,
-                             creationflags=0x08000000)
-        items = json.loads(out.stdout or "[]")
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return []
-    return [i for i in items if isinstance(i, dict) and all(isinstance(i.get(k), int) for k in ("x", "y", "w", "h"))]
+
+    def read() -> list[dict]:
+        try:
+            out = subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+                                  "-Hwnd", str(int(hwnd))], capture_output=True, text=True, timeout=timeout,
+                                 creationflags=0x08000000)
+            items = json.loads(out.stdout or "[]")
+        except (OSError, ValueError, subprocess.SubprocessError):
+            return []
+        return [i for i in items if isinstance(i, dict) and all(isinstance(i.get(k), int) for k in ("x", "y", "w", "h"))]
+
+    items = read()
+    # Chrome, Edge and other Chromium windows build the page's accessibility tree
+    # only once something asks for it: the first read finds just the title bar's
+    # buttons. Asked once, the page is there a moment later.
+    if len(items) <= 4:
+        time.sleep(0.4)
+        again = read()
+        if len(again) > len(items):
+            items = again
+    return items
 
 
 def click(x: int, y: int) -> None:
