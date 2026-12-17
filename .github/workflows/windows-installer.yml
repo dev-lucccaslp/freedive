@@ -1,0 +1,160 @@
+# FreeDive-Setup.exe: builds the native client and the brain's wheel, packs
+# them with the app and uv into an Inno Setup installer, then installs it
+# silently on a clean Windows runner, checks that FreeDive is ready, and
+# uninstalls it. A version tag (v0.3.0) also publishes the installer on the
+# repository's Releases page; nothing else is published.
+name: windows-installer
+
+on:
+  push:
+    branches: [main, "ci/**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_TOOLCHAIN: "1.98.1"
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build and test FreeDive-Setup.exe
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $py = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}".TrimStart("v") } else { $v = "$py-dev.${{ github.run_number }}" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "FreeDive $v (brain $py)"
+
+      - name: Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal
+          rustup default $env:RUST_TOOLCHAIN
+
+      - name: Native client
+        shell: pwsh
+        run: cargo build --locked --release --manifest-path clients/Cargo.toml -p freedive-windows --bin freedive-windows
+
+      - uses: astral-sh/setup-uv@v6
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Brain wheel
+        shell: pwsh
+        run: uv build --wheel --out-dir dist
+
+      - name: Payload
+        shell: pwsh
+        run: |
+          $p = "payload"
+          New-Item -ItemType Directory -Force -Path "$p\app", "$p\bin", "$p\setup" | Out-Null
+          foreach ($f in "freedive_app.pyw", "freedive_core.py", "overlay.py", "companion.py", "bar.py", "winapi.py",
+                         "make_icon.py", "ui.html", "logo.svg", "icon.png") {
+            Copy-Item "freedive\app\$f" "$p\app\"
+          }
+          python -m pip install --quiet pillow
+          python freedive\app\make_icon.py "$p\app\freedive.ico"
+          Copy-Item "clients\target\release\freedive-windows.exe" "$p\bin\"
+          Copy-Item (Get-ChildItem dist -Filter "freedive-*.whl")[0].FullName "$p\setup\"
+          Copy-Item (Get-Command uv).Source "$p\setup\uv.exe"
+          Copy-Item "freedive\packaging\windows\setup.ps1" "$p\setup\"
+          Copy-Item "freedive\uninstall.ps1" "$p\"
+          Copy-Item "freedive\README.md" "$p\"
+          Copy-Item "LICENSE" "$p\LICENSE.txt"
+          Get-ChildItem -Recurse $p | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DAppVersion=${{ steps.v.outputs.version }}" "/DPayload=$PWD\payload" /O"$PWD\out" freedive\packaging\windows\FreeDive.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item out\FreeDive-Setup.exe | Select-Object Name, Length
+
+      - name: Install it, check it, uninstall it
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP "FreeDive"
+          $p = Start-Process out\FreeDive-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/LANG=en",
+               "/DIR=$dir", "/TASKS=", "/LOG=$env:RUNNER_TEMP\setup.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log" -Tail 40; exit 1 }
+          Get-Content "$dir\data\logs\setup.log" -ErrorAction SilentlyContinue
+          $py = "$dir\runtime\Scripts\python.exe"
+          if (-not (Test-Path $py)) { Write-Error "no runtime"; exit 1 }
+          & $py -B -c "import freedive.cli, pydantic_core; from freedive.audio import local_speech as l; assert l.runtime_available(); print('brain ok')"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $base = & $py -c "import sys; print(sys.base_prefix)"
+          if (-not $base.StartsWith($dir)) { Write-Error "Python outside the install folder: $base"; exit 1 }
+          foreach ($f in "bin\freedive-windows.exe", "app\freedive_app.pyw", "app\freedive.ico", "uninstall.ps1") {
+            if (-not (Test-Path "$dir\$f")) { Write-Error "missing $f"; exit 1 }
+          }
+          $lnk = Join-Path ([Environment]::GetFolderPath("Programs")) "FreeDive.lnk"
+          if (-not (Test-Path $lnk)) { Write-Error "no Start menu shortcut"; exit 1 }
+          # The app starts, serves its window and stops (no browser here: it reports and goes on).
+          $env:FREEDIVE_DEV = "1"
+          $app = Start-Process $py -ArgumentList "-B", "`"$dir\app\freedive_app.pyw`"" -WorkingDirectory $dir -PassThru
+          $deadline = (Get-Date).AddSeconds(60)
+          while (-not (Test-Path "$dir\data\dev-url.txt") -and (Get-Date) -lt $deadline) { Start-Sleep 1 }
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          if (-not (Test-Path "$dir\data\dev-url.txt")) { Write-Error "the app did not start"; exit 1 }
+          Write-Host "app ok"
+          # The uninstaller copies itself to %TEMP% and goes on from there: wait for its work, not its process.
+          Start-Process "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait
+          $deadline = (Get-Date).AddSeconds(120)
+          while (((Test-Path "$dir\runtime") -or (Test-Path "$dir\python") -or (Test-Path $lnk)) -and (Get-Date) -lt $deadline) { Start-Sleep 2 }
+          if ((Test-Path "$dir\runtime") -or (Test-Path "$dir\python") -or (Test-Path $lnk)) {
+            Write-Error "uninstall left files"; Get-ChildItem -Recurse $dir -ErrorAction SilentlyContinue | Select-Object -First 20; exit 1
+          }
+          Write-Host "uninstall ok"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FreeDive-Setup
+          path: out/FreeDive-Setup.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish on Releases
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: FreeDive-Setup
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha=$(sha256sum FreeDive-Setup.exe | cut -d' ' -f1)
+          notes="FreeDive for Windows 10 and 11: download FreeDive-Setup.exe and open it. No administrator, no git or Rust.
+          It installs into your user folder and, at the end, downloads Python and the brain's libraries (internet needed once).
+          Windows may warn that the publisher is unknown (the installer is not signed yet): More info, then Run anyway.
+
+          SHA-256: $sha"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" FreeDive-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" FreeDive-Setup.exe --title "FreeDive $TAG" --notes "$notes" --repo "$GITHUB_REPOSITORY"
+          fi
