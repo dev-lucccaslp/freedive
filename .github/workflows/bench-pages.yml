@@ -1,0 +1,29 @@
+# The benchmark's own task pages (tools/bench/tasks): each one is solved by
+# hand in a headless Edge with real mouse and keyboard input, and must end
+# with the title tasks.json expects. No model, no secrets; nothing published.
+name: bench-pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["tools/bench/**", ".github/workflows/bench-pages.yml"]
+  pull_request:
+    paths: ["tools/bench/**", ".github/workflows/bench-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pages:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Playwright (the library only; the runner's Edge is used)
+        run: python -m pip install playwright==1.66.1
+      - name: Solve every checked page by hand
+        run: python tools/bench/check_pages.py
