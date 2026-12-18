@@ -17,6 +17,7 @@ use crate::keys::{self, Vk};
 pub const WM_KEYDOWN: u32 = 0x0100;
 pub const WM_KEYUP: u32 = 0x0101;
 pub const WM_CHAR: u32 = 0x0102;
+pub const WM_MOUSEMOVE: u32 = 0x0200;
 pub const WM_LBUTTONDOWN: u32 = 0x0201;
 pub const WM_LBUTTONUP: u32 = 0x0202;
 pub const WM_RBUTTONDOWN: u32 = 0x0204;
@@ -65,14 +66,31 @@ const MODIFIER_NAMES: [&str; 12] = [
 ];
 
 /// The messages for planned events. Mouse events need a point first (every
-/// planned click starts with a move); modifier keys are refused.
+/// planned click starts with a move); modifier keys are refused. A move is
+/// posted as WM_MOUSEMOVE while a button is down (a drag) or when nothing
+/// follows it at that point (hovering, which opens menus and tooltips); the
+/// move that only places a click or a scroll is not, as before.
 pub fn messages(events: &[PlannedEvent]) -> Result<Vec<Msg>, String> {
     let mut out = Vec::new();
     let mut at: Option<(f64, f64)> = None;
     let mut buttons = 0usize;
-    for e in events {
+    for (i, e) in events.iter().enumerate() {
         match e {
-            PlannedEvent::MouseMove { x, y } => at = Some((*x, *y)),
+            PlannedEvent::MouseMove { x, y } => {
+                at = Some((*x, *y));
+                let places = matches!(
+                    events.get(i + 1),
+                    Some(PlannedEvent::MouseDown { .. } | PlannedEvent::Scroll { .. })
+                );
+                if buttons != 0 || !places {
+                    out.push(Msg::Mouse {
+                        msg: WM_MOUSEMOVE,
+                        x: *x,
+                        y: *y,
+                        wparam: buttons,
+                    });
+                }
+            }
             PlannedEvent::MouseDown { button } | PlannedEvent::MouseUp { button } => {
                 let (x, y) = at.ok_or("bad_command: no point for the click")?;
                 let (down, up, mk) = button_msgs(*button);
@@ -220,6 +238,56 @@ mod tests {
             }
         );
         assert_eq!(m[5], Msg::Char { unit: ';' as u16 });
+    }
+
+    #[test]
+    fn hovering_and_dragging_post_moves() {
+        // A move alone is a hover: the window hears it (menus that open on hover).
+        let hover = messages(&[PlannedEvent::MouseMove { x: 5.0, y: 6.0 }]).unwrap();
+        assert_eq!(
+            hover,
+            vec![Msg::Mouse {
+                msg: WM_MOUSEMOVE,
+                x: 5.0,
+                y: 6.0,
+                wparam: 0
+            }]
+        );
+        // A drag: the moves while the button is down carry it.
+        let ev = [
+            PlannedEvent::MouseMove { x: 10.0, y: 10.0 },
+            PlannedEvent::MouseDown { button: Button::Left },
+            PlannedEvent::MouseMove { x: 50.0, y: 10.0 },
+            PlannedEvent::MouseMove { x: 90.0, y: 10.0 },
+            PlannedEvent::MouseUp { button: Button::Left },
+        ];
+        let m = messages(&ev).unwrap();
+        let kinds: Vec<(u32, usize)> = m
+            .iter()
+            .map(|m| match m {
+                Msg::Mouse { msg, wparam, .. } => (*msg, *wparam),
+                _ => (0, 0),
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                (WM_LBUTTONDOWN, MK_LBUTTON),
+                (WM_MOUSEMOVE, MK_LBUTTON),
+                (WM_MOUSEMOVE, MK_LBUTTON),
+                (WM_LBUTTONUP, 0)
+            ],
+            "the move that places the button down is not posted"
+        );
+        assert_eq!(
+            m[3],
+            Msg::Mouse {
+                msg: WM_LBUTTONUP,
+                x: 90.0,
+                y: 10.0,
+                wparam: 0
+            }
+        );
     }
 
     #[test]

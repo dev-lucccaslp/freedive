@@ -186,6 +186,12 @@ impl Held {
 /// Pixels per wheel line, as the brain counts them (act/events.py).
 pub const SCROLL_PX_PER_LINE: i64 = 40;
 
+/// A drag goes along its path in steps, with a pause after each: drag and
+/// drop in browsers and most apps only starts after the pointer has moved
+/// past a threshold while the button is down, and tracks the moves after.
+pub const DRAG_STEPS: u32 = 10;
+pub const DRAG_STEP_MS: u64 = 15;
+
 /// A scroll line's pixels (the model's: "DY > 0 scrolls down by about DY
 /// pixels") as wheel lines, at least one line for any non-zero distance.
 pub fn scroll_lines(px: i64) -> i64 {
@@ -205,12 +211,22 @@ pub fn plan(line: &Line, map: &Mapping) -> Result<Vec<PlannedEvent>, String> {
         Line::Move { x, y } => vec![at(*x, *y)?],
         Line::Click { x, y, button, count } => std::iter::once(at(*x, *y)?).chain(click(*button, *count)).collect(),
         Line::Double { x, y } => std::iter::once(at(*x, *y)?).chain(click(Button::Left, 2)).collect(),
-        Line::Drag { x1, y1, x2, y2 } => vec![
-            at(*x1, *y1)?,
-            MouseDown { button: Button::Left },
-            at(*x2, *y2)?,
-            MouseUp { button: Button::Left },
-        ],
+        Line::Drag { x1, y1, x2, y2 } => {
+            let (ax, ay) = map.to_global(*x1, *y1)?;
+            let (bx, by) = map.to_global(*x2, *y2)?;
+            let pause = || Sleep { ms: DRAG_STEP_MS };
+            let mut v = vec![MouseMove { x: ax, y: ay }, MouseDown { button: Button::Left }, pause()];
+            for i in 1..=DRAG_STEPS {
+                let t = f64::from(i) / f64::from(DRAG_STEPS);
+                v.push(MouseMove {
+                    x: ax + (bx - ax) * t,
+                    y: ay + (by - ay) * t,
+                });
+                v.push(pause());
+            }
+            v.push(MouseUp { button: Button::Left });
+            v
+        }
         Line::Scroll { x, y, dx, dy } => vec![
             at(*x, *y)?,
             Scroll {
@@ -282,6 +298,37 @@ mod tests {
         assert_eq!(h.release_events(), [PlannedEvent::MouseUp { button: Button::Left }]);
         h.apply(&PlannedEvent::MouseUp { button: Button::Left });
         assert!(h.let_go_events().is_empty());
+    }
+
+    #[test]
+    fn a_drag_goes_along_its_path_in_steps() {
+        let ev = plan(&parse("drag 0 0 1000 0").unwrap(), &MAP).unwrap();
+        let a = MAP.to_global(0, 0).unwrap();
+        let b = MAP.to_global(1000, 0).unwrap();
+        assert_eq!(ev[0], PlannedEvent::MouseMove { x: a.0, y: a.1 });
+        assert_eq!(ev[1], PlannedEvent::MouseDown { button: Button::Left });
+        assert_eq!(ev.last(), Some(&PlannedEvent::MouseUp { button: Button::Left }));
+        let moves: Vec<f64> = ev[2..]
+            .iter()
+            .filter_map(|e| match e {
+                PlannedEvent::MouseMove { x, .. } => Some(*x),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(moves.len(), DRAG_STEPS as usize);
+        assert!(
+            moves.windows(2).all(|w| w[0] < w[1]),
+            "steadily toward the end: {moves:?}"
+        );
+        assert!((moves[moves.len() - 1] - b.0).abs() < 1e-9, "ends on the target");
+        let paused: u64 = ev
+            .iter()
+            .filter_map(|e| match e {
+                PlannedEvent::Sleep { ms } => Some(*ms),
+                _ => None,
+            })
+            .sum();
+        assert_eq!(paused, DRAG_STEP_MS * (u64::from(DRAG_STEPS) + 1));
     }
 
     #[test]

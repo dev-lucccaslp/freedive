@@ -145,7 +145,13 @@ fn background(events: &[PlannedEvent], target: TargetBinding) -> Result<&'static
                     x: x.floor() as i32,
                     y: y.floor() as i32,
                 };
-                let h = target_window_at(screen, target).ok_or("off_target_window")?;
+                let Some(h) = target_window_at(screen, target) else {
+                    // A hover off the app does nothing; a button there is refused.
+                    if msg == background::WM_MOUSEMOVE {
+                        continue;
+                    }
+                    return Err("off_target_window".into());
+                };
                 let mut client = screen;
                 // SAFETY: valid window and out pointer.
                 unsafe {
