@@ -512,7 +512,9 @@ class FreeDive(Features):
         raw = summary
         if (d := core.describe_command(summary)) is not None:
             summary = d[1]
-        if not core.is_sensitive(raw) and osapi.can_watch_input():
+        with self.lock:
+            request = self.runs[-1].text if self.runs and self.runs[-1].status == "running" else ""
+        if not core.is_sensitive(raw, request) and osapi.can_watch_input():
             # Sending, deleting: a short pause to review, as Skydive does. The
             # user cancels by touching the mouse or keyboard; otherwise it goes on.
             # One pause per request: once it went on, the next steps go at once.

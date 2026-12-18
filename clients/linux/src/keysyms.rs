@@ -17,6 +17,7 @@ const NAMED: &[(&str, u32)] = &[
     ("escape", 0xff1b),
     ("esc", 0xff1b),
     ("forwarddelete", 0xffff),
+    ("del", 0xffff), // the Linux prompt's name for it (brain/prompt.py)
     ("home", 0xff50),
     ("left", 0xff51),
     ("up", 0xff52),
@@ -122,6 +123,7 @@ mod tests {
         assert_eq!(keysym("Return"), Ok(0xff0d));
         assert_eq!(keysym("delete"), Ok(0xff08), "macOS delete is backspace");
         assert_eq!(keysym("forwarddelete"), Ok(0xffff));
+        assert_eq!(keysym("del"), Ok(0xffff), "the prompt says press del");
         assert_eq!(keysym("cmd"), Ok(0xffeb));
         assert_eq!(keysym("f12"), Ok(0xffc9));
         assert_eq!(keysym("a"), Ok(0x61));

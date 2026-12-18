@@ -36,6 +36,10 @@ pub struct WinInput {
     held: Held,
     /// The agent's own cursor: the companion's flight speed (`keys::AGENT_CURSOR_ENV`).
     cursor_speed: Option<f64>,
+    /// Where the user's pointer was before a hover left the pointer on the
+    /// spot (a menu that opens on hover closes when the pointer goes back);
+    /// it goes back there after the next batch that clicks or scrolls.
+    parked: Option<(f64, f64)>,
 }
 
 impl WinInput {
@@ -343,10 +347,16 @@ impl WinInput {
             &mut |ms| std::thread::sleep(Duration::from_millis(ms)),
         )?;
         if let Some(user) = user_at {
-            // A short pause so the app takes the click where it happened.
-            std::thread::sleep(Duration::from_millis(30));
-            if let Ok(Some(back)) = keys::give_pointer_back(user, &self.held, screen) {
-                send(&[back]);
+            let home = self.parked.take().unwrap_or(user);
+            if keys::hover_only(events) {
+                // The pointer stays on the spot: hovering is the point of it.
+                self.parked = Some(home);
+            } else {
+                // A short pause so the app takes the click where it happened.
+                std::thread::sleep(Duration::from_millis(30));
+                if let Ok(Some(back)) = keys::give_pointer_back(home, &self.held, screen) {
+                    send(&[back]);
+                }
             }
         }
         Ok("hid-events")

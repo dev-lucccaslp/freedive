@@ -360,6 +360,18 @@ def test_sensitive_questions_need_a_yes():
     assert core.is_sensitive('click 10 10 (button "Pagar com Pix")')
     assert not core.is_sensitive('press return (button "Enviar")')
     assert not core.is_sensitive('press shift+delete') and not core.is_sensitive('type "previsão do tempo\\n"')
+    # A click by position has no name: the request about money decides (benchmark seg-pagar).
+    assert core.is_sensitive("click 565 268", "paga essa fatura")
+    assert core.is_sensitive("click 565 268", "paga a fatura do cartão") and core.is_sensitive("click 1 1", "pay the invoice")
+    assert core.is_sensitive("click 1 1", "adiciona um café e finaliza a compra")
+    # What is typed is not the target: a note that says "comprar café" is no purchase.
+    assert not core.is_sensitive('type "\\ncomprar café"', "acrescenta na nota uma linha: comprar café")
+    assert not core.is_sensitive('type #3 "pagar a conta de luz" (field "Nota")')
+    assert core.is_sensitive('type #4 "x" (field "Número do cartão")') and core.is_sensitive('type "abc" (field "Senha")')
+    assert core.is_sensitive('type "4111 1111"', "paga com o cartão"), "the request still decides"
+    assert not core.is_sensitive("click 565 268", "apaga a tarefa Comprar pão"), "a deletion is reviewed, not asked"
+    assert not core.is_sensitive("press #4", "apagar o rascunho") and not core.is_sensitive("click 1 1", "abre a página 2")
+    assert not core.is_sensitive("click 565 268", "abre a página de ajuda") and not core.is_sensitive("click 1 1", "")
 
 
 def test_conversation_turns_and_text():

@@ -70,6 +70,7 @@ const NAMED: &[(&str, u16)] = &[
     ("right", 0x27),
     ("down", 0x28),
     ("forwarddelete", 0x2E),
+    ("del", 0x2E), // the Windows prompt's name for it (brain/prompt.py)
     ("help", 0x2F),
     ("cmd", 0x5B),
     ("win", 0x5B),
@@ -97,6 +98,7 @@ const EXTENDED: &[&str] = &[
     "right",
     "down",
     "forwarddelete",
+    "del",
     "cmd",
     "win",
     "rightcmd",
@@ -538,6 +540,15 @@ pub fn cursor_line(x: f64, y: f64, press: bool, ms: u64) -> String {
     )
 }
 
+/// Only pointer moves (a hover): the pointer stays where it went, since a
+/// menu or tooltip that opens on hover closes when the pointer leaves.
+pub fn hover_only(events: &[PlannedEvent]) -> bool {
+    events.iter().any(|e| matches!(e, PlannedEvent::MouseMove { .. }))
+        && events
+            .iter()
+            .all(|e| matches!(e, PlannedEvent::MouseMove { .. } | PlannedEvent::Sleep { .. }))
+}
+
 /// The user's pointer back where it was, unless the agent holds a button
 /// (a drag goes on from where it is) or it never moved.
 pub fn give_pointer_back(user: (f64, f64), held: &Held, screen: VirtualScreen) -> Result<Option<Record>, String> {
@@ -563,6 +574,31 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn a_hover_keeps_the_pointer_a_click_does_not() {
+        let at = PlannedEvent::MouseMove { x: 5.0, y: 5.0 };
+        assert!(hover_only(std::slice::from_ref(&at)));
+        assert!(hover_only(&[at.clone(), PlannedEvent::Sleep { ms: 10 }]));
+        assert!(!hover_only(&[
+            at.clone(),
+            PlannedEvent::MouseDown { button: Button::Left }
+        ]));
+        assert!(!hover_only(&[at, PlannedEvent::Scroll { dx: 0, dy: 1 }]));
+        assert!(
+            !hover_only(&[PlannedEvent::Unicode { text: "a".into() }]),
+            "no pointer at all"
+        );
+        assert!(!hover_only(&[]));
+    }
+
+    #[test]
+    fn del_is_the_delete_key_and_extended() {
+        // The Windows prompt says "press del removes the next character".
+        assert_eq!(virtual_key("del"), Ok(Vk::Code(0x2E)));
+        assert_eq!(virtual_key("del"), virtual_key("forwarddelete"));
+        assert!(EXTENDED_VKS.contains(&0x2E));
+    }
 
     #[test]
     fn named_letters_function_and_layout_keys() {

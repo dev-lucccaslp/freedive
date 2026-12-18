@@ -396,16 +396,35 @@ def live_command(exe: str, port: int, provider: str, mode: str, app: str | None,
 CONTINUE_SECONDS = 12  # a sentence this soon after a request began finishes it, instead of replacing it
 REVIEW_SECONDS = 2  # Skydive's pattern: a short pause to review, then it goes on (once per request)
 _SENSITIVE = re.compile(
-    r"pag(ar|amento|ue)|pay|compr(ar|a)|buy|checkout|carrinho|cart(ao|ão)|card|cvv|cvc|pix|transfer|boleto|"
+    r"\bpag(ar|amentos?|ue|uei|ando|a|o)\b|fatura|invoice|pay|compr(ar|a)|buy|checkout|carrinho|cart(ao|ão)|card|"
+    r"cvv|cvc|pix|transfer|boleto|"
     r"banc|bank|senha|password|pass\b|pwd|login|log in|sign in|entrar|credencia|credential|token|c(o|ó)digo|code",
     re.IGNORECASE,
 )
 
 
-def is_sensitive(summary: str) -> bool:
+# What makes a whole request about money or passwords. Narrower than the list
+# above: "apaga a tarefa Comprar pão" is not a purchase.
+_SENSITIVE_REQUEST = re.compile(
+    r"\bpag(ar|amentos?|ue|uei|ando|a|o|ue[mi])\b|\bfatura|\binvoice|\bpay\b|\bpix\b|\btransfer|\bboleto|\bcheckout|"
+    r"finaliz\w* (a |o )?(compra|pedido)|\bfecha\w* (a |o )?(compra|pedido)|\bbuy\b|\bpurchase|"
+    r"\bsenha|\bpassword|\bcvv\b|\bcart(ão|ao) de cr(é|e)dito",
+    re.IGNORECASE,
+)
+
+
+# The text a type line writes: "type "comprar café"" buys nothing; where it
+# goes does (field "Senha", field "Número do cartão").
+_TYPED_TEXT = re.compile(r'^(\s*type\s+(?:#\d+\s+)?)"(?:[^"\\]|\\.)*"', re.IGNORECASE)
+
+
+def is_sensitive(summary: str, request: str = "") -> bool:
     """A risk question about money or credentials: the user says yes
-    explicitly. Others (send, delete) get a review pause instead."""
-    return bool(_SENSITIVE.search(summary))
+    explicitly. Others (send, delete) get a review pause instead. A request
+    about money ("paga essa fatura") makes every question in it explicit: a
+    click by position carries no name ("click 565 268" on Pagar agora)."""
+    target = _TYPED_TEXT.sub(r'\1""', summary)
+    return bool(_SENSITIVE.search(target) or (request and _SENSITIVE_REQUEST.search(request)))
 
 
 def frame(kind: int, payload: bytes) -> bytes:
