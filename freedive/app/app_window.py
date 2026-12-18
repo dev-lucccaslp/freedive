@@ -182,6 +182,9 @@ def make_handler(fd: FreeDive):
                     fd.answer(str(body.get("id") or ""), body.get("approved") is True)
                 elif path == "/api/live/stop":
                     fd.live.stop()
+                elif path == "/api/speaking":
+                    # The window started or stopped reading a reply aloud: the mic hears it.
+                    fd.local_live.echo.speaking(body.get("on") is True, time.monotonic())
                 elif path == "/api/dev/bar" and os.environ.get("FREEDIVE_DEV") == "1":
                     # Development only: text as if typed in the bar and Enter, to test it.
                     fd.bar_submit(str(body.get("text") or ""))

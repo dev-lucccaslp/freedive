@@ -8,6 +8,7 @@ import queue
 import subprocess
 import sys
 import threading
+import time
 
 import freedive_core as core
 from overlay import Overlay
@@ -56,6 +57,7 @@ class Voice:
             "engine": settings.voice_engine, "model": settings.voice_model, "runtime": runtime, "installed": installed,
             "ready": ready, "problem": "" if ready else why, "installing": self.installing, "progress": self.progress,
             "error": self.error, "speak": settings.speak_replies, "voice_name": settings.voice_name,
+            "barge_in": settings.barge_in,
             "send_on_release": settings.send_on_release,
             "models": [{"id": k, "label": v[0], "mb": v[1], "installed": bool(runtime and ls.installed(k))}
                        for k, v in core.VOICE_MODELS.items()],
@@ -262,6 +264,8 @@ class LocalLive:
         self.redirect = redirect  # a new instruction while one runs: that one stops, this one starts
         self.q: "queue.Queue[bytes | None]" = queue.Queue()
         self.cutter = core.Utterances()
+        self.echo = core.EchoGuard()  # FreeDive's own spoken replies, heard back by the mic
+        self.barge_in = lambda: False  # interrupt by voice (headphones): set by FreeDive
         self.early: dict[int, "concurrent.futures.Future"] = {}  # early transcriptions, by id (Utterances)
         self.early_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1, thread_name_prefix="early-stt")
         self.worker: threading.Thread | None = None
@@ -323,7 +327,15 @@ class LocalLive:
             self.early[early_id] = self.early_pool.submit(self.transcribe, core.to_16k(clip))
             for old in [k for k in self.early if k < early_id - 4]:
                 self.early.pop(old, None)
+        now = time.monotonic()
         for sentence, early_id in sentences:
+            # When the sentence was said: it ended about a pause ago, and lasted its length.
+            end = now - self.cutter.end_frames * 0.02
+            start = end - len(sentence) / (core.LIVE_RATE * 2)
+            if not self.barge_in() and self.echo.heard_own(start, end):
+                self.early.pop(early_id, None)
+                self._note("act", "Ignorei o som da minha própria voz.")
+                continue
             self.q.put((sentence, self.early.pop(early_id, None) if early_id else None))
         if self.cutter.active != was:
             self.user_active = self.cutter.active

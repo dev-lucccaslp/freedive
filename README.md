@@ -336,7 +336,9 @@ their SHA-256. A sentence takes about half a second. OpenAI's transcription is o
 its key. Spoken replies (off by default) use a Windows voice.
 
 **Live mode.** The Live button keeps listening. On your plan (the default, no key) the PC's voice
-model cuts each sentence and each becomes a request; "para" stops the running one. With a key,
+model cuts each sentence and each becomes a request; "para" stops the running one. With spoken
+replies on and no headphones, FreeDive ignores its own voice coming back through the mic; with
+headphones, turn on "Interromper falando" and starting to talk cuts the reply off. With a key,
 Gemini Live or OpenAI Realtime hears you and watches the screen continuously.
 
 ## What leaves your computer

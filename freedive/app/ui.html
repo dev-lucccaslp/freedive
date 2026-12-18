@@ -303,6 +303,7 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
    <div class="fld"><div class="line"><span class="grow">Enviar ao parar o microfone</span><label class="sw"><input type="checkbox" role="switch" id="s-vsend" aria-label="Enviar ao parar o microfone"><i></i></label></div><small>Na janela: clique no microfone, fale e clique de novo. Desligado: o texto fica na caixa para você conferir.</small></div>
    <div class="fld"><div class="line"><span class="grow">Falar as respostas</span><label class="sw"><input type="checkbox" role="switch" id="s-vspeak" aria-label="Falar as respostas"><i></i></label></div></div>
    <div class="fld" id="vvoice-fld"><label for="s-vvoice">Voz das respostas</label><div class="line"><select id="s-vvoice" class="grow"></select><button class="linkbtn blue" id="s-vtry" type="button">Ouvir</button></div></div>
+   <div class="fld" id="vbarge-fld"><div class="line"><span class="grow">Interromper falando (com fone)</span><label class="sw"><input type="checkbox" role="switch" id="s-vbarge" aria-label="Interromper falando"><i></i></label></div><small>No ao vivo, comece a falar e a resposta para na hora. Sem fone, deixe desligado: o FreeDive ignora o som da própria voz no microfone.</small></div>
   </div>
   <p class="label">Memória</p>
   <div class="group">
@@ -748,6 +749,8 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   if (!on && live) stopLiveMic();
   if (liveWasOn && !on && L.error) showBanner('O ao vivo parou: ' + esc(L.error));
   liveWasOn = !!on;
+  // With headphones, starting to talk stops the reply being read.
+  if (L.user_active && talking && S.voice && S.voice.barge_in) speechSynthesis.cancel();
   if (S.voice && S.voice.speak) for (const [k, t] of L.log.slice(liveSpoken)) if (k === 'agent') say(t);
   liveSpoken = L.log.length;
  };
@@ -770,8 +773,14 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   if (!text) return;
   const u = new SpeechSynthesisUtterance(text), vv = pickVoice(name ?? (S && S.voice ? S.voice.voice_name : ''));
   if (vv) { u.voice = vv; u.lang = vv.lang; } else u.lang = 'pt-BR';
+  // The mic hears this: FreeDive is told, so it doesn't take its own voice for a request.
+  u.onstart = () => { if (!talking) { talking = true; api('speaking', {on: true}).catch(() => {}); } };
+  u.onend = u.onerror = () => setTimeout(() => {
+   if (talking && !speechSynthesis.speaking && !speechSynthesis.pending) { talking = false; api('speaking', {on: false}).catch(() => {}); }
+  }, 50);
   speechSynthesis.speak(u);
  };
+ let talking = false;
  // At start, the history is already said: only new steps are spoken.
  const markSpoken = () => { for (const r of S.runs) spoken[r.id] = {n: r.steps.length, end: r.status !== 'running'}; };
  const speakNew = () => {
@@ -904,18 +913,18 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
   $('s-vengine').value = vs.engine;
   $('s-vmodel').innerHTML = vs.models.map(m => `<option value="${esc(m.id)}">${esc(m.label)}${m.installed ? ' ✓' : ''}</option>`).join('');
   $('s-vmodel').value = vs.model;
-  $('s-vspeak').checked = vs.speak; $('s-vsend').checked = vs.send_on_release;
+  $('s-vspeak').checked = vs.speak; $('s-vsend').checked = vs.send_on_release; $('s-vbarge').checked = !!vs.barge_in;
   loadVoices();
   const list = voices.slice().sort((a, b) => (b.lang.startsWith('pt') - a.lang.startsWith('pt')) || (b.localService - a.localService));
   $('s-vvoice').innerHTML = '<option value="">Automática (português, no PC)</option>' + list.map(x =>
    `<option value="${esc(x.name)}">${esc(x.name.replace(/^Microsoft /, '').replace(/ - .*$/, ''))} · ${esc(x.lang)}${x.localService ? '' : ' · online'}</option>`).join('');
   $('s-vvoice').value = voices.some(x => x.name === vs.voice_name) ? vs.voice_name : '';
-  $('vvoice-fld').style.display = vs.speak ? '' : 'none';
+  $('vvoice-fld').style.display = $('vbarge-fld').style.display = vs.speak ? '' : 'none';
   fillVoiceStatus();
  };
  $('s-vengine').addEventListener('change', fillVoiceStatus);
  $('s-vmodel').addEventListener('change', fillVoiceStatus);
- $('s-vspeak').addEventListener('change', () => { $('vvoice-fld').style.display = $('s-vspeak').checked ? '' : 'none'; });
+ $('s-vspeak').addEventListener('change', () => { $('vvoice-fld').style.display = $('vbarge-fld').style.display = $('s-vspeak').checked ? '' : 'none'; });
  $('s-vget').addEventListener('click', () => api('voice/install', {model: $('s-vmodel').value}).catch(e => toast(e.message)));
  $('s-vtry').addEventListener('click', () => { speechSynthesis.cancel(); say('Oi, eu sou o FreeDive. É assim que eu falo.', $('s-vvoice').value); });
  const closeSettings = () => { $('settings').classList.remove('open'); if (S) { theme = S.settings.theme || 'system'; applyTheme(); } };
@@ -946,7 +955,7 @@ footer .model{margin-left:auto;max-width:55%;overflow:hidden;text-overflow:ellip
    const keyTyped = !!$('s-key').value.trim(), who = prov(provPick()).label || '';
    const res = await api('settings', {provider: provPick(), effort, model: $('s-model').value.trim(), key: $('s-key').value.trim() || null, clear_key: clearKey,
     language: $('s-lang').value, theme: $('s-theme').value, live_provider: $('s-live').value, bubble: $('s-bubble').checked, fast_steps: $('s-fast').checked, screen_elements: $('s-elements').checked, think_first: $('s-think').checked, shield: $('s-shield').checked, plan_fallback: $('s-fallback').checked,
-    voice_engine: $('s-vengine').value, voice_model: $('s-vmodel').value, speak_replies: $('s-vspeak').checked,
+    voice_engine: $('s-vengine').value, voice_model: $('s-vmodel').value, speak_replies: $('s-vspeak').checked, barge_in: $('s-vbarge').checked,
     voice_name: $('s-vvoice').value, send_on_release: $('s-vsend').checked, hotkey: $('s-hotkey').value, voice_hotkey: $('s-vhotkey').value, seconds: Number($('s-secs').value), action_speed: $('s-speed').value});
    closeSettings(); v = -1;
    if (keyTyped && res.key_fp) showBanner(`Chave de <b>${esc(who)}</b> salva e criptografada pelo Windows. Impressão <code>sha256 ${esc(res.key_fp)}</code>.`);

@@ -256,6 +256,34 @@ def to_16k(pcm24: bytes) -> bytes:
     return np.clip(np.round(y), -32768, 32767).astype("<i2").tobytes()
 
 
+class EchoGuard:
+    """FreeDive's own spoken replies, as heard by the microphone. Without
+    headphones the reply comes back through the mic and would be transcribed
+    as a new request; a sentence that lies mostly inside a stretch where
+    FreeDive was speaking is its own voice. Times are time.monotonic()."""
+
+    def __init__(self, keep: int = 20):
+        self.spans: list[list[float]] = []  # [start, end]; end is None while speaking
+        self.keep = keep
+
+    def speaking(self, on: bool, now: float) -> None:
+        if on:
+            if not (self.spans and self.spans[-1][1] is None):
+                self.spans.append([now, None])
+        elif self.spans and self.spans[-1][1] is None:
+            self.spans[-1][1] = now
+        self.spans = self.spans[-self.keep:]
+
+    def heard_own(self, start: float, end: float, share: float = 0.7) -> bool:
+        if end <= start:
+            return False
+        inside = 0.0
+        for a, b in self.spans:
+            b = end if b is None else b + 0.4  # the room's echo outlasts the voice a little
+            inside += max(0.0, min(end, b) - max(start, a))
+        return inside >= share * (end - start)
+
+
 class Utterances:
     """Sentences out of a microphone stream (PCM16, 24 kHz): speech starts
     when the level stays over the noise floor, and the sentence ends after a
@@ -455,6 +483,7 @@ class Settings:
     voice_engine: str = "local"  # local (on this PC) or openai (needs OPENAI_API_KEY)
     voice_model: str = "parakeet:v3"  # the local speech model
     speak_replies: bool = False  # read replies aloud with a Windows voice
+    barge_in: bool = False  # interrupt the spoken reply by talking (with headphones: no echo to tell apart)
     voice_name: str = ""  # that voice ("" = the first Portuguese one on this PC)
     send_on_release: bool = True  # releasing the talk shortcut sends the request
     live_provider: str = LOCAL_LIVE  # Live mode: the user's plan, or a realtime model with a key

@@ -114,6 +114,7 @@ class FreeDive(Features):
         self.local_live.turn_off = self.turn_off
         self.local_live.language = lambda: self.settings.language
         self.local_live.chat = self.chat
+        self.local_live.barge_in = lambda: self.settings.barge_in
         self.chat_busy = False
         self.voice_hotkey: osapi.Hotkey | None = None
         self._face: tuple | None = None  # what the companion last showed for listening
@@ -903,6 +904,7 @@ class FreeDive(Features):
                 "voice_model": body.get("voice_model") if body.get("voice_model") in core.VOICE_MODELS
                 else self.settings.voice_model,
                 "speak_replies": body.get("speak_replies") is True if "speak_replies" in body else self.settings.speak_replies,
+                "barge_in": body.get("barge_in") is True if "barge_in" in body else self.settings.barge_in,
                 "send_on_release": body.get("send_on_release") is not False if "send_on_release" in body
                 else self.settings.send_on_release,
                 "voice_name": str(body.get("voice_name") or "")[:200] if "voice_name" in body else self.settings.voice_name,
