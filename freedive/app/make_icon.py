@@ -1,4 +1,4 @@
-"""Build freedive.ico from icon.png (the app icon, rendered from site/logo.svg).
+"""Build freedive.ico from icon.png (the app icon, rendered from icon.svg next to it).
 
     python make_icon.py OUT.ico
 Pillow only (a dependency of the brain already).

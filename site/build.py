@@ -110,7 +110,7 @@ def main() -> None:
     src = (src.replace("{{BRAND}}", brand.strip()).replace("{{ICONS}}", icons())
            .replace("{{DROP_D}}", m.group(1)).replace("{{DROP}}", drop(m.group(1))))
     # Browsers keep a favicon by its address: the address changes with the picture.
-    iconv = hashlib.sha256((HERE / "public" / "logo.svg").read_bytes()
+    iconv = hashlib.sha256((HERE / "public" / "icon.svg").read_bytes()
                            + (HERE / "public" / "apple-touch-icon.png").read_bytes()).hexdigest()[:8]
     src = src.replace("{{ICONV}}", iconv)
     out = HERE / "public"

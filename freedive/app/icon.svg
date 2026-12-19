@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+ <defs>
+  <!-- Background: soft blue, light at the top left, deeper at the bottom right -->
+  <linearGradient id="bg" x1="170" y1="60" x2="860" y2="990" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#b6defd"/>
+   <stop offset=".5" stop-color="#6ab2f7"/>
+   <stop offset="1" stop-color="#2c76e8"/>
+  </linearGradient>
+  <radialGradient id="glow" cx="290" cy="210" r="560" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#fff" stop-opacity=".6"/>
+   <stop offset=".6" stop-color="#fff" stop-opacity=".08"/>
+   <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="rim" x1="0" y1="40" x2="0" y2="984" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+   <stop offset=".55" stop-color="#fff" stop-opacity=".2"/>
+   <stop offset="1" stop-color="#fff" stop-opacity=".5"/>
+  </linearGradient>
+  <filter id="blur40" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
+  <filter id="blur18" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
+
+  <!-- The character: a glass pointer, white with a cool tint -->
+  <linearGradient id="body" x1="18" y1="12" x2="80" y2="100" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#ffffff"/>
+   <stop offset=".55" stop-color="#f1f8ff"/>
+   <stop offset="1" stop-color="#cfe6fb"/>
+  </linearGradient>
+  <linearGradient id="edge" x1="20" y1="15" x2="70" y2="100" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#ffffff"/>
+   <stop offset=".5" stop-color="#cfe5fa"/>
+   <stop offset="1" stop-color="#8fc0f0"/>
+  </linearGradient>
+  <linearGradient id="spec" x1="18" y1="16" x2="66" y2="40" gradientUnits="userSpaceOnUse">
+   <stop offset="0" stop-color="#fff" stop-opacity="1"/>
+   <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <filter id="drop" x="-30%" y="-30%" width="160%" height="170%">
+   <feDropShadow dx="0" dy="4.5" stdDeviation="4.5" flood-color="#174f9e" flood-opacity=".34"/>
+  </filter>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1"/></filter>
+  <clipPath id="tile"><rect x="40" y="40" width="944" height="944" rx="236"/></clipPath>
+  <path id="pointer" d="M26.79 15.21 Q12.80 9.48 16.53 24.13 L33.73 91.70 Q36.99 104.52 43.20 92.84 L53.27 73.92 Q58.59 63.91 69.18 59.84 L91.17 51.38 Q103.52 46.63 91.28 41.62 Z"/>
+  <clipPath id="inside"><use href="#pointer"/></clipPath>
+ </defs>
+
+ <!-- Tile -->
+ <rect x="40" y="40" width="944" height="944" rx="236" fill="url(#bg)"/>
+ <g clip-path="url(#tile)">
+  <rect x="40" y="40" width="944" height="944" fill="url(#glow)"/>
+  <!-- soft light behind the glass: blurred, no hard edges -->
+  <circle cx="830" cy="850" r="250" fill="#1f63d6" opacity=".35" filter="url(#blur40)"/>
+  <circle cx="190" cy="860" r="170" fill="#ffffff" opacity=".22" filter="url(#blur40)"/>
+  <ellipse cx="430" cy="150" rx="420" ry="120" fill="#ffffff" opacity=".35" filter="url(#blur40)"/>
+ </g>
+ <rect x="46" y="46" width="932" height="932" rx="230" fill="none" stroke="url(#rim)" stroke-width="8"/>
+
+ <!-- Character -->
+ <g transform="translate(140 150) scale(6.5)">
+  <g filter="url(#drop)"><use href="#pointer" fill="url(#body)"/></g>
+  <!-- glass thickness: a cool inner edge, brighter on the lit side -->
+  <g clip-path="url(#inside)">
+   <use href="#pointer" fill="none" stroke="url(#edge)" stroke-width="4.2" stroke-linejoin="round"/>
+   <ellipse cx="62" cy="84" rx="26" ry="10" transform="rotate(-28 62 84)" fill="#9cc9f2" opacity=".35" filter="url(#soft)"/>
+  </g>
+  <use href="#pointer" fill="none" stroke="#fff" stroke-width="1.1" stroke-linejoin="round" opacity=".95"/>
+  <!-- highlights -->
+  <path d="M21.8 22.8 Q20.6 17.6 27 19.8 L62 34.6" fill="none" stroke="url(#spec)" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="27.6" cy="40" rx="2.6" ry="10" transform="rotate(-14 27.6 40)" fill="#fff" opacity=".95" filter="url(#soft)"/>
+  <circle cx="86.5" cy="45.6" r="1.4" fill="#fff"/>
+
+  <!-- cheeks -->
+  <ellipse cx="34" cy="62" rx="4.8" ry="2.9" fill="#ff8aae" opacity=".5" filter="url(#soft)"/>
+  <ellipse cx="64.5" cy="55.2" rx="4.8" ry="2.9" fill="#ff8aae" opacity=".5" filter="url(#soft)"/>
+  <!-- eyes -->
+  <ellipse cx="40.6" cy="50.2" rx="4.8" ry="6.2" fill="#0e2c58"/>
+  <ellipse cx="57.4" cy="46" rx="4.8" ry="6.2" fill="#0e2c58"/>
+  <circle cx="42.3" cy="47.5" r="1.9" fill="#fff"/>
+  <circle cx="59.1" cy="43.3" r="1.9" fill="#fff"/>
+  <circle cx="39.3" cy="52.9" r=".85" fill="#fff" opacity=".85"/>
+  <circle cx="56.1" cy="48.7" r=".85" fill="#fff" opacity=".85"/>
+  <!-- smile -->
+  <path d="M44.6 61.2 Q50.8 65.4 56.2 58.6" fill="none" stroke="#0e2c58" stroke-width="2.2" stroke-linecap="round"/>
+ </g>
+</svg>
